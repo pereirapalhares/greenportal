@@ -32,6 +32,8 @@ declare(strict_types=1);
  *     é ignorada e contada em ignorados_duplicidade;
  *   - migração 333: participantes externos das listas de NC (<legado>_seguranca.usuarios com ativado = 'X' -> nc_participantes,
  *     classes/NaoConformidadeParticipantes.php); listas criadas no greenportal (código a partir de 50001) não são apagadas;
+ *   - migração 426: e-mails enviados do legado (green_universal.emails_enviados, campo EMPRESA = banco do legado) → emails_enviados
+ *     do banco da empresa (classes/EmailsLegadoSincronismo.php), saneados e consolidados; só o que é novo desde a última execução;
  *   - migração 316: unidades de cada usuário (<legado>_seguranca.usuariosxunidades -> usuariosxunidades do greenportal), base da
  *     restrição por unidade da Homologação e da Portaria; o legado prevalece (inclui o que falta e exclui o que saiu, com cópia
  *     em fo_sinc_exclusoes). Só nos bancos em que a migração 316 criou a tabela;
@@ -54,6 +56,7 @@ require_once __DIR__ . '/../classes/GreenPortalDatabase.php';
 require_once __DIR__ . '/../classes/SincronismoLegado.php'; // prefixos (fo_, nc_), tabelas desconsideradas e mantidas no novo
 require_once __DIR__ . '/../classes/NaoConformidadeParticipantes.php'; // migração 333: participantes externos das listas de NC
 require_once __DIR__ . '/../classes/SincronismoLegislacaoOperacoes.php';
+require_once __DIR__ . '/../classes/EmailsLegadoSincronismo.php'; // migração 426: e-mails enviados do legado → emails_enviados da empresa
 require_once __DIR__ . '/../classes/SincronismoUsuarios.php'; // migração 401: usuários do legado (<legado>_seguranca.usuarios) // migração 393: legislação central por operações (de-para)
 
 const SINC_SOMENTE_INCLUSAO = ['fo_fornecedorxcriterios_historico'];
@@ -750,6 +753,11 @@ foreach ($empresas as $empresa) {
         // nc_participantes; nome e e-mail do legado, Ativo do greenportal). Banco sem a migração 333: ignorado.
         $saida['participantes_nc'][$destino] = NaoConformidadeParticipantes::sincronizar($pdo, $origem, $destino, $aplicar);
         if (isset($saida['participantes_nc'][$destino]['erro'])) $ok = false;
+        // Migração 426 (28/11/2026): e-mails enviados do legado (green_universal.emails_enviados, só os desta empresa) →
+        // emails_enviados do banco da empresa, saneados e consolidados; incremental pelo código + releitura dos últimos 7 dias.
+        // Na simulação só conta o que seria lido. Empresa nova começa do zero (carga completa).
+        $saida['emails_legado'][$destino] = EmailsLegadoSincronismo::sincronizar($pdo, $origem, $destino, $aplicar);
+        if (isset($saida['emails_legado'][$destino]['erro'])) $ok = false;
         // Depois de gravar: confere se o que está no legado ficou replicado no greenportal
         if ($aplicar) { try { $saida['validacao'][$destino] = validarReplica($pdo, $origem, $destino); } catch (Throwable $e) { $saida['validacao'][$destino] = ['erro' => $e->getMessage()]; } }
     }

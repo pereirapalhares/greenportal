@@ -33,6 +33,8 @@ $regras = [
     'lista_copiar' => [NaoConformidadeAdministracao::MENU_LISTAS, 'pode_incluir'],
     'participante_salvar' => [NaoConformidadeAdministracao::MENU_PARTICIPANTES, ((int)($d['codigo'] ?? 0)) > 0 ? 'pode_editar' : 'pode_incluir'],
     'email_reenviar' => [NaoConformidadeAdministracao::MENU_EMAILS, 'pode_editar'],
+    // Migração 427 (Caixa de e-mails): cancelar um e-mail pendente da fila
+    'email_cancelar' => [NaoConformidadeAdministracao::MENU_EMAILS, 'pode_editar'],
     // Migração 334
     'nc_corrigir' => [NaoConformidadeAdministracao::MENU_CORRECAO, 'pode_editar'],
     'nc_etapa' => [NaoConformidadeAdministracao::MENU_CORRECAO, 'pode_editar'],
@@ -64,6 +66,7 @@ try {
         'lista_copiar' => $p('sp_nc_lista_copiar', [(int)($d['origem'] ?? 0), mb_substr(trim((string)($d['nome'] ?? '')), 0, 500), $usuario])[0] ?? [],
         'participante_salvar' => $p('sp_nc_participante_salvar', [(int)($d['codigo'] ?? 0), mb_substr(trim((string)($d['nome'] ?? '')), 0, 200), mb_substr(trim((string)($d['email'] ?? '')), 0, 500), !empty($d['ativo']) ? 1 : 0, $usuario])[0] ?? [],
         'email_reenviar' => $p('sp_email_reenviar', [(int)($d['codigo'] ?? 0)])[0] ?? [],
+        'email_cancelar' => $p('sp_email_cancelar_item', [(int)($d['codigo'] ?? 0), 'Cancelado na Caixa de e-mails (usuário ' . $usuario . ')'])[0] ?? [],
         'nc_corrigir' => $p('sp_nc_admin_corrigir', [(int)($d['codigo'] ?? 0),
             json_encode((object)array_map(static fn($v) => is_scalar($v) || $v === null ? (string)$v : '', array_intersect_key(is_array($d['dados'] ?? null) ? $d['dados'] : [], array_flip($camposCorrecao))), JSON_UNESCAPED_UNICODE),
             json_encode(array_values(array_map(static fn($a) => ['codplanoacao' => (int)($a['codplanoacao'] ?? 0), 'codusuario' => ((int)($a['codusuario'] ?? 0)) ?: null], array_filter(is_array($d['acoes'] ?? null) ? $d['acoes'] : [], 'is_array')))),

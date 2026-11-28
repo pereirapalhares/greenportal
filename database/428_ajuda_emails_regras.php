@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+
+// Migração 428.1 — Ajuda da tela Administração › Regras de e-mail (transação administracao_emails_regras).
+// Gravada em ajuda_transacoes entre <!-- ml428 --> e <!-- /ml428 -->. Só as marcas aceitas pela Ajuda: p, ul/ol/li, strong/b, em/i e a.
+$pt = '<p><strong>Regras de e-mail</strong>: os avisos por e-mail de todos os módulos (Não Conformidades, Licenças, Homologação de Fornecedores, Requisitos Legais e Medição), num só lugar. '
+    . 'Aqui estão os lembretes de NC, as regras trazidas do sistema anterior (com a frequência corrigida) e as regras novas.</p>'
+    . '<ul><li><strong>Como o envio funciona</strong>: cada pessoa recebe <em>um resumo por dia</em> com os avisos de todas as regras ligadas, e não um e-mail por registro. '
+    . 'O envio começa na virada, quando o e-mail do sistema anterior for desligado; até lá nada é enviado.</li>'
+    . '<li><strong>Regras</strong> (grid): filtre por módulo, evento ou situação. Botões: <em>Novo</em>, <em>Editar</em> (ou duplo clique), <em>Ligar / desligar</em>, <em>Prévia</em> e <em>Excluir</em> (só regras novas: as do sistema anterior e os lembretes de NC só se desligam, para não perder a origem).</li>'
+    . '<li><strong>Editar</strong>: <em>Quando</em> (nos prazos, quantos dias antes do vencimento; nas pendências, depois de quantos dias), <em>Repetir a cada</em> (0 = uma vez por registro e prazo), '
+    . '<em>Avisar o superior</em> depois de N avisos sem solução, <em>Para</em> (o responsável do registro, o secundário, a lista ou o grupo gravados no registro) e <em>destinatários extras</em> (usuários ativos, grupos e listas de distribuição). '
+    . 'Nas regras do sistema anterior aparece o <em>antes</em> (a regra original) e o <em>depois</em> (o que foi ajustado).</li>'
+    . '<li><strong>Prévia</strong>: quem receberia hoje — número de itens, avisos e pessoas, quem não tem e-mail cadastrado, a lista por pessoa e os primeiros avisos. Não envia nada.</li>'
+    . '<li><strong>Observação</strong>: mostra evento indisponível nesta empresa, regras iguais (mesmo evento, dias e destinatários: deixe só uma ligada) e os ajustes da migração.</li>'
+    . '<li><strong>Eventos</strong>: o catálogo, com quem recebe por padrão, os valores padrão e se o evento está disponível nesta empresa.</li>'
+    . '<li><strong>Histórico</strong>: quem incluiu, alterou, ligou, desligou ou excluiu cada regra, com o antes e o depois.</li></ul>';
+$en = '<p><strong>E-mail rules</strong>: the e-mail notices of all modules in one place (NC reminders, rules brought from the previous system and new rules).</p>'
+    . '<ul><li>Each person receives <em>one daily digest</em> with the notices of all rules that are on. Sending starts at the switch-over; until then nothing is sent.</li>'
+    . '<li><strong>Rules</strong>: New, Edit (double click), Turn on/off, Preview and Delete (new rules only).</li>'
+    . '<li><strong>Preview</strong>: who would receive it today (items, notices, people, missing e-mails). Nothing is sent.</li>'
+    . '<li><strong>Events</strong>: the catalog. <strong>History</strong>: every change, before and after.</li></ul>';
+$es = '<p><strong>Reglas de correo</strong>: los avisos por correo de todos los módulos en un solo lugar (recordatorios de NC, reglas del sistema anterior y reglas nuevas).</p>'
+    . '<ul><li>Cada persona recibe <em>un resumen diario</em> con los avisos de todas las reglas activas. El envío empieza en la migración; hasta entonces no se envía nada.</li>'
+    . '<li><strong>Reglas</strong>: Nuevo, Editar (doble clic), Activar/desactivar, Vista previa y Eliminar (solo reglas nuevas).</li>'
+    . '<li><strong>Vista previa</strong>: quién recibiría hoy. No se envía nada.</li>'
+    . '<li><strong>Eventos</strong>: el catálogo. <strong>Historial</strong>: cada cambio, antes y después.</li></ul>';
+return ['administracao_emails_regras' => ['titulo' => ['pt' => 'Regras de e-mail', 'en' => 'E-mail rules', 'es' => 'Reglas de correo'], 'texto' => ['pt' => $pt, 'en' => $en, 'es' => $es]]];
