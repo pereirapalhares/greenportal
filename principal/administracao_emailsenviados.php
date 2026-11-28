@@ -80,7 +80,7 @@ if ($aba === 'enviados') {
     foreach ($tipos as $t) $optTipos[$cats[(string)$t['categoria']][0] ?? (string)$t['categoria']][(string)$t['codigo']] = EmailsCaixa::descricao($t);
     $campo = static fn(string $rotulo, string $html, string $classe = 'col-md-4'): string => '<div class="' . $classe . '"><label class="form-label small text-muted mb-0">' . $rotulo . '</label>' . $html . '</div>';
     $tituloF = $T('filtros.titulo', 'Filtros avançados', 'Advanced filters', 'Filtros avanzados');
-    $form = '<div class="modal fade" id="caixaFiltrosModal" tabindex="-1" aria-labelledby="caixaFiltrosTitulo"><div class="modal-dialog modal-lg"><form method="get" class="modal-content caixa-filtros" data-caixa-filtros data-memoria="' . $e($memNome) . '">'
+    $form = '<div class="modal fade" id="caixaFiltrosModal" tabindex="-1" aria-labelledby="caixaFiltrosTitulo"><div class="modal-dialog modal-lg"><form method="get" class="modal-content caixa-filtros" data-caixa-filtros data-filtro-tela data-memoria="' . $e($memNome) . '">'
         . '<input type="hidden" name="aba" value="enviados"><input type="hidden" name="f" value="1">'
         . '<div class="modal-header py-2"><h6 class="modal-title" id="caixaFiltrosTitulo"><i class="bi bi-funnel me-1"></i>' . $e($tituloF) . '</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="' . $e($T('fechar', 'Fechar', 'Close', 'Cerrar')) . '"></button></div>'
         . '<div class="modal-body"><div class="row g-2">'
@@ -224,6 +224,9 @@ $vazio = $aba === 'enviados' ? $T('vazio.enviados', 'Nenhum e-mail encontrado co
 ?>
 <!doctype html><html lang="<?= $idioma === 'pt' ? 'pt-BR' : $e($idioma) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $e($T('titulo', 'Caixa de e-mails', 'E-mail box', 'Bandeja de correos')) ?></title>
+<script>// 28/11/2026: o menu abre sem ?aba e as abas com ?aba=X — a mesma tela fica com o mesmo endereço (a memória dos filtros usa o endereço)
+try { if (!/[?&]aba=/.test(location.search)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'aba=enviados' + location.hash); } catch (e) {}</script>
+
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php greenPortalGridLocalHead(); ?>
 <style>
@@ -253,7 +256,7 @@ $vazio = $aba === 'enviados' ? $T('vazio.enviados', 'Nenhum e-mail encontrado co
 ]); ?>
 <?php greenPortalToolbarGrupos('.emails-grid-fragment', ['operacoes' => ['[data-grid-abrir-selecionado]']]); ?>
 <?php greenPortalGridLocalScripts(); ?>
-<script src="../assets/js/nc-administracao.js?v=1"></script>
+<script src="../assets/js/nc-administracao.js?v=2"></script>
 <script src="../assets/js/grid-altura.js?v=2"></script>
 <script>['.emails-grid-fragment'].forEach(function (s) { greenPortalGridAltura(s); });   // o grid rola sozinho, não a página</script>
 <script>

@@ -50,6 +50,15 @@
         }, 240000);
     })();
 
+    // 28/11/2026: "Alterações não salvas" só para o que o usuário edita. Filtros e buscas dos grids (thead, Buscar no grid, popups de
+    // filtro) e eventos disparados por script (a memória dos filtros restaurando o último filtro) não são alteração a salvar.
+    var FILTROS_TELA = 'thead, .crud-search, [data-column-filter], [data-coluna-filtro], [data-grid-filter], [data-filtro], .column-filter, [data-busca-grid], [data-busca], [data-filtro-tela], [data-sem-status]';
+    function alteracaoDeVerdade(ev) {
+        var o = ev && ev.originalEvent, t = ev && ev.target;
+        if (!o || o.isTrusted === false) return false;
+        try { if (t && t.closest && t.closest(FILTROS_TELA) && !t.closest('tbody')) return false; } catch (e) { /* seletor */ }
+        return true;
+    }
     var menuStateKey = 'greenportal.menu.expanded.v2';
     function readExpandedMenus() {
         try { var value = JSON.parse(window.sessionStorage.getItem(menuStateKey) || '[]'); return Array.isArray(value) ? value : []; } catch (error) { return []; }
@@ -195,7 +204,7 @@
             var $loader = $('<div class="workspace-pane-loading"><div class="spinner-border text-success" role="status"><span class="visually-hidden">Carregando</span></div><span>Carregando tela...</span></div>');
             var $frame = $('<iframe class="workspace-frame" loading="eager"></iframe>').attr('src', url).attr('aria-label', title).attr('name', 'greenportal-' + id);
             var $pane = $('<div class="workspace-tab-pane" role="tabpanel"></div>').attr('id', 'pane-' + id).append($loader).append($frame);
-            $frame.on('load', function () { try { var frameBody = $frame.contents().find('body'), frameDocument = $frame.contents(); frameBody.addClass('portal-shell theme-' + portalTheme).attr('data-transacao', String(id).replace(/^menu-/, '').toUpperCase()); $frame.contents().on('mousemove mousedown keydown click scroll touchstart', resetIdleTimer).on('input change', function () { if (window.greenPortalFooterStatus) window.greenPortalFooterStatus('editing', title); }).on('submit', function () { if (window.greenPortalFooterStatus) window.greenPortalFooterStatus('saving', title); }); if ($frame[0].contentWindow && $frame[0].contentWindow.jQuery) { $frame[0].contentWindow.greenPortalPermissions = window.greenPortalPermissions || []; $frame[0].contentWindow.greenPortalIdioma = window.greenPortalIdioma || 'pt'; $frame[0].contentWindow.jQuery(frameDocument).on('ajaxStart', function () { if (window.greenPortalFooterStatus) window.greenPortalFooterStatus('loading', title); }).on('ajaxStop', function () { if (window.greenPortalFooterStatus) window.greenPortalFooterStatus('saved', title); }).trigger('greenPortalPermissionsReady', [window.greenPortalPermissions || []]); } } catch (error) {} if (window.greenPortalFooterStatus) window.greenPortalFooterStatus('ready', title); $loader.fadeOut(120, function () { $loader.remove(); }); });
+            $frame.on('load', function () { try { var frameBody = $frame.contents().find('body'), frameDocument = $frame.contents(); frameBody.addClass('portal-shell theme-' + portalTheme).attr('data-transacao', String(id).replace(/^menu-/, '').toUpperCase()); $frame.contents().on('mousemove mousedown keydown click scroll touchstart', resetIdleTimer).on('input change', function (ev) { if (window.greenPortalFooterStatus && alteracaoDeVerdade(ev)) window.greenPortalFooterStatus('editing', title); }).on('submit', function () { if (window.greenPortalFooterStatus) window.greenPortalFooterStatus('saving', title); }); if ($frame[0].contentWindow && $frame[0].contentWindow.jQuery) { $frame[0].contentWindow.greenPortalPermissions = window.greenPortalPermissions || []; $frame[0].contentWindow.greenPortalIdioma = window.greenPortalIdioma || 'pt'; $frame[0].contentWindow.jQuery(frameDocument).on('ajaxStart', function () { if (window.greenPortalFooterStatus) window.greenPortalFooterStatus('loading', title); }).on('ajaxStop', function () { if (window.greenPortalFooterStatus) window.greenPortalFooterStatus('saved', title); }).trigger('greenPortalPermissionsReady', [window.greenPortalPermissions || []]); } } catch (error) {} if (window.greenPortalFooterStatus) window.greenPortalFooterStatus('ready', title); $loader.fadeOut(120, function () { $loader.remove(); }); });
             window.setTimeout(function () { $loader.fadeOut(120, function () { $loader.remove(); }); }, 15000);
             $('#workspaceTabs').append($tab);
             $('#workspaceTabPanes').append($pane);

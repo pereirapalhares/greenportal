@@ -32,6 +32,9 @@
             return r.json().catch(function () { return { ok: false, erro: T('resposta_invalida_cod', 'Resposta inválida do servidor ({status}).').replace('{status}', r.status) }; });
         }).then(function (j) {
             if (!j || !j.ok) throw new Error((j && j.erro) || T('nao_gravou', 'Não foi possível gravar.'));
+            // 28/11/2026: gravou pela API → o rodapé do portal sai de "Alterações não salvas" (só nas ações que gravam)
+            if (/salvar|gravar|excluir|ativar|reenviar|cancelar|incluir|alterar|remover|marcar/i.test(String(acao)))
+                try { if (host.greenPortalFooterStatus) host.greenPortalFooterStatus('saved'); } catch (e) { /* outro endereço */ }
             return j.resultado || {};
         });
     }

@@ -170,12 +170,18 @@ foreach ($regras as $r) {
     $ligada = (int)$r['ativo'] === 1;
     $acoes = greenPortalGridLocalLinha(($podeEsta ? '<button type="button" data-linha-acao="editar" data-regra-editar></button><button type="button" data-linha-acao="ligar" data-regra-ligar="' . ($ligada ? 0 : 1) . '"></button>' : '')
         . '<button type="button" data-linha-acao="previa" data-regra-previa></button>' . ($podeExcluir && $r['origem'] === 'NOVA' && (!$pers || $admin) ? '<button type="button" data-linha-acao="excluir" data-regra-excluir></button>' : ''));
-    $rows[] = ['attrs' => 'data-regra="' . $e(json_encode($json, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)) . '"', 'cells' => [
-        'CODREGRA' => ['text' => (string)$cod, 'sort' => str_pad((string)$cod, 6, '0', STR_PAD_LEFT), 'html' => $e($cod) . $acoes],
+    // 28/11/2026 (layout): Situação, Regra (nome + evento) e Condições numa coluna só; Observação vira o ⚠ ao lado do Nº
+    $condCol = $porDef ? $condTxt : $quando((string)$ev['medida'], (int)$r['dias']);
+    $sitTxt = $ligada ? $T('s.ligada', 'Ligada', 'On', 'Activa') : $T('s.desligada', 'Desligada', 'Off', 'Desactivada');
+    $rows[] = ['attrs' => 'data-regra="' . $e(json_encode($json, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)) . '" data-grupo="' . ($ligada ? 'LIGADA' : 'DESLIGADA') . '"', 'cells' => [
+        'CODREGRA' => ['text' => (string)$cod, 'sort' => str_pad((string)$cod, 6, '0', STR_PAD_LEFT), 'title' => $obsTxt !== '' ? '#' . $cod . ': ' . $obsTxt : '#' . $cod,
+            'html' => $e($cod) . ($obsTxt !== '' ? ' <i class="bi bi-exclamation-triangle-fill text-warning" aria-label="' . $e($obsTxt) . '"></i>' : '') . $acoes],
+        'SITUACAO' => ['text' => $sitTxt, 'sort' => $ligada ? '0' : '1', 'html' => '<span class="badge ' . ($ligada ? 'text-bg-success' : 'text-bg-light border') . '">' . $e($sitTxt) . '</span>'],
         'MODULO' => ['text' => $modTxt],
         'EVENTO' => ['text' => $evNome($ev), 'title' => $evNome($ev)],
-        'NOME' => ['text' => (string)$r['nome'], 'title' => (string)$r['nome']],
-        'QUANDO' => ['text' => $porDef ? '—' : $quando((string)$ev['medida'], (int)$r['dias'])],
+        'NOME' => ['text' => (string)$r['nome'] . ' — ' . $evNome($ev), 'title' => (string)$r['nome'] . ' (' . $evNome($ev) . ')',
+            'html' => '<span class="rg-nome">' . $e((string)$r['nome']) . '</span><span class="rg-evento">' . $e($evNome($ev)) . '</span>'],
+        'QUANDO' => ['text' => $condCol, 'title' => $condCol],
         'REPETIR' => ['text' => $ligada ? $repetir((int)$r['repetir_dias']) : $desativado, 'sort' => $ligada ? str_pad((string)(int)$r['repetir_dias'], 4, '0', STR_PAD_LEFT) : 'zzz',
             'html' => $ligada ? $e($repetir((int)$r['repetir_dias'])) : '<span class="text-muted">' . $e($desativado) . '</span>'],
         'PARA' => ['text' => implode('; ', $para), 'title' => implode('; ', $para)],
@@ -192,15 +198,16 @@ foreach ($regras as $r) {
     ]];
 }
 $columns = [
-    'CODREGRA' => ['label' => 'Nº', 'filter' => 'none', 'width' => '60px'],
-    'MODULO' => ['label' => $T('c.modulo', 'Módulo', 'Module', 'Módulo'), 'filter' => 'select', 'width' => '150px'],
+    'CODREGRA' => ['label' => 'Nº', 'filter' => 'none', 'width' => '64px'],
+    'SITUACAO' => ['label' => $T('c.situacao', 'Situação', 'Status', 'Situación'), 'filter' => 'select', 'width' => '92px'],
+    'MODULO' => ['label' => $T('c.modulo', 'Módulo', 'Module', 'Módulo'), 'filter' => 'select', 'width' => '125px'],
+    'NOME' => ['label' => $T('c.nome', 'Regra', 'Rule', 'Regla'), 'width' => '19%'],
+    'QUANDO' => ['label' => $T('c.condicoes', 'Condições', 'Conditions', 'Condiciones'), 'width' => '22%'],
+    'PARA' => ['label' => $T('c.para', 'Para', 'To', 'Para'), 'width' => '14%'],
+    'REPETIR' => ['label' => $T('c.repeticao', 'Repetição', 'Repetition', 'Repetición'), 'filter' => 'select', 'width' => '120px'],
+    'ULTIMO' => ['label' => $T('c.ultimo', 'Último envio', 'Last sending', 'Último envío'), 'filter' => 'none', 'width' => '118px'],
     'EVENTO' => ['label' => $T('c.evento', 'Evento', 'Event', 'Evento'), 'filter' => 'select', 'width' => '200px'],
-    'NOME' => ['label' => $T('c.descricao', 'Descrição', 'Description', 'Descripción'), 'width' => '260px'],
-    'QUANDO' => ['label' => $T('c.quando', 'Quando', 'When', 'Cuándo'), 'width' => '130px'],
-    'REPETIR' => ['label' => $T('c.repeticao', 'Repetição', 'Repetition', 'Repetición'), 'filter' => 'select', 'width' => '130px'],
-    'PARA' => ['label' => $T('c.para', 'Para', 'To', 'Para'), 'width' => '200px'],
     'SUPERIOR' => ['label' => $T('c.superior2', 'E-mail ao superior', 'E-mail to manager', 'Correo al superior'), 'filter' => 'select', 'width' => '120px'],
-    'ULTIMO' => ['label' => $T('c.ultimo', 'Último envio', 'Last sending', 'Último envío'), 'filter' => 'none', 'width' => '120px'],
     'ENVIOS' => ['label' => $T('c.envios', 'Envios', 'Sendings', 'Envíos'), 'filter' => 'none', 'width' => '90px'],
     'COND' => ['label' => $T('c.cond', 'Regras de envio', 'Sending rules', 'Reglas de envío'), 'filter' => 'select', 'width' => '300px'],
     'CONDICAO' => ['label' => $T('c.condicao', 'Condição', 'Condition', 'Condición'), 'width' => '150px'],
@@ -256,16 +263,25 @@ if ($admin && $camposDisp) foreach ($eventos as $cod => $ev) if ($cod !== 'PERSO
 $extras = '';
 if ($podeEditar) $extras .= '<button type="button" class="btn btn-sm btn-outline-primary grid-crud-button" data-grid-acao-linha="editar" disabled title="' . $e($T('b.editar', 'Editar a regra selecionada', 'Edit the selected rule', 'Editar la regla seleccionada')) . '" aria-label="' . $e($T('b.editar', 'Editar a regra selecionada', 'Edit the selected rule', 'Editar la regla seleccionada')) . '"><i class="bi bi-pencil"></i></button>'
     . '<button type="button" class="btn btn-sm btn-outline-success grid-crud-button" data-grid-acao-linha="ligar" disabled title="' . $e($T('b.ligar', 'Ligar / desligar a regra selecionada (desligar = "Envio desativado")', 'Turn the selected rule on / off', 'Activar / desactivar la regla seleccionada')) . '" aria-label="' . $e($T('b.ligar', 'Ligar / desligar a regra selecionada (desligar = "Envio desativado")', 'Turn the selected rule on / off', 'Activar / desactivar la regla seleccionada')) . '"><i class="bi bi-toggle-on"></i></button>';
-if ($admin && $fontes) $extras .= '<button type="button" class="btn btn-sm btn-outline-success grid-crud-button" data-regra-nova-pers title="' . $e($T('b.nova_pers', 'Nova regra personalizada (campo × condição × valor)', 'New custom rule', 'Nueva regla personalizada')) . '" aria-label="' . $e($T('b.nova_pers', 'Nova regra personalizada (campo × condição × valor)', 'New custom rule', 'Nueva regla personalizada')) . '"><i class="bi bi-funnel"></i></button>';
+if ($admin && $fontes) $extras .= '<button type="button" class="btn btn-sm btn-outline-success grid-crud-button" data-regra-nova-pers title="' . $e($T('b.nova_pers', 'Nova regra personalizada (campo × condição × valor)', 'New custom rule', 'Nueva regla personalizada')) . '" aria-label="' . $e($T('b.nova_pers', 'Nova regra personalizada (campo × condição × valor)', 'New custom rule', 'Nueva regla personalizada')) . '"><i class="bi bi-sliders"></i></button>';
 $extras .= '<button type="button" class="btn btn-sm btn-outline-secondary grid-crud-button" data-grid-acao-linha="previa" disabled title="' . $e($T('b.previa', 'Prévia: quem receberia hoje (não envia nada)', 'Preview: who would receive it today (sends nothing)', 'Vista previa: quién recibiría hoy (no envía nada)')) . '" aria-label="' . $e($T('b.previa', 'Prévia: quem receberia hoje (não envia nada)', 'Preview: who would receive it today (sends nothing)', 'Vista previa: quién recibiría hoy (no envía nada)')) . '"><i class="bi bi-eye"></i></button>';
 ?>
 <!doctype html><html lang="<?= $idioma === 'pt' ? 'pt-BR' : $e($idioma) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $e($T('titulo', 'Regras de e-mail', 'E-mail rules', 'Reglas de correo')) ?></title>
+<script>// 28/11/2026: o menu abre sem ?aba e as abas com ?aba=X — a mesma tela fica com o mesmo endereço (a memória dos filtros usa o endereço)
+try { if (!/[?&]aba=/.test(location.search)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'aba=regras' + location.hash); } catch (e) {}</script>
+
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php greenPortalGridLocalHead(); ?>
+<script>// 28/11/2026 (layout): as colunas de detalhe e do legado começam ocultas (botão Colunas mostra); a escolha do usuário continua valendo depois
+try { if (!localStorage.getItem('rgColunasPadrao:v1')) { localStorage.setItem('gridLocalColunas:administracao_emails_regras', JSON.stringify(['EVENTO', 'SUPERIOR', 'ENVIOS', 'COND', 'CONDICAO', 'PARA_USU', 'PARA_GRP', 'LEGADO', 'ORIGEM', 'OBS'])); localStorage.setItem('rgColunasPadrao:v1', '1'); } } catch (e) {}</script>
 <style>
 .rg-abas{font-size:12px}.rg-abas .nav-link{padding:.35rem .8rem;color:#294a3f}.rg-abas .nav-link.active{font-weight:600}
 .rg-info{font-size:12px}
+.rg-topo{font-size:12px;background:#fbfdfc;border:1px solid #dce9e2;border-radius:8px;padding:6px 10px}.rg-topo .badge{font-weight:500}
+.rg-mostrar .btn{font-size:11px;padding:1px 10px}
+.rg-grid-fragment td[data-column="NOME"] .grid-local-campo,.rg-grid-fragment td[data-column="QUANDO"] .grid-local-campo{white-space:normal;line-height:15px;max-height:36px;overflow:hidden}
+.rg-grid-fragment .rg-nome{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rg-grid-fragment .rg-evento{display:block;color:#6c7f77;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rgModal .form-label,#rgPrevia .small{font-size:12px}#rgModal .form-control,#rgModal .form-select{font-size:12px}
 .rg-chip{display:inline-flex;align-items:center;gap:4px;background:#eef5f1;border:1px solid #cfe3d8;border-radius:12px;padding:1px 8px;font-size:11px;margin:2px}
 .rg-chip button{border:0;background:none;padding:0;line-height:1;color:#7a2d2d}
@@ -283,16 +299,20 @@ $extras .= '<button type="button" class="btn btn-sm btn-outline-secondary grid-c
 </ul>
 <div data-nc-aviso hidden></div>
 <?php if ($aba === 'regras' && !$erro): ?>
-<div class="alert alert-light border rg-info py-2 mb-2"><i class="bi bi-info-circle me-1"></i><?= $e(sprintf($T('info3', '%d regra(s), %d ligada(s). Como no legado, quem liga e desliga é a Repetição ("Envio desativado" = desligada); enquanto não for alterada aqui, cada regra segue o legado. Nada é enviado: o servidor de e-mail (SMTP) ainda não está configurado e o resumo diário começa na virada. Use a Prévia e o Modelo do e-mail para conferir.',
-    '%d rule(s), %d on. As in the legacy system, Repetition turns rules on and off. Nothing is sent: SMTP is not configured yet.',
-    '%d regla(s), %d activa(s). Como en el legado, la Repetición activa y desactiva las reglas. No se envía nada: el SMTP aún no está configurado.'), count($regras), $ligadas)) ?></div>
-<?php if ($ultimaExec): $rx = json_decode((string)$ultimaExec['relatorio'], true) ?: []; ?>
-<div class="alert <?= $ultimaExec['situacao'] === 'ERRO' ? 'alert-danger' : 'alert-light border' ?> rg-info py-2 mb-2"><i class="bi bi-envelope-check me-1"></i><?= $e(sprintf($T('ult_exec', 'Último resumo diário: %s (%s, %s) — %d e-mail(s) com %d item(ns) para %d pessoa(s); %d sem e-mail cadastrado.',
-    'Last daily digest: %s (%s, %s) — %d e-mail(s), %d item(s), %d people; %d without e-mail.', 'Último resumen diario: %s (%s, %s) — %d correo(s), %d ítem(s), %d persona(s); %d sin correo.'),
-    $A::data($ultimaExec['inicio'], true), $ultimaExec['modo'] === 'SIMULACAO' ? $T('simulacao', 'simulação: nada foi enviado', 'simulation: nothing was sent', 'simulación: no se envió nada') : $T('envio', 'envio', 'sending', 'envío'),
-    $ultimaExec['situacao'], (int)($rx['emails'] ?? 0), (int)($rx['itens'] ?? 0), (int)($rx['pessoas'] ?? 0), (int)($rx['sem_email'] ?? 0))) ?>
-  <a href="administracao_emailsenviados.php?aba=enviados&amp;f=1&amp;modulo=<?= rawurlencode('Resumo diário') ?>&amp;valido=" class="ms-1"><?= $e($T('ver_caixa', 'Ver na Caixa de e-mails', 'See in the e-mail box', 'Ver en la bandeja')) ?></a></div>
-<?php endif; ?>
+<div class="rg-topo d-flex flex-wrap align-items-center gap-2 mb-2">
+  <span><b><?= count($regras) ?></b> <?= $e($T('t.regras', 'regras', 'rules', 'reglas')) ?> · <b class="text-success"><?= (int)$ligadas ?></b> <?= $e($T('t.ligadas', 'ligadas', 'on', 'activas')) ?></span>
+  <?php if ($ultimaExec): $rx = json_decode((string)$ultimaExec['relatorio'], true) ?: []; $simul = $ultimaExec['modo'] === 'SIMULACAO'; ?>
+  <span class="text-muted">·</span>
+  <span class="<?= $ultimaExec['situacao'] === 'ERRO' ? 'text-danger' : '' ?>" title="<?= $e(sprintf($T('ult_exec_t', '%d e-mail(s) com %d item(ns) para %d pessoa(s); %d sem e-mail cadastrado.', '%d e-mail(s), %d item(s), %d people; %d without e-mail.', '%d correo(s), %d ítem(s), %d persona(s); %d sin correo.'), (int)($rx['emails'] ?? 0), (int)($rx['itens'] ?? 0), (int)($rx['pessoas'] ?? 0), (int)($rx['sem_email'] ?? 0))) ?>"><i class="bi bi-envelope-check me-1"></i><?= $e($T('t.ultimo', 'Último resumo', 'Last digest', 'Último resumen')) ?>: <?= $e($A::data($ultimaExec['inicio'], true)) ?><?= $simul ? ' <span class="badge text-bg-warning">' . $e($T('t.simulacao', 'simulação', 'simulation', 'simulación')) . '</span>' : '' ?><?= $ultimaExec['situacao'] === 'ERRO' ? ' <span class="badge text-bg-danger">' . $e($T('t.erro', 'erro', 'error', 'error')) . '</span>' : '' ?></span>
+  <a href="administracao_emailsenviados.php?aba=enviados&amp;f=1&amp;modulo=<?= rawurlencode('Resumo diário') ?>&amp;valido="><?= $e($T('ver_caixa', 'Ver na Caixa de e-mails', 'See in the e-mail box', 'Ver en la bandeja')) ?></a>
+  <?php endif; ?>
+  <span class="ms-auto small text-muted"><?= $e($T('t.mostrar', 'Mostrar', 'Show', 'Mostrar')) ?>:</span>
+  <div class="btn-group btn-group-sm rg-mostrar" role="group" aria-label="<?= $e($T('t.mostrar', 'Mostrar', 'Show', 'Mostrar')) ?>">
+    <button type="button" class="btn btn-outline-secondary active" data-rg-mostrar=""><?= $e($T('t.todas', 'Todas', 'All', 'Todas')) ?></button>
+    <button type="button" class="btn btn-outline-secondary" data-rg-mostrar="LIGADA"><?= $e($T('t.so_ligadas', 'Ligadas', 'On', 'Activas')) ?></button>
+    <button type="button" class="btn btn-outline-secondary" data-rg-mostrar="DESLIGADA"><?= $e($T('t.so_desligadas', 'Desligadas', 'Off', 'Desactivadas')) ?></button>
+  </div>
+</div>
 <?php endif; ?>
 </div>
 <?php
@@ -321,12 +341,17 @@ else greenPortalGridLocal([
     'empty' => $T('vazio.hist', 'Nenhuma alteração registrada.', 'No changes recorded.', 'Ningún cambio registrado.'),
 ]);
 ?>
-<?php if ($aba === 'regras'): greenPortalToolbarGrupos('.rg-grid-fragment', ['operacoes' => ['[data-grid-acao-linha="ligar"]', '[data-grid-acao-linha="previa"]']]); ?>
+<?php if ($aba === 'regras'): greenPortalToolbarGrupos('.rg-grid-fragment', ['operacoes' => ['[data-regra-nova-pers]', '[data-grid-acao-linha="editar"]', '[data-grid-acao-linha="ligar"]', '[data-grid-acao-linha="previa"]']]); ?>
 <!-- Editar / nova regra -->
 <div class="modal fade" id="rgModal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><form class="modal-content" data-rg-form>
   <div class="modal-header py-2"><h6 class="modal-title"><i class="bi bi-envelope-paper me-1"></i><span data-rg-titulo></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= $e($T('fechar', 'Fechar', 'Close', 'Cerrar')) ?>"></button></div>
   <div class="modal-body"><input type="hidden" name="codigo">
-    <div class="row g-2">
+    <ul class="nav nav-tabs rg-modal-abas mb-2" role="tablist">
+      <li class="nav-item"><button type="button" class="nav-link active" data-rg-aba="regra"><i class="bi bi-envelope-paper me-1"></i><?= $e($T('m.aba_regra', 'Regra', 'Rule', 'Regla')) ?></button></li>
+      <li class="nav-item"><button type="button" class="nav-link" data-rg-aba="cond"><i class="bi bi-sliders me-1"></i><?= $e($T('m.aba_cond', 'Condições e destinatários', 'Conditions and recipients', 'Condiciones y destinatarios')) ?></button></li>
+      <li class="nav-item" data-rg-aba-legado hidden><button type="button" class="nav-link" data-rg-aba="legado"><i class="bi bi-arrow-left-right me-1"></i><?= $e($T('m.aba_origem', 'Origem e observações', 'Source and notes', 'Origen y observaciones')) ?></button></li>
+    </ul>
+    <div class="row g-2" data-rg-painel="regra">
       <div class="col-md-6"><label class="form-label fw-semibold mb-0"><?= $e($T('c.evento', 'Evento', 'Event', 'Evento')) ?></label>
         <select class="form-select form-select-sm" name="evento" required>
         <?php foreach (EmailsRegras::MODULOS as $mod => $nm): if ($mod === 'PERSONALIZADAS' && !$admin) continue; ?><optgroup label="<?= $e($nm[$li]) ?>">
@@ -336,12 +361,14 @@ else greenPortalGridLocal([
       <div class="col-md-6"><label class="form-label fw-semibold mb-0"><?= $e($T('c.nome', 'Regra', 'Rule', 'Regla')) ?></label><input class="form-control form-control-sm" name="nome" maxlength="200" required></div>
       <div class="col-md-6"><label class="form-label fw-semibold mb-0"><?= $e($T('f.assunto', 'Assunto do e-mail', 'E-mail subject', 'Asunto del correo')) ?></label><input class="form-control form-control-sm" name="assunto" maxlength="300" placeholder="<?= $e($T('f.assunto_d', 'em branco = nome do evento', 'blank = event name', 'en blanco = nombre del evento')) ?>"></div>
       <div class="col-md-6"><label class="form-label fw-semibold mb-0"><?= $e($T('f.texto', 'Texto de abertura', 'Opening text', 'Texto de apertura')) ?></label><textarea class="form-control form-control-sm" name="texto" rows="2" maxlength="4000" placeholder="<?= $e($T('f.texto_d', 'mensagem antes da lista de itens (como o "corpo do e-mail" do legado)', 'message before the list of items', 'mensaje antes de la lista de ítems')) ?>"></textarea></div>
-      <div class="col-md-3" data-rg-dias-box><label class="form-label fw-semibold mb-0" data-rg-rotulo-dias></label><input type="number" class="form-control form-control-sm" name="dias" min="0" max="3650" required><div class="small text-muted" data-rg-dica-dias></div></div>
       <div class="col-md-3"><label class="form-label fw-semibold mb-0"><?= $e($T('c.repeticao', 'Repetição', 'Repetition', 'Repetición')) ?></label>
         <select class="form-select form-select-sm" name="repeticao"><option value="D"><?= $e($desativado) ?></option><?php foreach ($repNomes as $dd => $nn): ?><option value="<?= (int)$dd ?>"><?= $e($nn) ?></option><?php endforeach; ?><option value="N"><?= $e($T('r.outro', 'A cada N dias', 'Every N days', 'Cada N días')) ?></option></select>
         <input type="number" class="form-control form-control-sm mt-1" name="repetir" min="1" max="365" hidden aria-label="<?= $e($T('f.repetir', 'Repetir a cada (dias)', 'Repeat every (days)', 'Repetir cada (días)')) ?>">
         <div class="small text-muted"><?= $e($T('f.repeticao_d', '"Envio desativado" desliga a regra, como no legado. "Uma vez" = uma vez por registro e prazo.', '"Sending disabled" turns the rule off, as in the legacy system.', '"Envío desactivado" desactiva la regla, como en el legado.')) ?></div></div>
       <div class="col-md-3"><label class="form-label fw-semibold mb-0"><?= $e($T('f.superior', 'Avisar o superior depois de', 'Notify the manager after', 'Avisar al superior después de')) ?></label><input type="number" class="form-control form-control-sm" name="escalar" min="0" max="20"><div class="small text-muted"><?= $e($T('f.superior_d', 'avisos sem solução (0 = nunca)', 'unsolved notices (0 = never)', 'avisos sin solución (0 = nunca)')) ?></div></div>
+    </div>
+    <div class="row g-2" data-rg-painel="cond" hidden>
+      <div class="col-md-3" data-rg-dias-box><label class="form-label fw-semibold mb-0" data-rg-rotulo-dias></label><input type="number" class="form-control form-control-sm" name="dias" min="0" max="3650" required><div class="small text-muted" data-rg-dica-dias></div></div>
       <div class="col-12 small" data-rg-def-resumo hidden><i class="bi bi-funnel me-1"></i><b><?= $e($T('m.def_resumo', 'Condições definidas pelo ADMINISTRADOR (só ele altera)', 'Conditions set by the ADMINISTRATOR (only they can change them)', 'Condiciones definidas por el ADMINISTRADOR')) ?>:</b> <span></span></div>
       <div class="col-12" data-rg-pers hidden><?php include __DIR__ . '/administracao_emails_regras_construtor.inc.php'; ?></div>
       <div class="col-12" data-rg-para-box><label class="form-label fw-semibold mb-0"><?= $e($T('c.para', 'Para', 'To', 'Para')) ?></label>
@@ -351,15 +378,17 @@ else greenPortalGridLocal([
           <label class="form-check-label" title="<?= $e($T('f.lista_t', 'Lista de distribuição gravada no próprio registro (NC ou licença)', 'Distribution list stored in the record', 'Lista de distribución del propio registro')) ?>"><input type="checkbox" class="form-check-input me-1" name="para_lista"><?= $e($T('p.lista_l', 'Lista do registro', 'Record list', 'Lista del registro')) ?></label>
           <label class="form-check-label" title="<?= $e($T('f.grupo_t', 'Grupo gravado no próprio registro (ex.: grupos da licença)', 'Group stored in the record', 'Grupo del propio registro')) ?>"><input type="checkbox" class="form-check-input me-1" name="para_grupo"><?= $e($T('p.grupo_l', 'Grupo do registro', 'Record group', 'Grupo del registro')) ?></label>
         </div></div>
+      <div class="col-12" data-rg-tipos-box><label class="form-label fw-semibold mb-0"><?= $e($T('f.tipos', 'Tipos de NC', 'NC types', 'Tipos de NC')) ?></label><div class="d-flex flex-wrap gap-3 small">
+        <?php foreach ($tiposNc as $c => $n): ?><label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="tipos" value="<?= (int)$c ?>"><?= $e($n) ?></label><?php endforeach; ?></div>
+        <div class="small text-muted"><?= $e($T('f.tipos_d', 'Nenhum marcado = todos os tipos.', 'None checked = all types.', 'Ninguno marcado = todos los tipos.')) ?></div></div>
       <div class="col-12"><label class="form-label fw-semibold mb-0"><?= $e($T('f.extras', 'Destinatários extras', 'Extra recipients', 'Destinatarios extras')) ?></label>
         <div data-rg-chips class="mb-1"></div>
         <div class="d-flex gap-1" style="max-width:640px"><select class="form-select form-select-sm" style="width:120px" data-rg-dest-tipo aria-label="<?= $e($T('f.tipo', 'Tipo', 'Type', 'Tipo')) ?>">
           <?php foreach ($tipoDest as $k => $v): ?><option value="<?= $e($k) ?>"><?= $e($v) ?></option><?php endforeach; ?></select>
           <div class="rg-busca flex-grow-1"><input type="search" class="form-control form-control-sm" data-rg-dest-busca autocomplete="off" placeholder="<?= $e($T('f.buscar', 'digite 2 letras do nome (ou o e-mail)', 'type 2 letters of the name (or the e-mail)', 'escriba 2 letras del nombre (o el correo)')) ?>"><div class="rg-sug" data-rg-sug hidden></div></div></div></div>
-      <div class="col-12" data-rg-tipos-box><label class="form-label fw-semibold mb-0"><?= $e($T('f.tipos', 'Tipos de NC', 'NC types', 'Tipos de NC')) ?></label><div class="d-flex flex-wrap gap-3 small">
-        <?php foreach ($tiposNc as $c => $n): ?><label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="tipos" value="<?= (int)$c ?>"><?= $e($n) ?></label><?php endforeach; ?></div>
-        <div class="small text-muted"><?= $e($T('f.tipos_d', 'Nenhum marcado = todos os tipos.', 'None checked = all types.', 'Ninguno marcado = todos los tipos.')) ?></div></div>
-      <div class="col-12" data-rg-legado-box hidden><div class="rg-legado p-2">
+    </div>
+    <div class="row g-2" data-rg-painel="legado" hidden>
+      <div class="col-12" data-rg-legado-box><div class="rg-legado p-2">
         <div class="fw-semibold mb-1"><i class="bi bi-arrow-left-right me-1"></i><?= $e($T('l.titulo', 'Antes (origem) e depois', 'Before (source) and after', 'Antes (origen) y después')) ?> · <span data-rg-origem></span></div>
         <div class="row g-1"><div class="col-md-6"><div class="text-muted small"><?= $e($T('l.antes', 'Antes', 'Before', 'Antes')) ?></div><div data-rg-antes></div></div>
           <div class="col-md-6"><div class="text-muted small"><?= $e($T('l.depois', 'Depois (o que foi ajustado)', 'After (what was adjusted)', 'Después (lo ajustado)')) ?></div><div data-rg-ajuste></div></div></div>
@@ -383,7 +412,7 @@ else greenPortalGridLocal([
 </div></div></div>
 <?php endif; ?>
 <?php greenPortalGridLocalScripts(); ?>
-<script src="../assets/js/nc-administracao.js?v=1"></script>
+<script src="../assets/js/nc-administracao.js?v=2"></script>
 <script src="../assets/js/grid-altura.js?v=2"></script>
 <script>['.rg-grid-fragment', '.rg-ev-fragment', '.rg-hist-fragment'].forEach(function (s) { greenPortalGridAltura(s); });   // o grid rola sozinho, não a página</script>
 <?php if ($aba === 'regras'): ?>
@@ -425,6 +454,7 @@ else greenPortalGridLocal([
       'origem' => $T('c.origem', 'Origem', 'Source', 'Origen'),
       'k_evento' => $T('m.k_evento', 'Condições equivalentes ao evento "%e". Enquanto não forem alteradas, a regra continua rodando como hoje; alteradas, passa a rodar por elas.', 'Conditions equivalent to the event "%e". While unchanged, the rule runs as today; once changed, it runs by them.', 'Condiciones equivalentes al evento "%e". Mientras no cambien, la regla sigue igual; si cambian, pasa a usarlas.'),
       'k_alterada' => $T('m.k_alterada', 'Esta regra roda pelas condições abaixo (alteradas no construtor). "Restaurar" volta às condições do evento "%e".', 'This rule runs by the conditions below. "Restore" goes back to the event "%e".', 'Esta regla usa las condiciones de abajo. "Restaurar" vuelve al evento "%e".'),
+      'k_nova' => $T('m.k_nova', 'Condições do evento "%e", já preenchidas: ajuste o que quiser e use Testar antes de salvar.', 'Conditions of the event "%e", already filled in: adjust and use Test before saving.', 'Condiciones del evento "%e", ya completas: ajuste y use Probar antes de guardar.'),
       'def_resumo' => $T('m.def_resumo', 'Condições definidas pelo ADMINISTRADOR (só ele altera)', 'Conditions set by the ADMINISTRATOR (only they can change them)', 'Condiciones definidas por el ADMINISTRADOR'),
       'md_info' => $T('md.info', 'Assunto: %a · Para: %p (%i item(ns) hoje; %n pessoa(s) recebem esta regra). Cada pessoa recebe um resumo por dia com todas as regras ligadas.', 'Subject: %a · To: %p (%i item(s) today; %n people). Each person receives one daily digest.', 'Asunto: %a · Para: %p (%i ítem(s) hoy; %n persona(s)). Cada persona recibe un resumen diario.'),
   ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
@@ -461,7 +491,7 @@ else greenPortalGridLocal([
     var faixa = form.querySelector('[data-k-evento]');
     if (faixa) {
       faixa.hidden = !construtorLigado || pers;
-      form.querySelector('[data-k-evento-txt]').textContent = (temDef ? TX.k_alterada : TX.k_evento).replace('%e', ev.nome || '');
+      form.querySelector('[data-k-evento-txt]').textContent = (!cod ? TX.k_nova : (temDef ? TX.k_alterada : TX.k_evento)).replace('%e', ev.nome || '');
       form.querySelector('[data-k-restaurar]').hidden = !modelo;
     }
     var rd = form.querySelector('[data-rg-def-resumo]');
@@ -502,7 +532,8 @@ else greenPortalGridLocal([
     if (!novo) setRep(r.ativo && r.disponivel ? 1 : 0, r.repetir); else setRep(0, (EV[r.evento] || {}).repetir || 0);
     // antes / depois
     var box = form.querySelector('[data-rg-legado-box]'), lg = r.legado;
-    box.hidden = !lg && !(r.iguais || []).length;
+    // 28/11/2026 (layout): o antes/depois e as observações ficam na aba "Origem e observações" (só aparece quando há o que mostrar)
+    form.querySelector('[data-rg-aba-legado]').hidden = !lg && !(r.iguais || []).length && !r.ajuste;
     form.querySelector('[data-rg-origem]').textContent = TX.origem + ': ' + (r.origem_txt || '');
     var antes = '';
     if (lg) {
@@ -515,9 +546,18 @@ else greenPortalGridLocal([
     var aj = r.ajuste ? r.ajuste.split('; ').map(function (x) { return '<div>• ' + esc(x) + '</div>'; }).join('') : (lg ? '<div>' + esc(TX.sem_ajuste) + '</div>' : '');
     if ((r.iguais || []).length) aj += '<div class="text-warning-emphasis"><i class="bi bi-files me-1"></i>' + esc(TX.iguais) + ' ' + r.iguais.map(function (c) { return '#' + c; }).join(', ') + ': ' + esc(TX.iguais_d) + '</div>';
     form.querySelector('[data-rg-ajuste]').innerHTML = aj || '—';
+    abaModal('regra');
     window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
   }
+  // abas do popup: Regra / Condições e destinatários / Origem e observações
+  function abaModal(n) {
+    Array.prototype.forEach.call(form.querySelectorAll('[data-rg-aba]'), function (b) { b.classList.toggle('active', b.getAttribute('data-rg-aba') === n); });
+    Array.prototype.forEach.call(form.querySelectorAll('[data-rg-painel]'), function (p) { p.hidden = p.getAttribute('data-rg-painel') !== n; });
+  }
   if (form) {
+    form.addEventListener('click', function (ev) { var b = ev.target.closest('[data-rg-aba]'); if (b) abaModal(b.getAttribute('data-rg-aba')); });
+    // campo obrigatório numa aba escondida: abre a aba antes de o navegador avisar
+    form.addEventListener('invalid', function (ev) { var p = ev.target.closest('[data-rg-painel]'); if (p && p.hidden) abaModal(p.getAttribute('data-rg-painel')); }, true);
     form.elements.evento.addEventListener('change', function () { ajustarEvento(true); });
     form.elements.repeticao.addEventListener('change', mostrarDias);
     form.addEventListener('click', function (ev) {
@@ -551,7 +591,7 @@ else greenPortalGridLocal([
       var f = form.elements, tipos = Array.prototype.filter.call(form.querySelectorAll('[name="tipos"]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
       var defPers;   // undefined = não mexe na definição gravada (quem não é ADMINISTRADOR)
       if (construtorLigado) {
-        defPers = window.RGConstrutor.definicao(); var errD = window.RGConstrutor.validar(); if (errD) { alert_(errD); return; }
+        defPers = window.RGConstrutor.definicao(); var errD = window.RGConstrutor.validar(); if (errD) { abaModal('cond'); alert_(errD); return; }
         // regra de evento gravada com as condições iguais às do evento: volta a rodar pelo evento (definição vazia)
         if (f.evento.value !== 'PERSONALIZADA' && Number(f.codigo.value) && baseModelo !== null && JSON.stringify(defPers) === baseModelo) defPers = null;
       }
@@ -560,7 +600,7 @@ else greenPortalGridLocal([
         repetir: f.repeticao.value === 'N' ? (Number(f.repetir.value) || 0) : (f.repeticao.value === 'D' ? (atual && atual.repetir || 0) : Number(f.repeticao.value)), escalar: Number(f.escalar.value) || 0, para_padrao: f.para_padrao.checked ? 1 : 0, para_secundario: f.para_secundario.checked && !form.querySelector('[data-rg-dest2-box]').hidden ? 1 : 0,
         para_lista: f.para_lista.checked ? 1 : 0, para_grupo: f.para_grupo.checked ? 1 : 0, tipos: tipos.join(','), assunto: f.assunto.value.trim(), texto: f.texto.value.trim(), definicao: defPers, destinos: destinos.map(function (d) { return { tipo: d.tipo, codigo: d.codigo }; }) })
         .then(function () { window.bootstrap.Modal.getInstance(modalEl).hide(); GPNcAdmin.aviso(TX.gravada, 'success'); recarregar(); })
-        .catch(function (e) { if (bt) bt.disabled = false; GPNcAdmin.aviso('', ''); alert_(e.message); });
+        .catch(function (e) { if (bt) bt.disabled = false; GPNcAdmin.aviso('', ''); if (/destinat|condi|fonte|campo/i.test(e.message)) abaModal('cond'); alert_(e.message); });
     });
     form.querySelector('[data-rg-modelo]').addEventListener('click', function () {
       var c = Number(form.elements.codigo.value); if (!c) { alert_(TX.salvar_antes); return; }
@@ -629,6 +669,17 @@ else greenPortalGridLocal([
     var m = Number(form.elements.codigo.value) ? (atual && atual.modelo) : MOD[form.elements.evento.value];
     if (m && window.RGConstrutor) { window.RGConstrutor.carregar(m); window.RGConstrutor.mostrar(); }
   });
+  // 28/11/2026: Mostrar Todas / Ligadas / Desligadas (filtro por grupo do grid; o × do selo na barra também limpa)
+  var secGrid = document.querySelector('.rg-grid-fragment'), botoesMostrar = document.querySelectorAll('[data-rg-mostrar]');
+  var marcarMostrar = function (v) { Array.prototype.forEach.call(botoesMostrar, function (b) { b.classList.toggle('active', b.getAttribute('data-rg-mostrar') === v); }); };
+  Array.prototype.forEach.call(botoesMostrar, function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-rg-mostrar');
+      if (secGrid) secGrid.dispatchEvent(new CustomEvent('grid-local-grupo', { detail: { valor: v, rotulo: v ? b.textContent.trim() : '' } }));
+      marcarMostrar(v);
+    });
+  });
+  if (secGrid) secGrid.addEventListener('click', function (ev) { if (ev.target.closest('.grid-local-grupo-aviso')) marcarMostrar(''); });
   var novaP = document.querySelector('[data-regra-nova-pers]');
   if (novaP) novaP.addEventListener('click', function () { abrir({ codigo: 0, evento: 'PERSONALIZADA', ativo: 0, destinos: [], definicao: null }); });
   var nova = document.querySelector('[data-regra-nova]');
