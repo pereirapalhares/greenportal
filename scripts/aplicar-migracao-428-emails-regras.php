@@ -24,6 +24,7 @@ date_default_timezone_set('America/Sao_Paulo');
 require_once dirname(__DIR__) . '/classes/GreenPortalDatabase.php';
 require_once dirname(__DIR__) . '/classes/EmailsLegadoSincronismo.php';
 require_once dirname(__DIR__) . '/classes/EmailsRegras.php';
+require_once dirname(__DIR__) . '/classes/EmailsCaixa.php';
 require_once dirname(__DIR__) . '/classes/MigracaoCrud.php';
 require_once dirname(__DIR__) . '/classes/MenuCatalogoService.php';
 set_time_limit(0);
@@ -58,6 +59,11 @@ foreach ($pares as $banco => $legado) {
             $partes = EmailsRegras::partes($pdo, $banco);
             $disp = []; foreach (EmailsRegras::EVENTOS as $c => $_) $disp[$c] = isset($partes[$c]);
         } else $disp = EmailsRegras::estrutura($pdo, $banco);
+        if (!$simular) {
+            // 428.7: a pesquisa da Caixa de e-mails passa a filtrar as situações do resumo diário (Simulado / Na fila)
+            try { EmailsCaixa::estrutura($pdo, $banco); $info['caixa_pesquisa'] = 'atualizada (Simulado e Na fila no filtro Situação)'; }
+            catch (Throwable $ex) { $info['caixa_pesquisa'] = 'não atualizada: ' . $ex->getMessage(); }
+        }
         $info['eventos_disponiveis'] = count(array_filter($disp)) . ' de ' . count($disp);
         $info['eventos_indisponiveis'] = array_keys(array_filter($disp, static fn($d) => !$d));
         if (!$simular) {
@@ -153,7 +159,7 @@ if ($servico) {
         if (!MigracaoCrud::existe($u, 'servicos')) throw new RuntimeException('sem a tabela servicos no universal');
         $cols = array_map('strtolower', MigracaoCrud::colunas($u, 'servicos'));
         $dados = array_intersect_key(['nome_pt' => 'Resumo diário de e-mails', 'nome_en' => 'Daily e-mail digest', 'nome_es' => 'Resumen diario de correos',
-            'descricao_pt' => 'Junta os avisos das regras de e-mail ligadas (Administração › Regras de e-mail) em um e-mail por pessoa, todo dia às 06:47. Sem o servidor de e-mail configurado, só simula (Caixa de e-mails, situação Simulado).',
+            'descricao_pt' => 'Junta os avisos das regras de e-mail ligadas (Gestão de e-mail › Regras de e-mail) em um e-mail por pessoa, todo dia às 06:47. Sem o servidor de e-mail configurado, só simula (Caixa de e-mails, situação Simulado).',
             'descricao_en' => 'Joins the notices of the e-mail rules that are on into one e-mail per person, every day at 06:47 (simulation while SMTP is not configured).',
             'descricao_es' => 'Junta los avisos de las reglas de correo activas en un correo por persona, todos los días a las 06:47 (simulación sin SMTP).',
             'host' => 'TASK_SCHEDULER', 'script' => 'scripts/emails-resumo-worker.php', 'ativo' => 1], array_flip($cols));

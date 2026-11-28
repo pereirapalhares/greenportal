@@ -18,10 +18,12 @@ declare(strict_types=1);
  *   sp_email_regra_previa  "quem receberia hoje" de uma regra (não grava nada; o motor do envio usa a mesma lista).
  * Leitura por views / procedures; gravação por procedures.
  */
+require_once __DIR__ . '/EmailsFontes.php';
+
 final class EmailsRegras
 {
     public const MENU = 'ADMINISTRACAO_EMAILS_REGRAS';
-    public const VERSAO = '428.5';   // 428.1: tela; 428.2: todas as regras do legado; 428.3: assunto e texto por regra e modelo do e-mail; 428.4: ligada como no legado; 428.5: itens detalhados e motor do resumo diário
+    public const VERSAO = '428.7';   // 428.1: tela; 428.2: todas as regras do legado; 428.3: assunto e texto por regra e modelo do e-mail; 428.4: ligada como no legado; 428.5: itens detalhados e motor; 428.6: regras personalizadas; 428.7: toda regra pelo construtor (modelos dos eventos)
     private const U = 'COLLATE utf8mb4_unicode_ci';
 
     /**
@@ -84,6 +86,7 @@ final class EmailsRegras
         'EV_EVENTO' => ['EVENTOS', 110, 'Aviso de evento (data inicial)', 'Event notice (start date)', 'Aviso de evento (fecha inicial)', 'Participantes do evento', '', 'LE', 0, 0, 0],
         'OM_SEM_PLANO' => ['OBJETIVOS', 120, 'Programa de gestão sem plano de ação', 'Management program without action plan', 'Programa de gestión sin plan de acción', 'Líder do objetivo', '', 'GE', 0, 30, 0],
         'OM_ACAO_ATRASADA' => ['OBJETIVOS', 121, 'Ação do programa de gestão em atraso', 'Management program action overdue', 'Acción del programa de gestión atrasada', 'Responsável pela ação', '', 'GE', 1, 7, 0],
+        'PERSONALIZADA' => ['PERSONALIZADAS', 300, 'Regra personalizada', 'Custom rule', 'Regla personalizada', 'Escolhido na regra', '', 'GE', 0, 7, 0],
         'SEM_EQUIVALENTE' => ['OUTROS', 200, 'Regra do sistema anterior sem equivalente', 'Previous system rule without equivalent', 'Regla del sistema anterior sin equivalente', '—', '', 'GE', 0, 0, 0],
         // Help Desk (ainda no sistema anterior)
         'HD_PENDENTE_CLIENTE' => ['HELPDESK', 90, 'Chamado pendente com o solicitante', 'Ticket pending with the requester', 'Ticket pendiente con el solicitante', 'Solicitante', '', 'GE', 0, 7, 0],
@@ -92,7 +95,7 @@ final class EmailsRegras
         'HOMOLOGACAO' => ['Homologação de Fornecedores', 'Supplier Approval', 'Homologación de Proveedores'], 'LEGAL' => ['Requisitos Legais', 'Legal Requirements', 'Requisitos Legales'],
         'MEDICAO' => ['Medição e Monitoramento', 'Measurement and Monitoring', 'Medición y Monitoreo'], 'HELPDESK' => ['Help Desk', 'Help Desk', 'Mesa de ayuda'],
         'DOCUMENTOS' => ['Documentos', 'Documents', 'Documentos'], 'EVENTOS' => ['Eventos', 'Events', 'Eventos'], 'OBJETIVOS' => ['Objetivos e Metas', 'Objectives and Targets', 'Objetivos y Metas'],
-        'OUTROS' => ['Outros', 'Others', 'Otros']];
+        'PERSONALIZADAS' => ['Personalizadas', 'Custom', 'Personalizadas'], 'OUTROS' => ['Outros', 'Others', 'Otros']];
     /** Repetição em dias → nome do sistema anterior (a tela mostra como no legado). */
     public const REPETICAO_NOME = [0 => 'Uma vez', 1 => 'Diário', 7 => 'Semanal', 15 => 'Quinzenal', 30 => 'Mensal', 60 => 'Bimestral'];
     /** Tela do legado (configuracoes/politicaemails.php): "Regras de envio" — tabela.campo → rótulo mostrado. */
@@ -440,7 +443,7 @@ final class EmailsRegras
             repetir_padrao = VALUES(repetir_padrao), escalar_padrao = VALUES(escalar_padrao), disponivel = VALUES(disponivel)");
         $disp = [];
         foreach (self::EVENTOS as $cod => [$mod, $ord, $pt, $en, $es, $d1, $d2, $med, $dias, $rep, $esc]) {
-            $disp[$cod] = isset($partes[$cod]);
+            $disp[$cod] = isset($partes[$cod]) || $cod === 'PERSONALIZADA';   // a personalizada depende da fonte escolhida (catálogo da 428.6)
             $ins->execute([$cod, $mod, $ord, $pt, $en, $es, $d1, $d2 ?: null, $med, $dias, $rep, $esc, $disp[$cod] ? 1 : 0]);
         }
 
@@ -470,9 +473,10 @@ final class EmailsRegras
          BEGIN
            DECLARE v_evento VARCHAR(40); DECLARE v_mod VARCHAR(20); DECLARE v_med CHAR(2); DECLARE v_dias INT; DECLARE v_rep INT; DECLARE v_esc INT;
            DECLARE v_pp TINYINT; DECLARE v_ps TINYINT; DECLARE v_pl TINYINT; DECLARE v_pg TINYINT; DECLARE v_tipos VARCHAR(100);
-           DECLARE v_legado VARCHAR(5) DEFAULT 'S'; DECLARE v_desde DATE DEFAULT NULL;
-           SELECT r.evento, e.modulo, e.medida, r.dias, r.repetir_dias, r.escalar_apos, r.para_padrao, r.para_secundario, r.para_lista_registro, r.para_grupo_registro, r.tipos_nc
-             INTO v_evento, v_mod, v_med, v_dias, v_rep, v_esc, v_pp, v_ps, v_pl, v_pg, v_tipos
+           DECLARE v_legado VARCHAR(5) DEFAULT 'S'; DECLARE v_desde DATE DEFAULT NULL; DECLARE v_def TINYINT DEFAULT 0;
+           SELECT r.evento, e.modulo, e.medida, r.dias, r.repetir_dias, r.escalar_apos, r.para_padrao, r.para_secundario, r.para_lista_registro, r.para_grupo_registro, r.tipos_nc,
+                  IF(r.definicao IS NULL, 0, 1)
+             INTO v_evento, v_mod, v_med, v_dias, v_rep, v_esc, v_pp, v_ps, v_pl, v_pg, v_tipos, v_def
              FROM email_regras r JOIN email_eventos e ON e.codigo = r.evento WHERE r.codregra = p_codregra;
            IF v_evento IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Regra não encontrada.'; END IF;
            " . ($nc ? "IF v_mod = 'NC' THEN
@@ -480,6 +484,12 @@ final class EmailsRegras
                INTO v_legado, v_desde FROM nc_config_parametros;
            END IF;" : '') . "
            DROP TEMPORARY TABLE IF EXISTS tmp_email_cand;
+           IF v_evento = 'PERSONALIZADA' OR v_def = 1 THEN
+             -- 428.6: regra montada pelo administrador (fonte × condições); 428.7: também a regra de evento cujas condições foram alteradas
+             -- no construtor (os destinatários vêm da definição: os campos de usuário, a lista e o grupo escolhidos)
+             CALL sp_email_personalizada_cand(p_codregra);
+             SET v_pp = 1; SET v_ps = 0; SET v_pl = 1; SET v_pg = 1;
+           ELSE
            CREATE TEMPORARY TABLE tmp_email_cand AS
              SELECT x.* FROM vw_email_candidatos x
               WHERE x.EVENTO = v_evento
@@ -487,6 +497,7 @@ final class EmailsRegras
                 AND (COALESCE(v_tipos, '') = '' OR FIND_IN_SET(x.FILTRO, v_tipos) > 0)
                 AND (v_mod <> 'NC' OR v_legado = 'S' OR x.ORIGEM_REG = 'GREENPORTAL')
                 AND (v_desde IS NULL OR x.CRIADA_EM IS NULL OR x.CRIADA_EM >= v_desde);
+           END IF;
            DROP TEMPORARY TABLE IF EXISTS tmp_email_dest;
            CREATE TEMPORARY TABLE tmp_email_dest (REGISTRO VARCHAR(60) $U, CHAVE VARCHAR(40) $U, CODUSUARIO BIGINT, VIA VARCHAR(12) $U, TITULO VARCHAR(300) $U, TEXTO VARCHAR(500) $U, LINK VARCHAR(300) $U, DIAS INT, DETALHE TEXT $U,
                                                      KEY (CODUSUARIO));
@@ -540,10 +551,13 @@ final class EmailsRegras
         // 428.3: assunto e texto de abertura de cada regra (no legado: politicaemails.assunto e corpoemail)
         $cr = self::tabela($pdo, $banco, 'email_regras');
         if (!isset($cr['assunto'])) $pdo->exec("ALTER TABLE $b.`email_regras` ADD COLUMN `assunto` VARCHAR(300) NULL AFTER `nome`, ADD COLUMN `texto` TEXT NULL AFTER `assunto`");
+        // 428.6: definição da regra personalizada (fonte, condições, destinatários, prazo, detalhe) e o catálogo de fontes
+        if (!isset($cr['definicao'])) $pdo->exec("ALTER TABLE $b.`email_regras` ADD COLUMN `definicao` JSON NULL AFTER `tipos_nc`");
+        EmailsFontes::estrutura($pdo, $banco);
         $pdo->exec("USE $b");
         $pdo->exec("CREATE OR REPLACE VIEW `vw_email_regras` AS
           SELECT r.codregra, r.evento, e.modulo, e.nome_pt AS evento_nome, e.destinatario, e.destinatario2, e.medida, e.disponivel, r.nome, r.assunto, r.texto, r.ativo, r.dias, r.repetir_dias, r.escalar_apos,
-                 r.para_padrao, r.para_secundario, r.para_lista_registro, r.para_grupo_registro, r.tipos_nc, r.origem, r.origem_codigo, r.legado_json, r.ajuste,
+                 r.para_padrao, r.para_secundario, r.para_lista_registro, r.para_grupo_registro, r.tipos_nc, r.origem, r.origem_codigo, r.legado_json, r.ajuste, r.definicao,
                  (SELECT COUNT(*) FROM email_regra_destinos d WHERE d.codregra = r.codregra) AS destinos_extras,
                  r.ultima_execucao, r.qtd_envios, r.alterado_por, r.alterado_em
             FROM email_regras r JOIN email_eventos e ON e.codigo = r.evento");
@@ -566,11 +580,11 @@ final class EmailsRegras
         // retrato da regra (antes / depois), com os destinos extras
         $retrato = "SELECT JSON_OBJECT('evento', r.evento, 'nome', r.nome, 'ativo', r.ativo, 'dias', r.dias, 'repetir_dias', r.repetir_dias, 'escalar_apos', r.escalar_apos,
               'para_padrao', r.para_padrao, 'para_secundario', r.para_secundario, 'para_lista_registro', r.para_lista_registro, 'para_grupo_registro', r.para_grupo_registro,
-              'tipos_nc', r.tipos_nc, 'assunto', r.assunto, 'texto', LEFT(r.texto, 2000), 'destinos', (SELECT JSON_ARRAYAGG(CONCAT(d.tipo, ':', d.codigo)) FROM email_regra_destinos d WHERE d.codregra = r.codregra))
+              'tipos_nc', r.tipos_nc, 'assunto', r.assunto, 'texto', LEFT(r.texto, 2000), 'definicao', r.definicao, 'destinos', (SELECT JSON_ARRAYAGG(CONCAT(d.tipo, ':', d.codigo)) FROM email_regra_destinos d WHERE d.codregra = r.codregra))
             FROM email_regras r WHERE r.codregra = %s";
         $pdo->exec('DROP PROCEDURE IF EXISTS `sp_email_regra_salvar`');
         $pdo->exec(self::proc("CREATE PROCEDURE `sp_email_regra_salvar`(IN p_codregra INT, IN p_evento VARCHAR(40), IN p_nome VARCHAR(200), IN p_ativo TINYINT, IN p_dias INT, IN p_repetir INT,
-            IN p_escalar INT, IN p_pp TINYINT, IN p_ps TINYINT, IN p_pl TINYINT, IN p_pg TINYINT, IN p_tipos VARCHAR(100), IN p_destinos JSON, IN p_usuario INT, IN p_assunto VARCHAR(300), IN p_texto TEXT)
+            IN p_escalar INT, IN p_pp TINYINT, IN p_ps TINYINT, IN p_pl TINYINT, IN p_pg TINYINT, IN p_tipos VARCHAR(100), IN p_destinos JSON, IN p_usuario INT, IN p_assunto VARCHAR(300), IN p_texto TEXT, IN p_definicao JSON)
          BEGIN
            DECLARE v_antes JSON DEFAULT NULL; DECLARE v_evento VARCHAR(40); DECLARE v_disp TINYINT; DECLARE v_d2 VARCHAR(100); DECLARE v_mod VARCHAR(20);
            DECLARE v_cod INT DEFAULT p_codregra; DECLARE v_dest INT DEFAULT 0;
@@ -589,18 +603,23 @@ final class EmailsRegras
            IF p_ativo = 1 AND v_disp = 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Este evento não está disponível nesta empresa: a regra não pode ser ligada.'; END IF;
            IF COALESCE(v_d2, '') = '' THEN SET p_ps = 0; END IF;
            IF v_mod <> 'NC' THEN SET p_tipos = NULL; END IF;
+           IF p_evento = 'PERSONALIZADA' THEN   -- os destinatários vêm da definição (campos da fonte) e dos extras
+             IF p_definicao IS NULL OR NOT JSON_VALID(p_definicao) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Regra personalizada sem definição.'; END IF;
+             SET p_pp = 1; SET p_ps = 0; SET p_pl = 1; SET p_pg = 1;
+           ELSEIF p_definicao IS NOT NULL AND NOT JSON_VALID(p_definicao) THEN SET p_definicao = NULL;
+           END IF;   -- 428.7: regra de evento com condições alteradas no construtor guarda a definição (null = roda pelo evento, como antes)
            IF p_destinos IS NOT NULL AND JSON_VALID(p_destinos) THEN SET v_dest = JSON_LENGTH(p_destinos); END IF;
            IF COALESCE(p_pp, 0) + COALESCE(p_ps, 0) + COALESCE(p_pl, 0) + COALESCE(p_pg, 0) + v_dest = 0 THEN
              SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Escolha pelo menos um destinatário.'; END IF;
            IF p_codregra > 0 THEN
              UPDATE email_regras SET nome = LEFT(p_nome, 200), ativo = IF(p_ativo = 1, 1, 0), dias = p_dias, repetir_dias = p_repetir, escalar_apos = p_escalar,
                     para_padrao = IF(p_pp = 1, 1, 0), para_secundario = IF(p_ps = 1, 1, 0), para_lista_registro = IF(p_pl = 1, 1, 0), para_grupo_registro = IF(p_pg = 1, 1, 0),
-                    tipos_nc = NULLIF(p_tipos, ''), assunto = NULLIF(TRIM(p_assunto), ''), texto = NULLIF(TRIM(p_texto), ''), alterado_por = p_usuario
+                    tipos_nc = NULLIF(p_tipos, ''), definicao = p_definicao, assunto = NULLIF(TRIM(p_assunto), ''), texto = NULLIF(TRIM(p_texto), ''), alterado_por = p_usuario
               WHERE codregra = p_codregra;
            ELSE
-             INSERT INTO email_regras (evento, nome, assunto, texto, ativo, dias, repetir_dias, escalar_apos, para_padrao, para_secundario, para_lista_registro, para_grupo_registro, tipos_nc, origem, alterado_por)
+             INSERT INTO email_regras (evento, nome, assunto, texto, ativo, dias, repetir_dias, escalar_apos, para_padrao, para_secundario, para_lista_registro, para_grupo_registro, tipos_nc, definicao, origem, alterado_por)
              VALUES (p_evento, LEFT(p_nome, 200), NULLIF(TRIM(p_assunto), ''), NULLIF(TRIM(p_texto), ''), IF(p_ativo = 1, 1, 0), p_dias, p_repetir, p_escalar, IF(p_pp = 1, 1, 0), IF(p_ps = 1, 1, 0), IF(p_pl = 1, 1, 0), IF(p_pg = 1, 1, 0),
-                     NULLIF(p_tipos, ''), 'NOVA', p_usuario);
+                     NULLIF(p_tipos, ''), p_definicao, 'NOVA', p_usuario);
              SET v_cod = LAST_INSERT_ID();
            END IF;
            DELETE FROM email_regra_destinos WHERE codregra = v_cod;

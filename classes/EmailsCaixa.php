@@ -13,7 +13,7 @@ require_once __DIR__ . '/IdiomaService.php';
  *   de, ate   período do envio (AAAA-MM-DD; índice da data do envio)
  *   dest_tipo 'dominio' | 'email' | 'prefixo', dest  (tabela de destinatários: um endereço por linha)
  *   texto     busca de palavras em formato booleano (+palavra*), só no assunto ou, com corpo = 1, também no texto (índices FULLTEXT)
- *   modulo (+ modulo_raro = 1: poucos e-mails, a pesquisa começa por ele), situacao (ENVIADO | NAO_ENVIADO | ERRO; índice da situação do envio), tipo (tipo de saneamento), valido (1 | 0), codemail (os envios de um e-mail)
+ *   modulo (+ modulo_raro = 1: poucos e-mails, a pesquisa começa por ele), situacao (ENVIADO | NAO_ENVIADO | ERRO | SIMULADO | NA_FILA; índice da situação do envio), tipo (tipo de saneamento), valido (1 | 0), codemail (os envios de um e-mail)
  * sp_emails_pesquisar(filtros, limite, offset, contar): contar > 0 devolve só o total, até esse máximo.
  * Leitura do e-mail: views vw_emails_conteudo, vw_emails_envios, vw_emails_saneamento_lista; opções: vw_emails_modulos,
  * vw_emails_saneamento_tipos (sp_crud_select). Fila: vw_email_fila; cancelar um pendente: sp_email_cancelar_item.
@@ -91,7 +91,7 @@ BEGIN
     IF JSON_UNQUOTE(JSON_EXTRACT(p_f, '$.modulo_raro')) = '1' THEN SET v_sel = 1; END IF;
   END IF;
   SET v_x = JSON_UNQUOTE(JSON_EXTRACT(p_f, '$.situacao'));
-  IF v_x IN ('ENVIADO', 'NAO_ENVIADO', 'ERRO') THEN
+  IF v_x IN ('ENVIADO', 'NAO_ENVIADO', 'ERRO', 'SIMULADO', 'NA_FILA') THEN
     SET v_w = CONCAT(v_w, IF(v_modo = 'distintos', ' AND e.`situacao` = ', ' AND v.`situacao` = '), QUOTE(v_x));
   END IF;
   SET v_x = JSON_UNQUOTE(JSON_EXTRACT(p_f, '$.tipo'));
@@ -160,7 +160,7 @@ PROCSQL);
         foreach ($palavras as $p) { $p = trim($p, '.-_@'); if (mb_strlen($p) >= 3) $ft[] = '+' . $p . '*'; }
         if ($ft) { $f['texto'] = implode(' ', array_slice(array_unique($ft), 0, 8)); if (!empty($g['corpo'])) $f['corpo'] = '1'; }
         foreach (['modulo' => 100, 'tipo' => 40] as $k => $max) { $v = trim((string)($g[$k] ?? '')); if ($v !== '') $f[$k] = mb_substr($v, 0, $max); }
-        if (in_array($g['situacao'] ?? '', ['ENVIADO', 'NAO_ENVIADO', 'ERRO'], true)) $f['situacao'] = (string)$g['situacao'];
+        if (array_key_exists((string)($g['situacao'] ?? ''), self::situacoes())) $f['situacao'] = (string)$g['situacao'];   // inclui SIMULADO e NA_FILA (motor do resumo, 428)
         if (in_array((string)($g['valido'] ?? ''), ['0', '1'], true)) $f['valido'] = (string)$g['valido'];
         return $f;
     }

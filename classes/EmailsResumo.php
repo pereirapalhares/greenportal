@@ -58,12 +58,13 @@ final class EmailsResumo
                 $cod = (int)$r['codregra'];
                 $linhas = self::call($pdo, "CALL $proc(?, ?)", [$cod, self::LIMITE_POR_REGRA]);
                 $n = 0;
-                $secao = ['assunto' => trim((string)$r['assunto']) ?: (string)$r['evento_nome'], 'texto' => (string)$r['texto']];
+                $secao = ['assunto' => trim((string)$r['assunto']) ?: ($r['evento'] === 'PERSONALIZADA' ? (string)$r['nome'] : (string)$r['evento_nome']), 'texto' => (string)$r['texto']];
+                $evtChave = $r['evento'] === 'PERSONALIZADA' ? 'P' . $cod : (string)$r['evento'];   // personalizadas: cada regra é um "evento" (fontes diferentes)
                 foreach ($linhas as $l) {
                     $u = (int)$l['CODUSUARIO'];
                     if ($soUsuario && $u !== $soUsuario && (int)$l['SUPERIOR'] !== $soUsuario) continue;
                     $item = ['titulo' => (string)$l['TITULO'], 'texto' => (string)$l['TEXTO'], 'link' => (string)$l['LINK'], 'detalhe' => (string)($l['DETALHE'] ?? '')];
-                    $chave = $u . '|' . $r['evento'] . '|' . $l['REGISTRO'] . '|' . $l['CHAVE'];
+                    $chave = $u . '|' . $evtChave . '|' . $l['REGISTRO'] . '|' . $l['CHAVE'];
                     if (!isset($vistos[$chave])) {
                         $vistos[$chave] = true;
                         $pessoas[$u] ??= ['nome' => (string)$l['NOME'], 'email' => trim((string)$l['EMAIL']), 'externo' => (int)$l['EXTERNO'], 'secoes' => []];
