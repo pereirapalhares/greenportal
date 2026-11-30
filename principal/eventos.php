@@ -97,6 +97,36 @@ if ($agendaMode) {
     };
     $pendencias = new MinhasPendencias($pdo, $userId, HomologacaoFornecedorAcesso::externo());
 
+    // 29/11/2026 (Revisão G, item 14): lembrete avulso do próprio usuário. Grava em agenda_eventos pelo AgendaService, com a chave
+    // LEMBRETE:<codusuario>:<id único> (criador e responsável = usuário logado); "excluir" cancela só lembretes do próprio usuário.
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array((string)($_POST['event_action'] ?? ''), ['lembrete_salvar', 'lembrete_excluir'], true)) {
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            if (!hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) throw new RuntimeException($labels(['pt' => 'Token de segurança inválido. Recarregue a tela.', 'en' => 'Invalid security token. Reload the screen.', 'es' => 'Token de seguridad inválido. Recargue la pantalla.']));
+            if ((string)$_POST['event_action'] === 'lembrete_excluir') {
+                $chave = (string)($_POST['chave'] ?? '');
+                if (!str_starts_with($chave, 'LEMBRETE:' . $userId . ':')) throw new RuntimeException($labels(['pt' => 'Só é possível excluir os seus lembretes.', 'en' => 'You can only delete your own reminders.', 'es' => 'Solo puede eliminar sus recordatorios.']));
+                $agendaService->cancelSource($chave);
+                echo json_encode(['ok' => true]); exit;
+            }
+            $titulo = trim((string)($_POST['titulo'] ?? ''));
+            $data = trim((string)($_POST['data'] ?? ''));
+            $hora = trim((string)($_POST['hora'] ?? '')) ?: '09:00';
+            if ($titulo === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) || !preg_match('/^\d{2}:\d{2}$/', $hora)) throw new RuntimeException($labels(['pt' => 'Informe o título e a data do lembrete.', 'en' => 'Enter the reminder title and date.', 'es' => 'Informe el título y la fecha del recordatorio.']));
+            $inicio = DateTimeImmutable::createFromFormat('Y-m-d H:i', $data . ' ' . $hora);
+            if (!$inicio) throw new RuntimeException($labels(['pt' => 'Data inválida.', 'en' => 'Invalid date.', 'es' => 'Fecha inválida.']));
+            $agendaService->createEvent(['chave_idempotencia' => 'LEMBRETE:' . $userId . ':' . bin2hex(random_bytes(8)), 'codusuario_criador' => $userId,
+                'codusuario_responsavel' => $userId, 'titulo' => mb_substr($titulo, 0, 180), 'descricao' => mb_substr(trim((string)($_POST['descricao'] ?? '')), 0, 2000),
+                'inicio' => $inicio->format('Y-m-d H:i:s'), 'origem_transacao' => 'home_agenda', 'origem_entidade' => 'LEMBRETE', 'origem_id' => (string)$userId]);
+            echo json_encode(['ok' => true]);
+        } catch (Throwable $ex) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'message' => $ex instanceof RuntimeException ? $ex->getMessage() : $labels(['pt' => 'Não foi possível gravar o lembrete.', 'en' => 'The reminder could not be saved.', 'es' => 'No fue posible grabar el recordatorio.'])], JSON_UNESCAPED_UNICODE);
+            if (!$ex instanceof RuntimeException) error_log('eventos lembrete: ' . $ex->getMessage());
+        }
+        exit;
+    }
+
     // 1. Eventos da agenda (agenda_eventos): o link abre a tela de origem do evento.
     $responsibilityPages = [
         'LICENCAS' => ['manutencaolegal_licencas.php', 'CODLICENCA'],
@@ -116,8 +146,10 @@ if ($agendaMode) {
             [$page, $field] = $responsibilityPages[strtoupper((string)$match[1])];
             $url = $page . '?minhas_pendencias=1&filtros=' . rawurlencode((string)json_encode([$field => (int)$match[2]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         }
-        $addAgendaItem(['date' => $quando($event['INICIO'] ?? ''), 'time' => true, 'type' => $labels(['pt' => 'Evento', 'en' => 'Event', 'es' => 'Evento']),
-            'title' => $event['TITULO'] ?? '', 'description' => $event['DESCRICAO'] ?? '', 'status' => $event['STATUS'] ?? 'ATIVO', 'url' => $url]);
+        $lembrete = str_starts_with($sourceKey, 'LEMBRETE:' . $userId . ':') ? $sourceKey : '';
+        if (str_starts_with($sourceKey, 'LEMBRETE:') && strtoupper((string)($event['STATUS'] ?? '')) === 'CANCELADO') continue;
+        $addAgendaItem(['date' => $quando($event['INICIO'] ?? ''), 'time' => true, 'type' => $lembrete !== '' ? $labels(['pt' => 'Lembrete', 'en' => 'Reminder', 'es' => 'Recordatorio']) : $labels(['pt' => 'Evento', 'en' => 'Event', 'es' => 'Evento']),
+            'title' => $event['TITULO'] ?? '', 'description' => $event['DESCRICAO'] ?? '', 'status' => $event['STATUS'] ?? 'ATIVO', 'url' => $url, 'lembrete' => $lembrete]);
     }
     // 2. Tarefas pendentes (green_tasks); aprovação de IA abre o resultado da solicitação.
     foreach ($pendencias->ler('vw_agenda_tarefas_usuario', 300) as $task) {

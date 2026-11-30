@@ -7,6 +7,7 @@ declare(strict_types=1);
  * filtro e ordenação por coluna, paginação na barra, datas no formato do idioma com sinal de prazo, botão Abrir em popup.
  * c479: Abrir deixou de ser coluna — é um botão da barra (selecione a linha; duplo clique também abre) — e as células seguem o
  * formato dos campos do grid padrão (caixa com borda, uma linha, texto completo na dica); botão Colunas.
+ * 29/11/2026 (Revisão G, item 14): botões Novo lembrete (avulso, do próprio usuário) e Excluir lembrete.
  */
 
 require_once dirname(__DIR__) . '/components/grid_local.php';
@@ -21,6 +22,8 @@ $podeConcluir = false;
 try { $sc = $pdo->query("SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME = 'sp_tarefa_concluir'"); $podeConcluir = (int)$sc->fetchColumn() > 0; $sc->closeCursor(); } catch (Throwable) { $podeConcluir = false; }
 if (empty($_SESSION['tarefa_concluir_csrf'])) $_SESSION['tarefa_concluir_csrf'] = bin2hex(random_bytes(16));
 $rotuloConcluir = $labels(['pt' => 'Concluir a tarefa selecionada (quem aprova o pilar recebe o aviso para conferir)', 'en' => 'Complete the selected task (the pillar approvers are notified)', 'es' => 'Concluir la tarea seleccionada (quien aprueba el pilar recibe el aviso)']);
+$rotuloLembrete = $labels(['pt' => 'Novo lembrete na minha agenda', 'en' => 'New reminder in my agenda', 'es' => 'Nuevo recordatorio en mi agenda']);
+$rotuloExcluirLembrete = $labels(['pt' => 'Excluir o lembrete selecionado (só os seus)', 'en' => 'Delete the selected reminder (yours only)', 'es' => 'Eliminar el recordatorio seleccionado (solo los suyos)']);
 $rows = [];
 foreach ($agendaItems as $item) {
     $d = $item['date'] ?? null;
@@ -31,7 +34,8 @@ foreach ($agendaItems as $item) {
         'ACAO' => ['text' => (string)$item['title'], 'title' => (string)$item['title']],
         'DESCRICAO' => ['text' => (string)$item['description']],
         'STATUS' => ['text' => $agendaStatus((string)$item['status']), 'html' => $e($agendaStatus((string)$item['status']))
-            . (!empty($item['codtarefa']) && $podeConcluir ? greenPortalGridLocalLinha('<button type="button" data-linha-acao="concluir" data-codtarefa="' . (int)$item['codtarefa'] . '"></button>') : '')],
+            . (!empty($item['codtarefa']) && $podeConcluir ? greenPortalGridLocalLinha('<button type="button" data-linha-acao="concluir" data-codtarefa="' . (int)$item['codtarefa'] . '"></button>') : '')
+            . (!empty($item['lembrete']) ? greenPortalGridLocalLinha('<button type="button" data-linha-acao="excluir-lembrete" data-chave="' . $e($item['lembrete']) . '"></button>') : '')],
     ], 'open' => ['url' => (string)$item['url'], 'title' => (string)$item['type'] . ' - ' . (string)$item['title']]];
 }
 ?><!doctype html>
@@ -54,7 +58,10 @@ foreach ($agendaItems as $item) {
     ],
     // c479: Abrir como botão na barra (seleciona a linha e abre; duplo clique também abre), células no formato do grid padrão e Colunas.
     'open_button' => true, 'open_in_tab' => true, 'cell_boxes' => true, 'buttons' => ['columns' => true],
-    'extras' => $podeConcluir ? '<button type="button" class="btn btn-sm btn-outline-success grid-crud-button" data-grid-acao-linha="concluir" disabled title="' . $e($rotuloConcluir) . '" aria-label="' . $e($rotuloConcluir) . '"><i class="bi bi-check2-square"></i></button>' : '',
+    // 29/11/2026 (item 14): Novo lembrete (avulso) e Excluir lembrete (só os do próprio usuário)
+    'extras' => '<button type="button" class="btn btn-sm btn-outline-primary grid-crud-button" data-lembrete-novo title="' . $e($rotuloLembrete) . '" aria-label="' . $e($rotuloLembrete) . '"><i class="bi bi-calendar-plus"></i></button>'
+        . '<button type="button" class="btn btn-sm btn-outline-danger grid-crud-button" data-grid-acao-linha="excluir-lembrete" disabled title="' . $e($rotuloExcluirLembrete) . '" aria-label="' . $e($rotuloExcluirLembrete) . '"><i class="bi bi-calendar-x"></i></button>'
+        . ($podeConcluir ? '<button type="button" class="btn btn-sm btn-outline-success grid-crud-button" data-grid-acao-linha="concluir" disabled title="' . $e($rotuloConcluir) . '" aria-label="' . $e($rotuloConcluir) . '"><i class="bi bi-check2-square"></i></button>' : ''),
     'rows' => $rows, 'default_sort' => ['DATA', 'asc'], 'empty' => $emptyLabel,
     'notice' => $agendaMissing ? strtr($labels(['pt' => 'Parte da agenda não pôde ser lida: execute a(s) migração(ões) {m}.', 'en' => 'Part of the agenda could not be read: run migration(s) {m}.', 'es' => 'Parte de la agenda no pudo leerse: ejecute la(s) migración(es) {m}.']), ['{m}' => implode(', ', $agendaMissing)]) : '',
 ]); ?>
@@ -87,5 +94,44 @@ foreach ($agendaItems as $item) {
 }());
 </script>
 <?php endif; ?>
+<div class="lb-fundo" data-lembrete-fundo hidden><form class="lb-caixa" data-lembrete-form autocomplete="off">
+<div class="lb-tit"><i class="bi bi-calendar-plus me-2"></i><?= $e($rotuloLembrete) ?><button type="button" class="btn-close ms-auto" data-lembrete-fechar aria-label="<?= $e($labels(['pt' => 'Fechar', 'en' => 'Close', 'es' => 'Cerrar'])) ?>"></button></div>
+<label class="form-label mb-1"><?= $e($labels(['pt' => 'Título', 'en' => 'Title', 'es' => 'Título'])) ?> *</label><input class="form-control form-control-sm mb-2" name="titulo" maxlength="180" required>
+<div class="d-flex gap-2 mb-2"><div class="flex-fill"><label class="form-label mb-1"><?= $e($labels(['pt' => 'Data', 'en' => 'Date', 'es' => 'Fecha'])) ?> *</label><input class="form-control form-control-sm" type="date" name="data" required></div>
+<div style="width:120px"><label class="form-label mb-1"><?= $e($labels(['pt' => 'Hora', 'en' => 'Time', 'es' => 'Hora'])) ?></label><input class="form-control form-control-sm" type="time" name="hora" value="09:00"></div></div>
+<label class="form-label mb-1"><?= $e($labels(['pt' => 'Descrição', 'en' => 'Description', 'es' => 'Descripción'])) ?></label><textarea class="form-control form-control-sm mb-2" name="descricao" rows="3" maxlength="2000"></textarea>
+<div class="lb-erro text-danger small mb-2" data-lembrete-erro></div>
+<div class="d-flex justify-content-end gap-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-lembrete-fechar><?= $e($labels(['pt' => 'Cancelar', 'en' => 'Cancel', 'es' => 'Cancelar'])) ?></button><button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1"></i><?= $e($labels(['pt' => 'Salvar', 'en' => 'Save', 'es' => 'Guardar'])) ?></button></div>
+</form></div>
+<style>.lb-fundo{position:fixed;inset:0;background:rgba(20,40,30,.35);display:flex;align-items:flex-start;justify-content:center;padding-top:60px;z-index:2000}.lb-fundo[hidden]{display:none}.lb-caixa{background:#fff;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:14px 16px;width:min(460px,94vw);font-size:13px}.lb-tit{display:flex;align-items:center;font-weight:600;color:#1f4d3a;margin-bottom:10px}</style>
+<script>
+(function () {
+    // 29/11/2026 (item 14): lembrete avulso — grava por eventos.php?modo=agenda (POST event_action=lembrete_salvar / lembrete_excluir)
+    var host = window.top || window, csrf = <?= json_encode($csrf) ?>, fundo = document.querySelector('[data-lembrete-fundo]'), form = document.querySelector('[data-lembrete-form]'), erro = document.querySelector('[data-lembrete-erro]');
+    var txt = <?= json_encode(['excluir' => $labels(['pt' => 'Excluir este lembrete da sua agenda?', 'en' => 'Delete this reminder from your agenda?', 'es' => '¿Eliminar este recordatorio de su agenda?']), 'titulo' => $labels(['pt' => 'Lembrete', 'en' => 'Reminder', 'es' => 'Recordatorio']), 'falha' => $labels(['pt' => 'Não foi possível gravar o lembrete.', 'en' => 'The reminder could not be saved.', 'es' => 'No fue posible grabar el recordatorio.'])], JSON_UNESCAPED_UNICODE) ?>;
+    function enviar(dados) {
+        dados.append('csrf', csrf);
+        return fetch('eventos.php?modo=agenda', { method: 'POST', body: dados, credentials: 'same-origin' }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
+    }
+    function abrir() { form.reset(); form.hora.value = '09:00'; form.data.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); erro.textContent = ''; fundo.hidden = false; form.titulo.focus(); }
+    function fechar() { fundo.hidden = true; }
+    document.querySelector('[data-lembrete-novo]').addEventListener('click', abrir);
+    document.querySelectorAll('[data-lembrete-fechar]').forEach(function (b) { b.addEventListener('click', fechar); });
+    form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var d = new FormData(form); d.append('event_action', 'lembrete_salvar');
+        enviar(d).then(function (j) { if (j && j.ok) location.reload(); else erro.textContent = (j && j.message) || txt.falha; }).catch(function () { erro.textContent = txt.falha; });
+    });
+    document.addEventListener('click', function (ev) {
+        var b = ev.target.closest ? ev.target.closest('[data-linha-acao="excluir-lembrete"]') : null;
+        if (!b) return;
+        ev.preventDefault();
+        var chave = b.getAttribute('data-chave');
+        var ir = function () { var d = new FormData(); d.append('event_action', 'lembrete_excluir'); d.append('chave', chave); enviar(d).then(function (j) { if (j && j.ok) location.reload(); }); };
+        if (host.GreenPortalPopups && typeof host.GreenPortalPopups.mensagem === 'function' && host.document.getElementById('greenPortalMensagemModal')) host.GreenPortalPopups.mensagem({ titulo: txt.titulo, mensagem: txt.excluir, icone: 'bi-calendar-x', confirmar: ir });
+        else ir();
+    });
+})();
+</script>
 </body>
 </html>

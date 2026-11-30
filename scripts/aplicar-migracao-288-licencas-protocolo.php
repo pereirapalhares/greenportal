@@ -111,8 +111,14 @@ SELECT l.`CODLICENCA`, " . $c('codunidade', '0') . " AS `CODUNIDADE`, {$s['valid
                 ? ['ARQUIVADA', 'VALIDADE_INEXISTENTE', 'VALIDADE_RECORRENTE', 'RECORRENCIA_MESES', 'PROXIMO_VENCIMENTO'] : [];
             foreach (array_merge(['SITUACAO_LICENCA', 'SITUACAO_LICENCA_DESC', 'MOTIVO_SITUACAO', 'NUMERO_PROTOCOLO'], $novas415) as $col)
                 if (!isset($colsBase[strtolower($col)])) $extra[] = "s.`$col`";
+            // 29/11/2026: só a versão ATIVA de cada licença aparece nos grids (Licenças, Minhas Licenças e o que se monta sobre eles:
+            // pendências, regras de responsáveis). As versões em processamento, substituídas ou canceladas ficam no Histórico de versões
+            // do botão Arquivos. Antes o grid mostrava cada versão enviada como uma licença a mais.
+            $soAtiva = $tem('li_licencas', 'STATUS_VERSAO')
+                ? " WHERE NOT EXISTS (SELECT 1 FROM `li_licencas` lv WHERE lv.`CODLICENCA` = b.`CODLICENCA` AND COALESCE(NULLIF(TRIM(lv.`STATUS_VERSAO`), ''), 'ATIVA') <> 'ATIVA')" : '';
             if (!$simular) $pdo->exec("CREATE OR REPLACE VIEW `$v` AS SELECT b.*" . ($extra ? ', ' . implode(', ', $extra) : '') . "
-  FROM `$base` b LEFT JOIN `vw_licencas_situacao` s ON s.`CODLICENCA` = b.`CODLICENCA`");
+  FROM `$base` b LEFT JOIN `vw_licencas_situacao` s ON s.`CODLICENCA` = b.`CODLICENCA`" . $soAtiva);
+            if ($soAtiva !== '') $info['grids_so_ativa'][$v] = (int)$pdo->query("SELECT COUNT(*) FROM `li_licencas` WHERE COALESCE(NULLIF(TRIM(`STATUS_VERSAO`), ''), 'ATIVA') <> 'ATIVA'")->fetchColumn() . ' versão(ões) fora do grid';
             $info['grids'][$v] = ($jaEmbrulhada ? 'atualizada' : 'base criada') . ($extra ? ' + ' . count($extra) . ' colunas' : '');
         }
 

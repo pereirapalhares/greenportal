@@ -13,6 +13,11 @@ final class LicenseVersionService
         $parent = $this->find($parentId);
         if (!$parent) throw new RuntimeException('Licenca nao localizada.');
         $base = max(1, (int)($parent['CODLICENCA_BASE'] ?? 0) ?: $parentId);
+        // 29/11/2026: a licença original fica com CODLICENCA_BASE vazio. Sem isso a primeira versão nova também saía "1.0" e, ao ativar
+        // uma versão, a original continuava ATIVA (sp_licenca_ativar_versao só substitui quem tem o mesmo CODLICENCA_BASE).
+        if ((int)($parent['CODLICENCA_BASE'] ?? 0) < 1 && $base === $parentId) {
+            $this->call('CALL sp_crud_update(?, ?, ?)', ['li_licencas', json_encode(['CODLICENCA' => $parentId]), json_encode(['CODLICENCA_BASE' => $parentId])]);
+        }
         $version = $this->nextVersion($base);
         $data = [];
         $excluded = ['CODLICENCA','CODLICENCA_BASE','VERSAO','STATUS_VERSAO','CODLICENCA_ANTERIOR','NOME_ARQUIVO','CAMINHO_ARQUIVO','MIME_ARQUIVO','HASH_ARQUIVO','DATA_UPLOAD','CODUSUARIO_UPLOAD','STATUS_EXTRACAO','FONTE_EXTRACAO','CONFIANCA_EXTRACAO','DATA_EXTRACAO','DADOS_EXTRACAO_JSON','DADOS_DOCUMENTO_IA','data_de_alteracao'];
@@ -57,8 +62,23 @@ final class LicenseVersionService
         try {
             // Ativa a versão e transfere vínculos das versões anteriores (procedure, dentro desta transação)
             $p=['descricao'=>trim((string)($suggestion['descricao'] ?? $version['DSCLICENCA'] ?? '')),'validade'=>$date,'atividade'=>trim((string)($suggestion['atividade'] ?? $version['atividade'] ?? '')) ?: null,'orgao'=>trim((string)($suggestion['orgao_emissor'] ?? '')) ?: null,'numero'=>trim((string)($suggestion['numero_licenca'] ?? '')) ?: null,'observacao'=>trim((string)($suggestion['observacao'] ?? '')) ?: null,'ia'=>json_encode($raw,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),'extracao'=>json_encode($suggestion,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),'confianca'=>$confidence,'id'=>$versionId];
+            // 29/11/2026: campo que a IA não achou (ou que o usuário deixou em branco na revisão) mantém o valor da licença; antes a
+            // confirmação apagava a descrição, o número, o órgão e a validade quando vinham vazios.
+            $vv = array_change_key_case($version, CASE_UPPER);
+            foreach (['descricao' => 'DSCLICENCA', 'validade' => 'DATA_VALIDADE', 'atividade' => 'ATIVIDADE', 'orgao' => 'ORGAO_EMISSOR', 'numero' => 'NUMERO_LICENCA', 'observacao' => 'OBSERVACAO'] as $kp => $kc) {
+                if (($p[$kp] === null || $p[$kp] === '') && trim((string)($vv[$kc] ?? '')) !== '') $p[$kp] = $kp === 'validade' ? substr(trim((string)$vv[$kc]), 0, 10) : trim((string)$vv[$kc]);
+            }
             $r = $this->call('CALL sp_licenca_ativar_versao(:id,:base,:descricao,:validade,:atividade,:orgao,:numero,:observacao,:ia,:extracao,:confianca)', ['id'=>$versionId,'base'=>$base] + $p);
             $previous = array_values(array_filter(array_map('intval', explode(',', (string)($r[0]['substituidas'] ?? '')))));
+            // 29/11/2026: versões mais antigas da mesma licença que ficaram "Processando" (arquivo enviado e nunca confirmado) são canceladas
+            // quando uma versão mais nova é ativada; antes ficavam pendentes para sempre.
+            foreach ($this->call('CALL sp_crud_select(?, ?, NULL, 200, 0)', ['li_licencas', json_encode(['CODLICENCA_BASE' => ['value' => (string)$base, 'exact' => true], 'STATUS_VERSAO' => ['value' => 'PROCESSANDO', 'exact' => true]])]) as $velha) {
+                $codVelha = (int)($velha['CODLICENCA'] ?? 0);
+                if ($codVelha > 0 && $codVelha < $versionId && (int)($velha['CODLICENCA_BASE'] ?? 0) === $base && (string)($velha['STATUS_VERSAO'] ?? '') === 'PROCESSANDO') {
+                    $this->call('CALL sp_crud_update(?, ?, ?)', ['li_licencas', json_encode(['CODLICENCA' => $codVelha]), json_encode(['STATUS_VERSAO' => 'CANCELADA', 'STATUS_EXTRACAO' => 'CANCELADA'])]);
+                    $previous[] = $codVelha;
+                }
+            }
             $this->audit('ATIVAR_VERSAO', $versionId, $user, ['codlicenca_base'=>$base,'versao'=>$version['VERSAO']??null,'substituidas'=>$previous,'confianca'=>$confidence]);
             $this->pdo->commit();
         } catch (Throwable $e) { if ($this->pdo->inTransaction()) $this->pdo->rollBack(); throw $e; }

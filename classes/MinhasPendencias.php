@@ -130,40 +130,71 @@ final class MinhasPendencias
     }
 
     /** Lote: lê a view inteira uma vez e indexa pelo usuário. */
-    private function lerLote(string $view): ?array
+    private function lerLote(string $view, string $colUsuario = 'CODUSUARIO'): ?array
     {
-        if (!array_key_exists($view, self::$lote)) {
+        $chaveLote = $colUsuario === 'CODUSUARIO' ? $view : $view . '|' . $colUsuario;
+        if (!array_key_exists($chaveLote, self::$lote)) {
             $idx = []; $t0 = microtime(true); $nl = 0;
             try {
                 // sp_crud_select devolve no máximo 1000 linhas por chamada: páginas de 1000 até vir menos
                 for ($o = 0; ; $o += 1000) {
                     $rows = GreenPortalDatabase::call($this->pdo, 'CALL sp_crud_select(:tabela,:filtros,NULL,1000,:o)', ['tabela' => $view, 'filtros' => '{}', 'o' => $o]);
-                    foreach ($rows as $r) $idx[(int)($r['CODUSUARIO'] ?? 0)][] = $r;
+                    foreach ($rows as $r) $idx[(int)($r[$colUsuario] ?? 0)][] = $r;
                     $nl += count($rows);
                     if (count($rows) < 1000) break;
                 }
             } catch (Throwable) { $idx = null; }
-            self::$lote[$view] = $idx;
-            self::$tempos[$view] = [round(microtime(true) - $t0, 2), $nl];
+            self::$lote[$chaveLote] = $idx;
+            self::$tempos[$chaveLote] = [round(microtime(true) - $t0, 2), $nl];
         }
-        return self::$lote[$view];
+        return self::$lote[$chaveLote];
     }
 
     /** sp_crud_select com o usuário em filtro exato; confere o usuário de novo na linha. */
-    public function ler(string $view, int $limite = 1000): array
+    public function ler(string $view, int $limite = 1000, string $colUsuario = 'CODUSUARIO'): array
     {
         if (self::$lote !== null) {
-            $idx = $this->lerLote($view);
+            $idx = $this->lerLote($view, $colUsuario);
             if ($idx === null) { $this->faltando[] = $view; return []; }
             return array_slice($idx[$this->uid] ?? [], 0, $limite);
         }
         try {
             $rows = GreenPortalDatabase::call($this->pdo, 'CALL sp_crud_select(:tabela,:filtros,NULL,:limite,0)', [
                 'tabela' => $view, 'limite' => $limite,
-                'filtros' => json_encode(['CODUSUARIO' => ['value' => (string)$this->uid, 'exact' => true]], JSON_UNESCAPED_UNICODE),
+                'filtros' => json_encode([$colUsuario => ['value' => (string)$this->uid, 'exact' => true]], JSON_UNESCAPED_UNICODE),
             ]);
         } catch (Throwable) { $this->faltando[] = $view; return []; }
-        return array_values(array_filter($rows, fn(array $r): bool => (int)($r['CODUSUARIO'] ?? 0) === $this->uid));
+        return array_values(array_filter($rows, fn(array $r): bool => (int)($r[$colUsuario] ?? 0) === $this->uid));
+    }
+
+    /**
+     * 29/11/2026 (Revisão G itens 50/61): os registros do módulo de que o usuário responde, como as telas "Minhas":
+     * a view antiga (Responsável + atribuições) somada a vw_resp_minhas_<área> da migração 361 (que inclui as pessoas das regras de
+     * "Responsáveis e avisos"). Sem a 361 no banco, fica só a view antiga. Sem repetir o mesmo registro.
+     */
+    public function lerComRegras(string $view, string $area, string $chave, int $limite = 1000): array
+    {
+        $rows = $this->ler($view, $limite);
+        $resp = 'vw_resp_minhas_' . strtolower($area);
+        if (!(self::$memo['resp_view'][$resp] ??= self::viewExiste($this->pdo, $resp))) return $rows;
+        $vistos = [];
+        foreach ($rows as $r) $vistos[(string)($r[$chave] ?? '')] = true;
+        foreach ($this->ler($resp, $limite, 'CODUSUARIO_ACESSO') as $r) {
+            $k = (string)($r[$chave] ?? '');
+            if ($k === '' || isset($vistos[$k])) continue;
+            $vistos[$k] = true;
+            $rows[] = $r;
+        }
+        return array_slice($rows, 0, $limite);
+    }
+
+    private static function viewExiste(PDO $pdo, string $view): bool
+    {
+        try {
+            $s = $pdo->prepare('SELECT COUNT(*) FROM information_schema.VIEWS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
+            $s->execute([$view]); $n = (int)$s->fetchColumn(); $s->closeCursor();
+            return $n > 0;
+        } catch (Throwable) { return false; }
     }
 
     // ------------------------------------------------------------ montagem
@@ -264,7 +295,7 @@ final class MinhasPendencias
         // Licenças
         if (self::pode('LICENCAS')) {
             $pilar = $this->t('home.pilar.licencas', ['pt' => 'Licenças', 'en' => 'Licenses', 'es' => 'Licencias']);
-            foreach ($this->ler('vw_minhas_licencas_grid', 500) as $r) {
+            foreach ($this->lerComRegras('vw_minhas_licencas_grid', 'LICENCAS', 'CODLICENCA', 500) as $r) {
                 // Migração 415: arquivada ou sem validade (não vence) não é pendência; recorrente usa o próximo ciclo
                 $sit415 = strtoupper(trim((string)($r['SITUACAO_LICENCA'] ?? '')));
                 if ($sit415 === 'ARQUIVADA' || $sit415 === 'NAO_VENCE') continue;
@@ -299,7 +330,7 @@ final class MinhasPendencias
         // Medição e monitoramento
         if (self::pode('MM_PLANO_MEDICAO_MONITORAMENTO')) {
             $pilar = $this->t('home.pilar.medicao', ['pt' => 'Medição e Monitoramento', 'en' => 'Measurement and Monitoring', 'es' => 'Medición y Monitoreo']);
-            foreach ($this->ler('vw_minhas_monitoramentos_grid', 500) as $r) {
+            foreach ($this->lerComRegras('vw_minhas_monitoramentos_grid', 'MEDICAO', 'CODMONITORAMENTO', 500) as $r) {
                 $reacao = self::data($r['DATA_REACAO'] ?? '');
                 $motivo = $this->porPrazo($reacao, 'monitoramento', ['pt' => 'Monitoramento atrasado desde {data}', 'en' => 'Monitoring overdue since {data}', 'es' => 'Monitoreo atrasado desde {data}'],
                     ['pt' => 'Monitoramento previsto para {data}', 'en' => 'Monitoring due on {data}', 'es' => 'Monitoreo previsto para {data}'],
@@ -333,9 +364,10 @@ final class MinhasPendencias
             ['CONTROLE_DOCUMENTOS', 'vw_meus_controles_grid', 'modulolegal_controle.php', 'CODDOCUMENTO', 'TITULO', 'controles', ['pt' => 'Controles', 'en' => 'Controls', 'es' => 'Controles'], ['pt' => 'Responsável pelo controle: manter o documento atualizado', 'en' => 'Responsible for the control: keep the document up to date', 'es' => 'Responsable del control: mantener el documento actualizado']],
         ] as [$perm, $view, $pagina, $chave, $campoTitulo, $pk, $pilarTxt, $motivoTxt]) {
             if (!self::pode($perm)) continue;
+            $areaRegra = ['treinamentos' => 'TREINAMENTOS', 'infraestrutura' => 'INFRAESTRUTURA', 'controles' => 'CONTROLES'][$pk];
             $pilar = $this->t('home.pilar.' . $pk, $pilarTxt);
             $motivo = $this->t('home.motivo.' . $pk . '.responsavel', $motivoTxt);
-            foreach ($this->ler($view, 500) as $r) $this->add($pilar, (string)($r[$campoTitulo] ?? $pilar), $motivo, null, self::url($pagina, [$chave => (string)($r[$chave] ?? '')], true));
+            foreach ($this->lerComRegras($view, $areaRegra, $chave, 500) as $r) $this->add($pilar, (string)($r[$campoTitulo] ?? $pilar), $motivo, null, self::url($pagina, [$chave => (string)($r[$chave] ?? '')], true));
         }
     }
 

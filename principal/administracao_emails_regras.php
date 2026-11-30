@@ -546,7 +546,8 @@ else greenPortalGridLocal([
     var aj = r.ajuste ? r.ajuste.split('; ').map(function (x) { return '<div>• ' + esc(x) + '</div>'; }).join('') : (lg ? '<div>' + esc(TX.sem_ajuste) + '</div>' : '');
     if ((r.iguais || []).length) aj += '<div class="text-warning-emphasis"><i class="bi bi-files me-1"></i>' + esc(TX.iguais) + ' ' + r.iguais.map(function (c) { return '#' + c; }).join(', ') + ': ' + esc(TX.iguais_d) + '</div>';
     form.querySelector('[data-rg-ajuste]').innerHTML = aj || '—';
-    abaModal('regra');
+    // regra personalizada nova: o trabalho começa nas condições (o nome fica na aba Regra; se faltar, o popup volta para lá ao salvar)
+    abaModal(novo && r.evento === 'PERSONALIZADA' ? 'cond' : 'regra');
     window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
   }
   // abas do popup: Regra / Condições e destinatários / Origem e observações
@@ -619,6 +620,9 @@ else greenPortalGridLocal([
   // mensagem dentro do modal de edição (o aviso do topo fica atrás do modal)
   function alert_(msg) {
     var r = form.querySelector('[data-rg-rodape]'); r.className = 'small me-auto text-danger'; r.textContent = msg;
+    // não gravou (validação ou erro): o rodapé do portal sai de "Salvando" e volta para "Alterações não salvas"
+    // (depois do "Salvando" que o portal marca no mesmo envio do formulário)
+    setTimeout(function () { try { if (window.top.greenPortalFooterStatus) window.top.greenPortalFooterStatus('editing'); } catch (e) { /* outro endereço */ } }, 50);
     setTimeout(function () { r.className = 'small text-muted me-auto'; r.textContent = ''; }, 6000);
   }
 

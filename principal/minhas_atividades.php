@@ -7,7 +7,7 @@ declare(strict_types=1);
  * grupo/atribuição), com salvar e sem incluir/excluir. A aba só aparece se o perfil pode ver a tela do módulo (a permissão
  * também confere se a empresa contratou o módulo). ?aba=<id> abre direto numa aba.
  * Ao lado de cada título, a quantidade de registros da aba (a mesma contagem da grade, pela ação count_rows da própria tela;
- * em Ações, as não concluídas; em Ocorrências, as não finalizadas); as abas ficam em ordem decrescente dessa quantidade (pedido do usuário de 12/11/2026).
+ * em Ações, as não concluídas; em Ocorrências, as não finalizadas; em Auditorias, as abertas); as abas ficam em ordem decrescente dessa quantidade (pedido do usuário de 12/11/2026).
  */
 require_once dirname(__DIR__) . '/classes/IdiomaService.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
@@ -25,9 +25,28 @@ $t = static fn(string $chave, array $padrao): string => IdiomaService::t('minhas
 $pode = static fn(string $codigo): bool => !empty(PermissaoTransacao::obter($codigo)['pode_visualizar']);
 // Views da migração 358 (as abas novas só aparecem depois dela)
 $views = [];
-try { foreach ($pdo->query("SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('vw_minhas_condicionantes_grid','vw_meus_fornecedores_grid','vw_meus_funcionarios_grid','vw_minhas_acoes','vw_ml_requisito_responsaveis')")->fetchAll(PDO::FETCH_COLUMN) as $v) $views[strtolower((string)$v)] = true; }
+try { foreach ($pdo->query("SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('vw_minhas_condicionantes_grid','vw_meus_fornecedores_grid','vw_meus_funcionarios_grid','vw_minhas_acoes','vw_ml_requisito_responsaveis','vw_aud_minhas')")->fetchAll(PDO::FETCH_COLUMN) as $v) $views[strtolower((string)$v)] = true; }
 catch (Throwable) { $views = []; }
 $externo = HomologacaoFornecedorAcesso::externo();
+// 29/11/2026 (Revisão G, item 5.1): aba Auditorias. ?contar_auditorias=1 devolve as auditorias abertas (sem Encerrada/Cancelada)
+// de que o usuário participa, pela view vw_aud_minhas (migração 423), com sp_crud_count.
+if (!empty($_GET['contar_auditorias'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    $uidAud = (int)($_SESSION['usuario']['codusuario'] ?? 0);
+    $conta = static function (array $f) use ($pdo): int {
+        $s = $pdo->prepare('CALL sp_crud_count(?, ?, ?)');
+        $s->execute(['vw_aud_minhas', json_encode((object)$f, JSON_UNESCAPED_UNICODE), '']);
+        $r = $s->fetchAll(PDO::FETCH_ASSOC); $s->closeCursor();
+        return (int)($r[0]['total_registros'] ?? 0);
+    };
+    try {
+        $base = ['CODUSUARIO_ENVOLVIDO' => ['value' => (string)$uidAud, 'exact' => true]];
+        $n = $conta($base);
+        foreach (['Encerrada', 'Cancelada'] as $sx) $n -= $conta($base + ['SITUACAO' => ['value' => $sx, 'exact' => true]]);
+        echo json_encode(['ok' => true, 'total' => max(0, $n)]);
+    } catch (Throwable $ex) { error_log('minhas_atividades auditorias: ' . $ex->getMessage()); echo json_encode(['ok' => false]); }
+    exit;
+}
 
 $abas = [
     ['id' => 'requisitos', 'cod' => 'REQUISITOS_LEGAIS', 'view' => 'vw_ml_requisito_responsaveis', 'icon' => 'bi-journal-check', 'src' => 'meus_requisitos.php', 'conta' => ['LEI_REVOGADA' => 'NAO'],
@@ -52,6 +71,8 @@ $abas = [
         'label' => $t('aba2.ocorrencias', ['pt' => 'Ocorrências (NC)', 'en' => 'Occurrences (NC)', 'es' => 'Ocurrencias (NC)'])],
     ['id' => 'acoes', 'cod' => '', 'view' => 'vw_minhas_acoes', 'icon' => 'bi-kanban', 'src' => 'minhas_acoes.php', 'conta_url' => 'minhas_acoes.php?contar=1',
         'label' => $t('aba2.acoes', ['pt' => 'Ações', 'en' => 'Actions', 'es' => 'Acciones'])],
+    ['id' => 'auditorias', 'cod' => 'MINHAS_AUDITORIAS', 'view' => 'vw_aud_minhas', 'interno' => true, 'icon' => 'bi-clipboard2-check', 'src' => 'minhas_auditorias.php', 'conta_url' => 'minhas_atividades.php?contar_auditorias=1',
+        'label' => $t('aba2.auditorias', ['pt' => 'Auditorias', 'en' => 'Audits', 'es' => 'Auditorías'])],
 ];
 $abas = array_values(array_filter($abas, static function (array $a) use ($pode, $views, $externo): bool {
     if (!empty($a['view']) && empty($views[$a['view']])) return false;

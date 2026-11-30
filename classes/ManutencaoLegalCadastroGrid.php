@@ -665,6 +665,13 @@ final class ManutencaoLegalCadastroGrid
                         $colunaAtual = (string)($foreignConfig['db_column'] ?? $foreignField);
                         if ($atual && trim((string)($atual[0][$colunaAtual] ?? '')) === $foreignValue) continue;
                     }
+                    // 29/11/2026: linha nova vinda de "Duplicar" traz o valor herdado do legado da linha de origem (ex.: Classificação 3,
+                    // Frequência 8 em licenças da Crown, sem cadastro na tabela de apoio). Se o mesmo valor já está gravado em outro registro
+                    // da tabela, aceita (mesma regra das linhas existentes); valor que não existe em lugar nenhum continua recusado.
+                    if (!$referenceRows && str_starts_with((string)$key, 'novo_')) {
+                        $colunaAtual = (string)($foreignConfig['db_column'] ?? $foreignField);
+                        if (preg_match('/^[A-Za-z0-9_]+$/', $colunaAtual) && $call($target, 'CALL sp_crud_select(:tabela,:filtros,NULL,1,0)', ['tabela' => $cfg['table'], 'filtros' => $json([$colunaAtual => ['value' => $foreignValue, 'exact' => true]])])) continue;
+                    }
                     if (!$referenceRows) {
                         $label = is_array($foreignConfig['label'] ?? null) ? $translate($foreignConfig['label']) : (string)($foreignConfig['label'] ?? $foreignField);
                         throw new RuntimeException('Referência inválida: ' . $label . ' não foi encontrada no cadastro de origem.');
