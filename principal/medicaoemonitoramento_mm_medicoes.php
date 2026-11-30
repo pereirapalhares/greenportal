@@ -34,6 +34,8 @@ ManutencaoLegalCadastroGrid::render([
             'type' => 'textarea',
             'filter' => 'text',
             'width' => 520,
+            // 29/11/2026: linha nova sem descrição gravava uma medição em branco
+            'required' => true,
         ],
         'CODMEDICAO' => [
             'label' => ['pt' => 'Código', 'en' => 'Code', 'es' => 'Código'],

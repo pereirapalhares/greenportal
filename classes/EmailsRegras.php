@@ -260,6 +260,9 @@ final class EmailsRegras
         if (isset($li['codlicenca'], $li['data_validade'], $li['codusuario'])) {
             $c = static fn(string $k, string $alt = 'NULL'): string => isset($li[$k]) ? 'l.`' . $li[$k] . '`' : $alt;
             $ok = ' AND ' . (isset($li['arquivada']) ? "COALESCE(l.`{$li['arquivada']}`, 'N') <> 'S'" : '1') . (isset($li['validade_inexistente']) ? " AND COALESCE(l.`{$li['validade_inexistente']}`, 'N') <> 'S'" : '');
+            // 29/11/2026: só a versão ATIVA de cada licença gera aviso; versões substituídas, em processamento ou canceladas (Arquivos ›
+            // Histórico de versões) avisavam de novo pela validade antiga.
+            if (isset($li['status_versao'])) $ok .= " AND COALESCE(NULLIF(TRIM(l.`{$li['status_versao']}`), ''), 'ATIVA') = 'ATIVA'";
             $prot = isset($li['emprotocolo']) ? "COALESCE(l.`{$li['emprotocolo']}`, '') = 'S'" : '0';
             $tit = "COALESCE(NULLIF(TRIM(" . $c('dsclicenca', "''") . "), ''), CONCAT('Licença ', l.CODLICENCA))";
             $link = "'/principal/manutencaolegal_licencas.php'";
