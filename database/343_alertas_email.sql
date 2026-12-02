@@ -66,6 +66,8 @@ BEGIN
          CASE WHEN p.`CODUSUARIO` IS NULL THEN 'IGNORAR'
               WHEN a.`criado_em` < NOW() - INTERVAL 1 DAY THEN 'IGNORAR'
               WHEN CONVERT(COALESCE(a.`titulo`, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE 'Exporta__o iniciada%' THEN 'IGNORAR'
+              -- migração 435 (02/12/2026): o aviso do Meu plano da semana fica só no portal, nunca por e-mail
+              WHEN CONVERT(COALESCE(a.`link`, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE '%home_plano.php%' THEN 'IGNORAR'
               ELSE p.`MODO` END AS `ACAO`
     FROM `alertas` a
     LEFT JOIN `vw_alertas_email_pref` p ON p.`CODUSUARIO` = a.`codusuario`

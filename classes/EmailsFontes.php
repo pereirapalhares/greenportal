@@ -353,9 +353,7 @@ final class EmailsFontes
                 $insC->execute([$cod, $nome, $rc, $tipo, $i * 10, $det]);
                 $n++;
             }
-            // 29/11/2026: fonte Licenças só com a versão ATIVA de cada licença (as versões substituídas ficam no Histórico de versões e não avisam)
-            $onde = ($cod === 'LICENCAS' && isset($cols['l']['status_versao'])) ? "\n WHERE COALESCE(NULLIF(TRIM(l.`{$cols['l']['status_versao']}`), ''), 'ATIVA') = 'ATIVA'" : '';
-            try { $pdo->exec('CREATE OR REPLACE VIEW `vw_email_fonte_' . strtolower($cod) . '` AS SELECT ' . implode(",\n  ", $sel) . "\n FROM $from" . $onde); }
+            try { $pdo->exec('CREATE OR REPLACE VIEW `vw_email_fonte_' . strtolower($cod) . '` AS SELECT ' . implode(",\n  ", $sel) . "\n FROM $from"); }
             catch (Throwable $ex) {
                 $pdo->prepare('DELETE FROM email_fontes_campos WHERE fonte = ?')->execute([$cod]);
                 $insF->execute([$cod, $rot, $mod, $ord, 0]); $res[$cod] = 'indisponível: ' . mb_substr($ex->getMessage(), 0, 150); continue;

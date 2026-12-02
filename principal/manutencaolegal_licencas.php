@@ -89,16 +89,6 @@ $licencaOrdem = static function (array $ordem) use ($licencaSituacao, $licenca41
 ManutencaoLegalCadastroGrid::render([
     // Migração 341: Severidade × Probabilidade = Risco do item (obrigatório ao incluir; ver Ajuda de Requisitos legais)
     'risk_area' => 'LICENCAS',
-    // 29/11/2026: "Protocolado em" no futuro era aceito (Dias em protocolo ficava negativo e a situação, sem sentido)
-    'before_save' => static function (array $rows): array {
-        $hoje = date('Y-m-d');
-        foreach ($rows as $linha) {
-            $data = trim((string)(is_array($linha) ? ($linha['PROTOCOLADO_EM'] ?? '') : ''));
-            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) && $data > $hoje)
-                throw new RuntimeException('1644 ' . IdiomaService::f('manutencaolegal_licencas.erro.protocolo_futuro', ['pt' => 'A data "Protocolado em" ({data}) não pode ser depois de hoje.', 'en' => 'The "Protocolized on" date ({data}) cannot be after today.', 'es' => 'La fecha "Protocolizado en" ({data}) no puede ser posterior a hoy.'], ['data' => date('d/m/Y', strtotime($data))]));
-        }
-        return $rows;
-    },
     'menu' => $licenseMenu, 'title' => $licenseTitle,
     'transaction' => $licenseTransaction, 'fragment_class' => 'licencas-grid-fragment',
     'database' => 'gmodelo_dbp', 'prefix' => 'GPT', 'table' => 'li_licencas', 'view' => $pendingMode ? 'vw_minhas_licencas_grid' : 'vw_licencas_grid',
@@ -107,12 +97,10 @@ ManutencaoLegalCadastroGrid::render([
     'resp_area' => 'LICENCAS', 'resp_minhas' => ($isMyLicenses && !$pendingMode) ? 'LICENCAS' : '',
     'user_scope_field' => 'CODUSUARIO', 'force_user_scope' => $isMyLicenses, 'questionnaire_context' => 'SGA', 'questionnaire_origin_fields' => ['CODLICENCA', 'CODUNIDADE'], 'extras' => $licenseActions,
     'button_options' => $isMyLicenses ? ['save' => true, 'new' => false, 'duplicate' => false, 'delete' => false, 'reload' => true, 'export' => true, 'columns' => true] : [],
-    'legacy_order' => $licencaOrdem(['CODUNIDADE','CODLICENCA','DSCLICENCA','CODTIPODOCUMENTO','DSCTIPODOCUMENTO','DATA_VALIDADE','DATA_REACAO','DATA_PROTOCOLO','ATIVIDADE','ORGAO_EMISSOR','NUMERO_LICENCA','CODUSUARIO','ARQUIVOS','CODLISTA','EMPROTOCOLO','PROTOCOLADO_EM','PROTOCOLADO_NO_PRAZO','QTD_DIAS_EM_PROTOCOLO','CODSTATUS','OBSERVACAO','CODCLASSIFICACAO','CODFREQUENCIA','QTDDIAS','QTDDIAS2','DSCUNIDADE']),
+    'legacy_order' => $licencaOrdem(['DSCUNIDADE','CODLICENCA','DSCLICENCA','CODTIPODOCUMENTO','DSCTIPODOCUMENTO','DATA_VALIDADE','DATA_REACAO','DATA_PROTOCOLO','ATIVIDADE','ORGAO_EMISSOR','NUMERO_LICENCA','CODUSUARIO','ARQUIVOS','CODLISTA','EMPROTOCOLO','PROTOCOLADO_EM','PROTOCOLADO_NO_PRAZO','QTD_DIAS_EM_PROTOCOLO','CODSTATUS','OBSERVACAO','CODCLASSIFICACAO','CODFREQUENCIA','QTDDIAS','QTDDIAS2','CODUNIDADE']),
     'fields' => $licencaCampos([
         'CODLICENCA' => ['label' => ['pt' => 'Código', 'en' => 'Code', 'es' => 'Código'], 'hidden' => true],
-        // 29/11/2026: a Unidade passa a ser escolhida na própria linha (antes era só leitura e a licença nova ficava sem unidade, fora das
-        // regras de Responsáveis e avisos por unidade). DSCUNIDADE fica só para exibição/exportação.
-        'DSCUNIDADE' => ['label' => ['pt' => 'Unidade (nome)', 'en' => 'Unit (name)', 'es' => 'Unidad (nombre)'], 'readonly' => true, 'display_only' => true, 'filter' => 'none', 'hidden' => true],
+        'DSCUNIDADE' => ['label' => ['pt' => 'Unidade', 'en' => 'Unit', 'es' => 'Unidad'], 'readonly' => true, 'filter' => 'text', 'width' => 150],
         'DSCLICENCA' => ['label' => ['pt' => 'Descrição', 'en' => 'Description', 'es' => 'Descripción'], 'type' => 'textarea', 'filter' => 'text', 'width' => 300, 'force_visible' => true],
         'CODTIPODOCUMENTO' => ['label' => ['pt' => 'Tipo documental', 'en' => 'Document type', 'es' => 'Tipo documental'], 'foreign' => ['view' => 'li_tipos_documentos', 'value' => 'CODTIPODOCUMENTO', 'label' => 'DSCTIPODOCUMENTO', 'description' => 'DSCTIPODOCUMENTO'], 'filter' => 'select', 'width' => 220, 'force_visible' => true],
         'DSCTIPODOCUMENTO' => ['label' => ['pt' => 'Tipo documental', 'en' => 'Document type', 'es' => 'Tipo documental'], 'readonly' => true, 'display_only' => true, 'filter' => 'none', 'hidden' => true],
@@ -135,7 +123,7 @@ ManutencaoLegalCadastroGrid::render([
         'CODFREQUENCIA' => ['label' => ['pt' => 'Frequência', 'en' => 'Frequency', 'es' => 'Frecuencia'], 'foreign' => ['view' => 'li_frequencia', 'value' => 'CODFREQUENCIA', 'label' => 'DSCFREQUENCIA', 'description' => 'DSCFREQUENCIA'], 'filter' => 'select', 'width' => 120],
         'QTDDIAS' => ['label' => ['pt' => 'Qtd dias vencimento', 'en' => 'Validity days', 'es' => 'Días hasta vencimiento'], 'readonly' => true, 'filter' => 'text', 'width' => 120],
         'QTDDIAS2' => ['label' => ['pt' => 'Qtd dias reação', 'en' => 'Reaction days', 'es' => 'Días hasta reacción'], 'readonly' => true, 'filter' => 'text', 'width' => 120],
-        'CODUNIDADE' => ['label' => ['pt' => 'Unidade', 'en' => 'Unit', 'es' => 'Unidad'], 'display_from' => 'DSCUNIDADE', 'foreign' => ['view' => 'vw_unidades_grid', 'value' => 'CODUNIDADE', 'label' => 'DSCUNIDADE', 'description' => 'DSCUNIDADE'], 'lazy_foreign' => false, 'allow_empty' => true, 'filter' => 'select', 'width' => 170, 'force_visible' => true]
+        'CODUNIDADE' => ['label' => ['pt' => 'Código da Unidade', 'en' => 'Unit Code', 'es' => 'Código de unidad'], 'hidden' => true, 'readonly' => true, 'filter' => 'none']
     ])
 ]);
 ?>
@@ -209,7 +197,7 @@ ManutencaoLegalCadastroGrid::render([
 </script>
 <script>
 (function () {
-    var ordemGridLicencas = <?= json_encode($licencaOrdem(['CODUNIDADE','CODLICENCA','DSCLICENCA','DATA_VALIDADE','DATA_REACAO','DATA_PROTOCOLO','ATIVIDADE','ORGAO_EMISSOR','NUMERO_LICENCA','CODUSUARIO','ARQUIVOS','CODLISTA','EMPROTOCOLO','PROTOCOLADO_EM','PROTOCOLADO_NO_PRAZO','QTD_DIAS_EM_PROTOCOLO','CODSTATUS','OBSERVACAO','CODCLASSIFICACAO','CODFREQUENCIA','QTDDIAS','QTDDIAS2','DSCUNIDADE']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+    var ordemGridLicencas = <?= json_encode($licencaOrdem(['DSCUNIDADE','CODLICENCA','DSCLICENCA','DATA_VALIDADE','DATA_REACAO','DATA_PROTOCOLO','ATIVIDADE','ORGAO_EMISSOR','NUMERO_LICENCA','CODUSUARIO','ARQUIVOS','CODLISTA','EMPROTOCOLO','PROTOCOLADO_EM','PROTOCOLADO_NO_PRAZO','QTD_DIAS_EM_PROTOCOLO','CODSTATUS','OBSERVACAO','CODCLASSIFICACAO','CODFREQUENCIA','QTDDIAS','QTDDIAS2','CODUNIDADE']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
     function exportarSnapshotGrid(event) {
         var target = event.target && event.target.closest ? event.target.closest('[data-export-cadastro]') : null;
         var fragment = target && target.closest('.licencas-grid-fragment');

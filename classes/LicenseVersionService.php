@@ -22,20 +22,6 @@ final class LicenseVersionService
         $data = [];
         $excluded = ['CODLICENCA','CODLICENCA_BASE','VERSAO','STATUS_VERSAO','CODLICENCA_ANTERIOR','NOME_ARQUIVO','CAMINHO_ARQUIVO','MIME_ARQUIVO','HASH_ARQUIVO','DATA_UPLOAD','CODUSUARIO_UPLOAD','STATUS_EXTRACAO','FONTE_EXTRACAO','CONFIANCA_EXTRACAO','DATA_EXTRACAO','DADOS_EXTRACAO_JSON','DADOS_DOCUMENTO_IA','data_de_alteracao'];
         foreach ($parent as $field => $value) if (!in_array($field, $excluded, true) && preg_match('/^[A-Za-z0-9_]+$/', (string)$field)) $data[$field] = $value;
-        // 29/11/2026: vw_li_licencas_completo não traz as colunas mais novas da licença (validade recorrente, validade inexistente, arquivada,
-        // número do protocolo, unidade…); a versão nova saía sem elas. Copia da própria tabela o que faltou.
-        $jaTem = array_change_key_case(array_flip(array_keys($data)), CASE_UPPER);
-        foreach ($this->call('CALL sp_crud_select(?, ?, NULL, 1, 0)', ['li_licencas', json_encode(['CODLICENCA' => ['value' => (string)$parentId, 'exact' => true]])]) as $linhaTabela) {
-            if ((int)($linhaTabela['CODLICENCA'] ?? 0) !== $parentId) continue;
-            foreach ($linhaTabela as $field => $value) {
-                $campo = (string)$field;
-                if (!preg_match('/^[A-Za-z0-9_]+$/', $campo) || isset($jaTem[strtoupper($campo)])) continue;
-                // só colunas de dados da licença conhecidas (nada de colunas calculadas ou de controle)
-                if (!in_array(strtoupper($campo), ['VALIDADE_RECORRENTE', 'RECORRENCIA_MESES', 'VALIDADE_INEXISTENTE', 'ARQUIVADA', 'NUMERO_PROTOCOLO', 'CODUNIDADE',
-                    'CODGRUPO_VALIDADE', 'CODGRUPO_REACAO', 'CODGRUPO_PROTOCOLO', 'CODLISTA', 'CODTIPODOCUMENTO', 'CODCLASSIFICACAO', 'CODFREQUENCIA', 'CODSTATUS'], true)) continue;
-                $data[$campo] = $value;
-            }
-        }
         $data['CODLICENCA_BASE'] = $base;
         $data['VERSAO'] = $version;
         $data['STATUS_VERSAO'] = 'PROCESSANDO';
