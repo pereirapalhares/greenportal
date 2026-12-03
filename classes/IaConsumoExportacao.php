@@ -34,10 +34,10 @@ final class IaConsumoExportacao
             $out[] = [
                 'Data' => ($t = strtotime((string)$c['CRIADO_EM'])) ? date('d/m/Y H:i', $t) : (string)$c['CRIADO_EM'],
                 'Usuário' => (string)$c['NOME_USUARIO'], 'Módulo' => (string)$c['MODULO'], 'Pedido' => IaTaximetro::descricaoTipo((string)$c['TIPO']),
+                // 03/12/2026: Excel igual à tela (aba Chamadas): mesmas colunas e títulos
                 'Registro' => (string)$c['REGISTRO'], 'Origem' => $origem[(string)$c['ORIGEM']] ?? (string)$c['ORIGEM'], 'Modelo' => (string)$c['MODELO'],
-                'Tokens de entrada' => (string)(int)$c['TOKENS_ENTRADA'], 'Tokens em cache' => (string)(int)$c['TOKENS_CACHE'], 'Tokens de saída' => (string)(int)$c['TOKENS_SAIDA'],
-                'Custo US$' => $dec($c['CUSTO_USD'], 6), 'Cotação (R$/US$)' => $dec($c['COTACAO'], 4), 'Acréscimo %' => $dec($c['ACRESCIMO_PCT'], 2), 'Custo R$' => $dec($c['CUSTO_BRL'], 4),
-                'Estimado' => (int)$c['ESTIMADO'] ? 'Sim' : 'Não', 'Resultado' => (int)$c['SUCESSO'] ? 'OK' : 'Erro: ' . (string)$c['ERRO'],
+                'Tokens (entr./saída)' => number_format((int)$c['TOKENS_ENTRADA'], 0, ',', '.') . ' / ' . number_format((int)$c['TOKENS_SAIDA'], 0, ',', '.'),
+                'Custo' => 'R$ ' . $dec($c['CUSTO_BRL'], 4), 'Resultado' => (int)$c['SUCESSO'] ? 'OK' : 'Erro: ' . (string)$c['ERRO'],
             ];
         }
         $s->closeCursor();

@@ -16,6 +16,7 @@ require_once dirname(__DIR__) . '/classes/UsuarioSessao.php';
 require_once dirname(__DIR__) . '/classes/PermissaoTransacao.php';
 require_once dirname(__DIR__) . '/classes/HomologacaoFornecedorAcesso.php';
 require_once dirname(__DIR__) . '/classes/HistoricoAlteracoes.php';
+require_once dirname(__DIR__) . '/classes/HistoricoRegistroExportacao.php';
 $pdo = GreenPortalDatabase::connect(GreenPortalDatabase::env(), (string)$_SESSION['tenant']['banco_dados'], 'GPT');
 if (!UsuarioSessao::atualizar($pdo, $_SESSION)) $sair(401, 'Sessão expirada.');
 $idioma = IdiomaService::idioma();
@@ -37,43 +38,22 @@ $rotulos = json_decode((string)($_GET['rotulos'] ?? '{}'), true);
 $rotulos = is_array($rotulos) ? array_change_key_case(array_map('strval', $rotulos)) : [];
 $rotulo = static fn(?string $c): string => $c === null ? '' : ($rotulos[strtolower($c)] ?? $c);
 
-// leitura (exata) e nomes de usuários / unidades para os campos de código
-$ler = static function (string $view, array $filtros, int $max = 5000) use ($pdo): array {
-    $f = []; foreach ($filtros as $k => $v) $f[$k] = ['value' => (string)$v, 'exact' => true];
-    $out = [];
-    for ($off = 0; $off < $max; $off += 1000) {
-        $s = $pdo->prepare('CALL sp_crud_select(?, ?, NULL, 1000, ?)');
-        $s->execute([$view, json_encode($f ?: new stdClass()), $off]);
-        $lote = $s->fetchAll(PDO::FETCH_ASSOC); $s->closeCursor();
-        array_push($out, ...$lote);
-        if (count($lote) < 1000) break;
-    }
-    return $out;
-};
-$linhas = array_values(array_filter($ler('vw_historico_alteracoes', ['tabela' => $tabela, 'registro_id' => $id]),
-    static fn($r) => strtolower((string)$r['tabela']) === $tabela && (string)$r['registro_id'] === $id));
-usort($linhas, static fn($a, $b) => [(string)$b['data_hora'], (int)$b['codhistorico']] <=> [(string)$a['data_hora'], (int)$a['codhistorico']]);
-$usuarios = []; $unidades = [];
-try { foreach ($ler('usuarios', [], 20000) as $u) $usuarios[(string)$u['codusuario']] = trim((string)($u['nome'] ?? '')) ?: (string)($u['userid'] ?? ''); } catch (Throwable) {}
-try { foreach ($ler('unidades', [], 5000) as $u) $unidades[(string)($u['CODUNIDADE'] ?? $u['codunidade'] ?? '')] = (string)($u['DSCUNIDADE'] ?? $u['dscunidade'] ?? ''); } catch (Throwable) {}
-$valor = static function (?string $campo, $v) use ($usuarios, $unidades): string {
-    if ($v === null) return '';
-    $v = (string)$v; $c = strtolower((string)$campo);
-    if ($v !== '' && ctype_digit($v) && str_contains($c, 'usuario') && isset($usuarios[$v])) return $usuarios[$v] . ' (' . $v . ')';
-    if ($v !== '' && ctype_digit($v) && str_contains($c, 'unidade') && isset($unidades[$v])) return $unidades[$v] . ' (' . $v . ')';
-    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})( 00:00:00)?$/', $v, $m)) return $m[3] . '/' . $m[2] . '/' . $m[1];
-    return $v;
-};
-// eventos: mesma data/hora + usuário + origem + operação
-$eventos = [];
-foreach ($linhas as $r) {
-    $k = $r['data_hora'] . '|' . $r['codusuario'] . '|' . $r['origem'] . '|' . $r['operacao'];
-    if (!isset($eventos[$k])) $eventos[$k] = ['data' => (string)$r['data_hora'], 'usuario' => (string)($r['usuario'] ?? ''), 'origem' => HistoricoAlteracoes::origem($r['origem'] ?? null, $t), 'op' => (string)$r['operacao'], 'itens' => []];
-    if ($r['operacao'] === 'ALTERAR') $eventos[$k]['itens'][] = ['campo' => (string)$r['campo'], 'de' => $valor($r['campo'], $r['valor_anterior']), 'para' => $valor($r['campo'], $r['valor_novo'])];
-    else {
-        $j = json_decode((string)($r['operacao'] === 'INCLUIR' ? $r['valor_novo'] : $r['valor_anterior']), true);
-        foreach (is_array($j) ? $j : [] as $c => $v) if ($v !== null && $v !== '') $eventos[$k]['itens'][] = ['campo' => (string)$c, 'de' => $r['operacao'] === 'EXCLUIR' ? $valor($c, is_scalar($v) ? (string)$v : json_encode($v)) : '', 'para' => $r['operacao'] === 'INCLUIR' ? $valor($c, is_scalar($v) ? (string)$v : json_encode($v)) : ''];
-    }
+// 03/12/2026: eventos montados por classes/HistoricoRegistroExportacao.php (a mesma montagem da planilha do serviço)
+$eventos = HistoricoRegistroExportacao::eventos($pdo, $tabela, $id, $t);
+// Excel pelo serviço (fila exportacoes_grid → GreenPortal-ExportWorker), igual à tela: mesmas colunas, títulos e filtros (no lugar do CSV)
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['acao'] ?? '') === 'exportar') {
+    header('Content-Type: application/json; charset=utf-8');
+    $podeExportar = false;
+    foreach (array_unique(array_merge([$menu], HistoricoAlteracoes::TABELAS[$tabela])) as $m) if (!empty(PermissaoTransacao::obter($m)['pode_exportar_excel'])) $podeExportar = true;
+    if (!$podeExportar) { http_response_code(403); exit(json_encode(['ok' => false, 'mensagem' => $t('exportar_negado', ['pt' => 'Perfil sem permissão para exportar.', 'en' => 'Your profile cannot export.', 'es' => 'Su perfil no puede exportar.'])], JSON_UNESCAPED_UNICODE)); }
+    require_once dirname(__DIR__) . '/classes/ExportacaoSolicitacao.php';
+    $data = static fn($v): string => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$v) ? (string)$v : '';
+    $pedido = ExportacaoSolicitacao::solicitar($pdo, (int)($_SESSION['usuario']['codusuario'] ?? 0), HistoricoRegistroExportacao::TRANSACAO, $t('titulo', ['pt' => 'Histórico de alterações', 'en' => 'Change history', 'es' => 'Historial de cambios']), ['filtros' => [
+        'tabela' => $tabela, 'id' => $id, 'menu' => $menu, 'rotulos' => $rotulos, 'idioma' => $idioma,
+        'de' => $data($_POST['de'] ?? ''), 'ate' => $data($_POST['ate'] ?? ''), 'campo' => mb_substr(trim((string)($_POST['campo'] ?? '')), 0, 64)]]);
+    exit(json_encode($pedido > 0
+        ? ['ok' => true, 'mensagem' => $t('exportar_ok', ['pt' => 'A exportação foi solicitada e será disponibilizada nos alertas.', 'en' => 'The export was requested and will be available in the alerts.', 'es' => 'La exportación fue solicitada y estará disponible en las alertas.'])]
+        : ['ok' => false, 'mensagem' => $t('exportar_erro', ['pt' => 'Não foi possível solicitar a exportação.', 'en' => 'The export could not be requested.', 'es' => 'No fue posible solicitar la exportación.'])], JSON_UNESCAPED_UNICODE));
 }
 $camposUsados = [];
 foreach ($eventos as $ev) foreach ($ev['itens'] as $i) $camposUsados[$i['campo']] = $rotulo($i['campo']);
@@ -107,7 +87,8 @@ body{background:#fff;font-size:13px;color:var(--gp-text)}.hr{padding:14px 16px}
   <input type="date" class="form-control form-control-sm" id="hrDe" aria-label="<?= $e($t('filtro.de', ['pt' => 'De', 'en' => 'From', 'es' => 'Desde'])) ?>">
   <input type="date" class="form-control form-control-sm" id="hrAte" aria-label="<?= $e($t('filtro.ate', ['pt' => 'Até', 'en' => 'To', 'es' => 'Hasta'])) ?>">
   <select class="form-select form-select-sm" id="hrCampo"><option value=""><?= $e($t('filtro.campos', ['pt' => 'Todos os campos', 'en' => 'All fields', 'es' => 'Todos los campos'])) ?></option><?php foreach ($camposUsados as $c => $r): ?><option value="<?= $e($c) ?>"><?= $e($r) ?></option><?php endforeach; ?></select>
-  <button type="button" class="btn btn-sm btn-outline-success" id="hrExportar"><i class="bi bi-filetype-csv me-1"></i><?= $e($t('exportar', ['pt' => 'Exportar', 'en' => 'Export', 'es' => 'Exportar'])) ?></button>
+  <button type="button" class="btn btn-sm btn-outline-success" id="hrExportar"><i class="bi bi-file-earmark-excel me-1"></i><?= $e($t('exportar', ['pt' => 'Exportar', 'en' => 'Export', 'es' => 'Exportar'])) ?></button>
+  <small class="text-success" id="hrExpMsg" role="status"></small>
   <small class="text-muted" id="hrTotal"></small>
 </div>
 <?php foreach ($eventos as $ev): ?>
@@ -135,15 +116,16 @@ body{background:#fff;font-size:13px;color:var(--gp-text)}.hr{padding:14px 16px}
     total.textContent = rot.replace('{n}', n);
   }
   [de, ate, campo].forEach(function (el) { el.addEventListener('change', aplicar); });
-  document.getElementById('hrExportar').addEventListener('click', function () {
-    var q = function (s) { return '"' + String(s).replace(/"/g, '""') + '"'; }, linhas = [['Data', 'Usuário', 'Origem', 'Operação', 'Campo', 'Antes', 'Depois'].map(q).join(';')];
-    evs.forEach(function (ev) {
-      if (ev.hidden) return;
-      var cab = ev.querySelector('.hr-cab').children;
-      ev.querySelectorAll('tbody tr').forEach(function (tr) { if (tr.hidden) return; linhas.push([cab[1].textContent, cab[2].textContent, cab[3].textContent, cab[0].textContent, tr.children[0].textContent, tr.children[1].textContent, tr.children[2].textContent].map(q).join(';')); });
-    });
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'historico_<?= $e($tabela) ?>_<?= $e($id) ?>.csv'; document.body.appendChild(a); a.click(); a.remove();
+  // Excel pelo serviço com os filtros da tela (período e campo); o aviso sai aqui, sem janela do navegador
+  var btnExp = document.getElementById('hrExportar'), msgExp = document.getElementById('hrExpMsg');
+  btnExp.addEventListener('click', function () {
+    var corpo = new URLSearchParams({ acao: 'exportar', de: de.value, ate: ate.value, campo: campo.value });
+    btnExp.disabled = true; msgExp.className = 'text-muted'; msgExp.textContent = '…';
+    fetch(window.location.href, { method: 'POST', body: corpo, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { msgExp.className = j.ok ? 'text-success' : 'text-danger'; msgExp.textContent = j.mensagem || ''; })
+      .catch(function () { msgExp.className = 'text-danger'; msgExp.textContent = <?= json_encode($t('exportar_erro', ['pt' => 'Não foi possível solicitar a exportação.', 'en' => 'The export could not be requested.', 'es' => 'No fue posible solicitar la exportación.']), JSON_UNESCAPED_UNICODE) ?>; })
+      .then(function () { btnExp.disabled = false; });
   });
   aplicar();
 }());

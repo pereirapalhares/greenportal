@@ -209,6 +209,13 @@ if ((string)($job['transacao'] ?? '') === 'administracao_migracao_log') {
     $exportConfig = ['view' => '', 'tipo' => 'Registros órfãos da migração', 'base' => 'administracao_migracao_log', 'special' => 'migracao_orfaos'];
     $exportPdo = $pdo;
 }
+// 03/12/2026: Logs do sistema e Histórico de alterações saem pelo serviço, iguais à tela (no lugar do CSV gerado na própria tela).
+if (in_array((string)($job['transacao'] ?? ''), ['administracao_logs', 'historico_registro'], true)) {
+    $classeTela = (string)$job['transacao'] === 'administracao_logs' ? 'LogsSistemaExportacao' : 'HistoricoRegistroExportacao';
+    require_once $root . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . $classeTela . '.php';
+    $exportConfig = ['view' => '', 'tipo' => $classeTela::titulo($job), 'base' => (string)$job['transacao'], 'special' => 'tela_' . (string)$job['transacao']];
+    $exportPdo = $pdo;
+}
 // Relatório de Atendimento Legal (migração 284): PDF ou Excel gerado por classes/RelatorioAtendimentoLegal.php, mesma fila e alertas.
 if ((string)($job['transacao'] ?? '') === 'modulolegal_relatorio_atendimento') {
     $exportConfig = ['view' => '', 'tipo' => 'Relatório de Atendimento Legal', 'base' => 'modulolegal_relatorio_atendimento', 'special' => 'relatorio_legal'];
@@ -236,6 +243,12 @@ try {
     if (($exportConfig['special'] ?? '') === 'migracao_orfaos') {
         require_once $root . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'MigracaoOrfaosExportacao.php';
         createProfessionalXlsx($xlsx, MigracaoOrfaosExportacao::linhas($env, $job), $userName, ExportacaoTextos::dataHora(), $exportConfig['tipo'], $companyName);
+        $generated = $xlsx;
+        goto concluir;
+    }
+    if (in_array(($exportConfig['special'] ?? ''), ['tela_administracao_logs', 'tela_historico_registro'], true)) {
+        $classeTela = $exportConfig['special'] === 'tela_administracao_logs' ? 'LogsSistemaExportacao' : 'HistoricoRegistroExportacao';
+        createProfessionalXlsx($xlsx, $classeTela::linhas($pdo, $job), $userName, ExportacaoTextos::dataHora(), $exportConfig['tipo'], $companyName);
         $generated = $xlsx;
         goto concluir;
     }
@@ -278,7 +291,8 @@ try {
     }
     if (($job['transacao'] ?? '') === 'seguranca_usuarios') {
         foreach (array_keys($exportColumnLabels) as $column) {
-            if (strtolower((string)$column) === 'senha') unset($exportColumnLabels[$column]);
+            // 03/12/2026: nenhuma coluna de senha na planilha, por nome ou por origem (senha, senha_*, password...)
+            if (preg_match('/senha|password|passwd/i', (string)$column) || preg_match('/senha|password|passwd/i', (string)($exportSources[$column] ?? ''))) { unset($exportColumnLabels[$column], $exportSources[$column]); }
         }
         $userDisplaySources = [
             'codperfil' => 'perfil_nome',
@@ -290,6 +304,21 @@ try {
         }
     }
     $exportColumns = array_keys($exportColumnLabels);
+    // 03/12/2026: coluna "Grupos" do cadastro de usuários (montada pela tela: grupo principal + grupos ativos de
+    // responsabilidade_grupoxusuario), com os nomes, como aparece na janela.
+    $gruposDoUsuario = null;
+    if (($job['transacao'] ?? '') === 'seguranca_usuarios' && in_array('grupos', $exportColumns, true)) {
+        $gruposDoUsuario = ['nomes' => [], 'extras' => []];
+        try { foreach (workerCall($exportPdo, 'CALL sp_crud_select(:tabela, :filtros, NULL, 100000, 0)', ['tabela' => 'vw_grupos_grid', 'filtros' => '{}']) as $g) $gruposDoUsuario['nomes'][(int)($g['codgrupo'] ?? 0)] = (string)($g['nome'] ?? ''); } catch (Throwable) { }
+        try {
+            $hojeGx = date('Y-m-d');
+            foreach (workerCall($exportPdo, 'CALL sp_crud_select(:tabela, :filtros, NULL, 1000000, 0)', ['tabela' => 'responsabilidade_grupoxusuario', 'filtros' => '{}']) as $gx) {
+                $gx = array_change_key_case($gx, CASE_UPPER);
+                if ((int)($gx['ATIVO'] ?? 0) !== 1 || (string)($gx['VALIDO_DE'] ?? '') > $hojeGx || (($gx['VALIDO_ATE'] ?? null) !== null && (string)$gx['VALIDO_ATE'] < $hojeGx)) continue;
+                $gruposDoUsuario['extras'][(int)$gx['CODUSUARIO']][(int)$gx['CODGRUPO']] = true;
+            }
+        } catch (Throwable) { }
+    }
     // Contagem de anexos no GED (mesmas pastas da Gestão de Arquivos), só quando alguma coluna pede.
     $gedStorage = null;
     $gedCount = static function (string $pasta, int $codigo) use (&$gedStorage, $exportPdo, $env, $tenantDatabase, $root): int {
@@ -360,18 +389,27 @@ try {
             }
             foreach ($exportDateFormats as $column => $format) {
                 if (!array_key_exists($column, $displayRow) || trim((string)$displayRow[$column]) === '') continue;
-                $raw = substr(trim((string)$displayRow[$column]), 0, 10);
-                $date = DateTime::createFromFormat('Y-m-d', $raw);
+                // 03/12/2026: formato com hora (ex.: d/m/Y H:i) usa a data e a hora do valor
+                $comHora = str_contains($format, 'H');
+                $raw = $comHora ? substr(trim((string)$displayRow[$column]), 0, 19) : substr(trim((string)$displayRow[$column]), 0, 10);
+                $date = $comHora ? (DateTime::createFromFormat('Y-m-d H:i:s', $raw) ?: DateTime::createFromFormat('Y-m-d H:i', substr($raw, 0, 16)) ?: DateTime::createFromFormat('!Y-m-d', substr($raw, 0, 10))) : DateTime::createFromFormat('Y-m-d', $raw);
                 if ($date instanceof DateTime) $displayRow[$column] = $date->format($format);
+            }
+            if (($job['transacao'] ?? '') === 'seguranca_usuarios' && $gruposDoUsuario !== null) {
+                // o grupo principal pelo nome (codgrupo já pode ter sido trocado pelo nome acima)
+                $cu = (int)($displayRow['codusuario'] ?? 0); $principal = trim((string)($displayRow['grupo_nome'] ?? '')); $outros = [];
+                foreach (array_keys($gruposDoUsuario['extras'][$cu] ?? []) as $g) { $n = (string)($gruposDoUsuario['nomes'][$g] ?? ''); if ($n !== '' && $n !== $principal) $outros[$n] = $n; }
+                natcasesort($outros);
+                $displayRow['grupos'] = implode(', ', array_values(array_filter(array_merge([$principal], array_values($outros)), static fn($n) => $n !== '')));
             }
             if (($job['transacao'] ?? '') === 'seguranca_usuarios') {
                 foreach (['codperfil'=>'perfil_nome','codgrupo'=>'grupo_nome','codusuario_superior'=>'usuario_superior_nome'] as $column => $source) {
                     if (array_key_exists($column, $displayRow) && array_key_exists($source, $displayRow)) $displayRow[$column] = $displayRow[$source];
                 }
                 foreach (array_keys($displayRow) as $column) {
-                    if (strtolower((string)$column) === 'senha') unset($displayRow[$column]);
+                    if (preg_match('/senha|password|passwd/i', (string)$column)) unset($displayRow[$column]);
                 }
-                if (array_key_exists('ativo', $displayRow)) $displayRow['ativo'] = (int)$displayRow['ativo'] === 1 ? ExportacaoTextos::t('sim') : ExportacaoTextos::t('nao');
+                if (array_key_exists('ativo', $displayRow) && is_numeric($displayRow['ativo'])) $displayRow['ativo'] = (int)$displayRow['ativo'] === 1 ? ExportacaoTextos::t('sim') : ExportacaoTextos::t('nao'); // já traduzido pela lista da tela: mantém
             }
         }
         unset($displayRow);

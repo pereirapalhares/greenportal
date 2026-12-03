@@ -70,20 +70,10 @@ final class HomologacaoRelatoriosExportacao
         foreach ($linhas as $l) {
             $linha = [];
             if ($res['agrupar'] !== '') $linha[ExportacaoTextos::rotulo('Grupo')] = (string)$l[$res['agrupar']];
-            $linha[ExportacaoTextos::rotulo('Cor')] = $cores[$l['cor']] ?? $l['cor'];
+            // 03/12/2026: Excel igual à tela — só as colunas do relatório, com os títulos da tela (a cor é o tom da linha, não coluna)
             foreach ($def['colunas'] as [$k, $r]) {
                 $titulo = $R->L($rot[$r] ?? ['pt' => $r]);
                 $linha[$titulo] = $k === 'evidencia' ? ($temEvidencia ? (int)$l['evidencia'] : '') : (string)$l[$k];
-                if ($k === 'fornecedor' && !in_array('cnpj', array_column($def['colunas'], 0), true)) $linha[ExportacaoTextos::rotulo('CNPJ/CPF')] = (string)$l['cnpj'];
-                // Migração 318: documentos do fornecedor com as colunas do Excel "Fornecedores + Critérios" do legado.
-                if ($k === 'fornecedor' && $def['categoria'] === 'DOCUMENTO') { $linha[ExportacaoTextos::rotulo('Nome fantasia')] = (string)($l['_fantasia'] ?? ''); $linha[ExportacaoTextos::rotulo('Responsável pelo fornecedor (cadastro)')] = (string)($l['_resp_cadastro'] ?? ''); }
-            }
-            if ($def['categoria'] === 'DOCUMENTO') {
-                $linha[ExportacaoTextos::rotulo('Responsável pelo critério')] = (string)($l['_resp_empresa'] ?? '');
-                $linha[ExportacaoTextos::rotulo('Responsável do fornecedor')] = (string)($l['_resp_fornecedor'] ?? '');
-                $linha[ExportacaoTextos::rotulo('Observação da empresa')] = (string)($l['_obs_empresa'] ?? '');
-                $linha[ExportacaoTextos::rotulo('Observação do fornecedor')] = (string)($l['_obs_fornecedor'] ?? '');
-                $linha[ExportacaoTextos::rotulo('Data de cobrança do protocolo')] = (string)($l['_cobranca'] ?? '');
             }
             $saida[] = $linha;
         }

@@ -12,7 +12,9 @@ $loggedProfile=strtoupper(trim((string)($_SESSION['usuario']['codigo_perfil']??'
 $isPlatformAdmin=$loggedProfile==='ADMINISTRADOR';
 $isCompanyAdmin=in_array($loggedProfile,['ADM DA EMPRESA','ADM EMPRESA','ADM_DA_EMPRESA'],true);
 if(!$isPlatformAdmin&&!$isCompanyAdmin){http_response_code(403);exit(adm_t('Acesso negado.'));}
-$canSeePasswords=$isPlatformAdmin||$isCompanyAdmin;
+// 03/12/2026: a coluna Senha só aparece para o usuário admin com o perfil ADMINISTRADOR (antes: também ADMINISTRADOR e ADM DA EMPRESA).
+// Sem isso as senhas nem saem do servidor (o modelo oculto com as senhas não é montado). A exportação nunca leva a senha (ExportacaoGridWorker).
+$canSeePasswords=$isPlatformAdmin&&strtolower(trim((string)($_SESSION['usuario']['userid']??'')))==='admin';
 $userVisibilityFilter=$isPlatformAdmin?[]:['perfil_codigo'=>['operator'=>'not','value'=>'ADMINISTRADOR']];
 $requestFilters=json_decode((string)($_GET['filtros']??'{}'),true);$requestFilters=is_array($requestFilters)?$requestFilters:[];$_GET['filtros']=json_encode(array_merge($requestFilters,$userVisibilityFilter),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 function usuarioCall(PDO $pdo,string $sql,array $params):array{if(str_contains($sql,'sp_crud_select')&&str_contains($sql,'NULL,25')){$f=json_decode((string)($_GET['filtros']??'{}'),true);if(isset($params['filtros'])&&is_array($f))$params['filtros']=usuarioJson($f);$sql=str_replace('NULL,25',':busca,25',$sql);$params['busca']=trim((string)($_GET['busca']??''));}$s=$pdo->prepare($sql);$s->execute($params);$r=$s->fetchAll();$s->closeCursor();return $r;} function usuarioJson(mixed $v):string{if(is_array($v)&&(($v['status']??'')==='SOLICITADA')){$v['filtros']=json_encode((array)json_decode((string)($_POST['filtros']??'{}'),true),JSON_UNESCAPED_UNICODE);$v['busca']=trim((string)($_POST['busca']??''));$v['colunas']=trim((string)($_POST['colunas']??'[]'))?:'[]';}return json_encode($v,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);}
@@ -99,7 +101,7 @@ foreach($users as $user){$cu=(int)$user['codusuario'];$lista=[];$pg=(int)($user[
 $nomes=[];foreach(array_keys($lista) as $g)$nomes[$g]=$groupNames[$g]??('#'.$g);$principalNome=$pg>0?($nomes[$pg]??''):'';unset($nomes[$pg]);natcasesort($nomes);$userGroups[$cu]=array_values(array_filter(array_merge([$principalNome],array_values($nomes)),static fn($n)=>$n!==''));}
 $columns=['codusuario'=>adm_t('Código'),'codperfil'=>adm_t('Perfil'),'grupos'=>$gpTxG('Grupos','Groups','Grupos'),'userid'=>adm_t('Usuário'),'codusuario_superior'=>adm_t('Usuário superior'),'nome'=>adm_t('Nome'),'criado_em'=>adm_t('Data de inclusão'),'email'=>adm_t('E-mails'),'ultimo_acesso'=>adm_t('Último login'),'ativo'=>adm_t('Ativo')];
 if($canSeePasswords)$columns=['codusuario'=>adm_t('Código'),'codperfil'=>adm_t('Perfil'),'grupos'=>$gpTxG('Grupos','Groups','Grupos'),'userid'=>adm_t('Usuário'),'codusuario_superior'=>adm_t('Usuário superior'),'senha'=>adm_t('Senha'),'nome'=>adm_t('Nome'),'criado_em'=>adm_t('Data de inclusão'),'email'=>adm_t('E-mails'),'ultimo_acesso'=>adm_t('Último login'),'ativo'=>adm_t('Ativo')];
-$passwordTemplates='';if($canSeePasswords)foreach($userPasswords as $passwordUserId=>$passwordValue)$passwordTemplates.='<span data-user-password="'.(int)$passwordUserId.'" data-password-value="'.htmlspecialchars($passwordValue,ENT_QUOTES,'UTF-8').'"></span>';echo '<div id="userPasswordTemplates" hidden>'.$passwordTemplates.'</div>';
+$passwordTemplates='';if($canSeePasswords)foreach($userPasswords as $passwordUserId=>$passwordValue)$passwordTemplates.='<span data-user-password="'.(int)$passwordUserId.'" data-password-value="'.htmlspecialchars($passwordValue,ENT_QUOTES,'UTF-8').'"></span>';if($canSeePasswords)echo '<div id="userPasswordTemplates" hidden>'.$passwordTemplates.'</div>';
 $lastLoginTemplates='';foreach($users as $user)$lastLoginTemplates.='<span data-user-last-login="'.(int)$user['codusuario'].'" data-last-login-value="'.htmlspecialchars(usuarioDataTexto((string)($user['ultimo_acesso']??'')),ENT_QUOTES,'UTF-8').'"></span>';echo '<div id="userLastLoginTemplates" hidden>'.$lastLoginTemplates.'</div>';
 // 19/11/2026: antes cada linha levava um <select> com todos os usuários ativos (25 × ~1.000 opções, mais as cópias do JS:
 // ~52 mil opções), o que travava o navegador e deixava o grid em branco. Agora só a lista genérica (#userSuperiorOptions) vai
@@ -116,7 +118,7 @@ $genericSuperiorOptions=('<option value="">' . adm_t('Selecione') . '</option>')
 <script src="../assets/js/crud-grid-confirm.js?v=2"></script>
 <script src="../assets/js/grid-sort.js?v=1"></script>
 <script src="../assets/js/grid-column-filters.js?v=3"></script>
-<script src="../assets/js/grid-pagination.js?v=14"></script>
+<script src="../assets/js/grid-pagination.js?v=26"></script>
 <script src="../assets/js/users-columns.js?v=9"></script>
 <script src="../assets/js/users-normalize.js?v=1"></script>
 <script src="../assets/js/grid-loading.js?v=4"></script>

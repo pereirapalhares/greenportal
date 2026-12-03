@@ -145,7 +145,7 @@ if ($acao !== '') {
             if (!preg_match('/^[a-z0-9:]{1,40}$/', $consulta) || !$filtroConsulta($consulta)['fn']) $consulta = 'todos';
             require_once dirname(__DIR__) . '/classes/ExportacaoSolicitacao.php';
             $pedido = ExportacaoSolicitacao::solicitar($pdo, $usuario, PAINEL_TRANSACAO, IdiomaService::t('homologacaofornecedores_painel.exportacao.nome', ['pt' => 'Painel de Homologação', 'en' => 'Approval panel', 'es' => 'Panel de Homologación']) . ' (' . $filtroConsulta($consulta)['label'] . ')', [
-                'filtros' => ['filtros' => $filtros, 'consulta' => $consulta, 'externo' => $externo ? 1 : 0, 'modo' => $modoAcesso, 'idioma' => $idioma], 'busca' => $filtros['busca']]);
+                'filtros' => ['filtros' => $filtros, 'consulta' => $consulta, 'externo' => $externo ? 1 : 0, 'modo' => $modoAcesso, 'idioma' => $idioma, 'grid' => is_array($entrada['grid'] ?? null) ? $entrada['grid'] : []], 'busca' => $filtros['busca']]);
             AuditService::record($pdo, PAINEL_TRANSACAO, 'EXPORTAR', $pedido > 0 ? 'SUCESSO' : 'ERRO', 'exportacoes_grid', $consulta, ['pedido' => $pedido, 'filtros' => $filtros]);
             if ($pedido <= 0) $falhar(500, IdiomaService::t('comum.erro.exportacao', ['pt' => 'Não foi possível solicitar a exportação.', 'en' => 'The export could not be requested.', 'es' => 'No fue posible solicitar la exportación.']));
             echo json_encode(['ok' => true, 'message' => ExportacaoSolicitacao::mensagem()], JSON_UNESCAPED_UNICODE); exit;
@@ -349,7 +349,7 @@ $cfg = [
 window.greenPainel = <?= json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 </script>
 <script src="../assets/js/subabas.js?v=2"></script>
-<script src="../assets/js/homologacao-painel.js?v=8"></script>
+<script src="../assets/js/homologacao-painel.js?v=9"></script>
 <script src="../assets/js/ajuda-transacao.js?v=1"></script>
 </body>
 </html>

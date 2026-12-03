@@ -48,22 +48,47 @@ final class HomologacaoPainelExportacao
         if (!$c['fn']) [$c, $sel] = $aplicarConsulta($lista, 'todos');
         $ordenar($sel);
 
-        $linhas = [];
-        foreach ($sel as $i) {
-            $linhas[] = [
-                'Categoria' => $categoriaNome[$i['CATEGORIA']] ?? $i['CATEGORIA'],
-                'Cor' => $corNome[$i['COR']] ?? $i['COR'],
-                'Fornecedor' => (string)$i['RAZAOSOCIAL'],
-                'CNPJ/CPF' => (string)($i['CNPJ_CPF'] ?? ''),
-                'Unidade' => (string)$i['DSCUNIDADE'],
-                'Item' => (string)$i['ITEM'],
-                'Situação' => (string)$i['SITUACAO'] !== '' ? (string)$i['SITUACAO'] : 'Sem situação',
-                'Validade' => $data($i['VALIDADE']),
-                'Dias' => $i['QTDDIAS'] === null ? '' : (string)(int)$i['QTDDIAS'],
-                'Responsável (empresa)' => (string)($i['RESPONSAVEL_EMPRESA'] ?? ''),
-                'Responsável (fornecedor)' => (string)($i['RESPONSAVEL_FORNECEDOR'] ?? ''),
-            ];
+        // 03/12/2026: Excel igual à tela — as mesmas linhas da lista ($linhaSaida), com o filtro por coluna, a busca do grid e a ordem
+        // escolhidos na tela (mesmas regras de principal/homologacaofornecedores_painel.php, ação 'dados'), e só as colunas da tela,
+        // na ordem e com os títulos da janela (Unidade, Fornecedor, Item, Situação, Validade, Dias, Responsável).
+        $grid = is_array($pedido['grid'] ?? null) ? $pedido['grid'] : [];
+        $colunasGrid = ['unidade', 'fornecedor', 'item', 'situacao', 'validade', 'dias', 'responsavel'];
+        $padrao = ['unidade' => ['Unidade', 'Unit', 'Unidad'], 'fornecedor' => ['Fornecedor', 'Supplier', 'Proveedor'], 'item' => ['Item', 'Item', 'Ítem'], 'situacao' => ['Situação', 'Status', 'Situación'],
+            'validade' => ['Validade', 'Expiry', 'Validez'], 'dias' => ['Dias', 'Days', 'Días'], 'responsavel' => ['Responsável (empresa / fornecedor)', 'Responsible (company / supplier)', 'Responsable (empresa / proveedor)']];
+        $ix = ['pt' => 0, 'en' => 1, 'es' => 2][$idioma] ?? 0;
+        $titulos = [];
+        foreach ((array)($grid['rotulos'] ?? []) as $r) { $c = (string)($r['campo'] ?? ''); if (in_array($c, $colunasGrid, true) && !isset($titulos[$c])) $titulos[$c] = trim((string)($r['rotulo'] ?? '')) ?: $padrao[$c][$ix]; }
+        if (!$titulos) foreach ($colunasGrid as $c) $titulos[$c] = $padrao[$c][$ix];
+        $linhas = array_map($linhaSaida, $sel);
+        $semAcento = static fn(string $v): string => mb_strtolower(strtr($v, ['á'=>'a','à'=>'a','â'=>'a','ã'=>'a','ä'=>'a','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','í'=>'i','ì'=>'i','î'=>'i','ï'=>'i','ó'=>'o','ò'=>'o','ô'=>'o','õ'=>'o','ö'=>'o','ú'=>'u','ù'=>'u','û'=>'u','ü'=>'u','ç'=>'c','Á'=>'a','À'=>'a','Â'=>'a','Ã'=>'a','É'=>'e','Ê'=>'e','Í'=>'i','Ó'=>'o','Ô'=>'o','Õ'=>'o','Ú'=>'u','Ç'=>'c']));
+        $valorColuna = static fn(array $l, string $c): string => $c === 'item' ? $l['item'] . ' ' . $l['categoria'] : (string)$l[$c];
+        $buscaGrid = $semAcento(mb_substr(trim((string)($grid['busca_grid'] ?? '')), 0, 100));
+        if ($buscaGrid !== '') $linhas = array_values(array_filter($linhas, static function (array $l) use ($buscaGrid, $semAcento, $colunasGrid, $valorColuna): bool {
+            foreach ($colunasGrid as $c) if (str_contains($semAcento($valorColuna($l, $c)), $buscaGrid)) return true;
+            return false;
+        }));
+        $filtroColunas = is_array($grid['colunas'] ?? null) ? array_intersect_key(array_filter(array_map(static fn($v) => is_scalar($v) ? trim((string)$v) : '', $grid['colunas']), 'strlen'), array_flip($colunasGrid)) : [];
+        if ($filtroColunas) $linhas = array_values(array_filter($linhas, static function (array $l) use ($filtroColunas, $semAcento, $valorColuna): bool {
+            foreach ($filtroColunas as $c => $v) if (!str_contains($semAcento($valorColuna($l, $c)), $semAcento((string)$v))) return false;
+            return true;
+        }));
+        $ordemCol = in_array((string)($grid['ordem_col'] ?? ''), $colunasGrid, true) ? (string)$grid['ordem_col'] : '';
+        if ($ordemCol !== '') {
+            $dir = (string)($grid['ordem_dir'] ?? '') === 'desc' ? -1 : 1;
+            $chave = static fn(array $l) => match ($ordemCol) {
+                'dias' => $l['dias'] === '' ? PHP_INT_MAX : (int)$l['dias'],
+                'validade' => preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', $l['validade'], $m) ? "$m[3]$m[2]$m[1]" : '99999999',
+                default => $semAcento($valorColuna($l, $ordemCol)),
+            };
+            usort($linhas, static fn($a, $b) => (is_int($chave($a)) ? $chave($a) <=> $chave($b) : strnatcmp((string)$chave($a), (string)$chave($b))) * $dir);
         }
-        return $linhas ?: [['Informação' => 'Nenhum item encontrado para os filtros e a consulta escolhidos.']];
+        $saida = [];
+        foreach ($linhas as $l) {
+            $o = [];
+            // a tela mostra o tipo do item (categoria) embaixo do item
+            foreach ($titulos as $c => $titulo) $o[$titulo] = $c === 'item' ? trim($l['item'] . ($l['categoria'] !== '' ? ' (' . $l['categoria'] . ')' : '')) : (string)$l[$c];
+            $saida[] = $o;
+        }
+        return $saida ?: [['Informação' => 'Nenhum item encontrado para os filtros e a consulta escolhidos.']];
     }
 }

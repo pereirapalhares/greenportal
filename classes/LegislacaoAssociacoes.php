@@ -354,7 +354,8 @@ final class LegislacaoAssociacoes
             if ($model === 'gpt-4o-mini' && preg_match('/define\s*\(\s*[\'\"]OPENAI_MODEL[\'\"]\s*,\s*[\'\"]([^\'\"]+)[\'\"]\s*\)/i', $src, $m)) $model = trim($m[1]);
         }
         if ($key === '') throw new RuntimeException(LegislacaoTextos::t('erro.ia_config'));
-        return [$url, $key, $model];
+        require_once __DIR__ . '/IaTaximetro.php';
+        return [$url, $key, IaTaximetro::modeloEmpresa($model)]; // migração 435: modelo escolhido pela empresa
     }
 
     private static function cacert(): ?string

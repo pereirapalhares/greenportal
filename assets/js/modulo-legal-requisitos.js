@@ -47,7 +47,8 @@
         $fragment.on('click', '[data-export-requisitos]', function (event) {
             event.preventDefault();
             var $button = $(this), filters = {}, columns = [];
-            $table.find('thead th[data-column]:visible').each(function () { columns.push(String($(this).data('column'))); });
+            // 03/12/2026: colunas da tela com o título da janela (Excel igual à tela)
+            if (window.gpGridExportColunas) columns = window.gpGridExportColunas($table); else $table.find('thead th[data-column]:visible').each(function () { columns.push(String($(this).data('column'))); });
             $fragment.find('[data-grid-filter], [data-column-filter]').each(function () { var value = String($(this).val() || '').trim(); if (value !== '') filters[String($(this).data('grid-filter') || $(this).data('column-filter'))] = value; });
             $button.prop('disabled', true).attr('data-export-active', '1');
             $.post(window.location.href, { action: 'export_request', filtros: JSON.stringify(filters), busca: String($fragment.find('.crud-search input').val() || '').trim(), colunas: JSON.stringify(columns), ajax: 1 }, function (response) { window.alert(response && response.ok ? (response.message || T('comum.msg.exportacao_solicitada', 'Exportação solicitada; acompanhe os alertas.')) : T('modulolegal_requisitoslegais.erro.exportacao', 'Não foi possível solicitar a exportação.')); }, 'json').fail(function () { window.alert(T('modulolegal_requisitoslegais.erro.exportacao', 'Não foi possível solicitar a exportação.')); }).always(function () { $button.prop('disabled', false).removeAttr('data-export-active'); });

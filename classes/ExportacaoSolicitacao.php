@@ -20,6 +20,10 @@ final class ExportacaoSolicitacao
         if ($usuario <= 0 || !preg_match('/^[A-Za-z0-9_]+$/', $transacao)) return 0;
         $json = static fn(mixed $v): string => is_string($v) ? $v : (string)json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $dados = ['codusuario' => $usuario, 'transacao' => $transacao, 'status' => 'SOLICITADA'];
+        // 03/12/2026: o Excel sai igual à tela. O grid manda as colunas visíveis (campo, título, lista código → nome, formato de data),
+        // os filtros e a busca no POST; a tela que não repassa esses dados no \$pedido não os perde mais.
+        foreach (['filtros', 'busca', 'colunas'] as $k) if (!array_key_exists($k, $pedido) && isset($_POST[$k]) && is_string($_POST[$k]) && trim($_POST[$k]) !== '') $pedido[$k] = $_POST[$k];
+        if (isset($pedido['colunas']) && is_string($pedido['colunas'])) { $c = json_decode($pedido['colunas'], true); if (!is_array($c)) unset($pedido['colunas']); }
         if (array_key_exists('filtros', $pedido)) $dados['filtros'] = $json($pedido['filtros'] ?? []);
         if (array_key_exists('busca', $pedido)) $dados['busca'] = trim((string)$pedido['busca']);
         if (array_key_exists('colunas', $pedido)) $dados['colunas'] = $json($pedido['colunas'] ?? []);

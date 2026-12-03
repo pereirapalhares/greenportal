@@ -80,10 +80,24 @@ foreach (M298_BANCOS as $banco) {
             $info['itens_por_categoria_e_cor'] = [];
             foreach ($linhas($pdo, 'SELECT CATEGORIA, COR, COUNT(*) AS N FROM vw_homologacao_painel_itens GROUP BY CATEGORIA, COR ORDER BY CATEGORIA, COR') as $l)
                 $info['itens_por_categoria_e_cor'][$l['CATEGORIA']][$l['COR']] = (int)$l['N'];
+            // 03/12/2026 (Fase 3 Luxottica): os procedimentos do Painel usam vw_homologacao_fornecedores_acesso_interno, criada pela 316.
+            // Num banco que entra agora na cadeia (216 → 303) a 316 ainda não rodou: cria a view com a definição da 316 (sem as
+            // responsabilidades atribuídas; a 316 recria completa); se não der, o teste do painel fica para depois da 316.
+            $semAcesso = !$valor($geral, 'SELECT COUNT(*) FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?', [$banco, 'vw_homologacao_fornecedores_acesso_interno']);
+            if ($semAcesso) {
+                try {
+                    foreach (preg_split('/^-- @@\s*$/m', (string)file_get_contents(dirname(__DIR__) . '/database/316_restricao_unidade_homologacao.sql')) as $b316) {
+                        $l316 = trim(preg_replace('/^\s*--.*$/m', '', $b316) ?? '');
+                        if (str_contains($l316, 'VIEW `vw_homologacao_fornecedores_acesso_interno`')) { $pdo->exec(str_replace('{{RESPONSABILIDADES}}', '', $l316)); $semAcesso = false; $info['acesso_interno_316'] = 'view criada (a 316 completa depois)'; break; }
+                    }
+                } catch (Throwable $x) { $info['acesso_interno_316'] = 'não criada: ' . $x->getMessage(); }
+            }
+            if ($semAcesso) { $info['painel_sem_filtro'] = 'teste adiado: rode a migração 316'; $tenants[$banco] = $pdo; goto m298_proximo; }
             $t0 = microtime(true);
             $s = $pdo->prepare('CALL sp_fo_painel_itens(0, 0, NULL, NULL, \'\', \'\', \'\', NULL)'); $s->execute(); $qtd = count($s->fetchAll()); while ($s->nextRowset()) { } $s->closeCursor();
             $info['painel_sem_filtro'] = ['itens' => $qtd, 'tempo_ms' => (int)round((microtime(true) - $t0) * 1000)];
             $tenants[$banco] = $pdo;
+            m298_proximo:
         }
     } catch (Throwable $e) {
         $relatorio['ok'] = false;

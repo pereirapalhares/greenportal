@@ -73,6 +73,11 @@ foreach ($bancos as $banco) {
                 $periodico = "(CASE WHEN td.`CODTIPODOCUMENTO` IS NULL OR UPPER(td.`DSCTIPODOCUMENTO`) LIKE 'N%O CLASSIFICADO%' THEN $porNome ELSE UPPER(td.`NATUREZA`) = 'ENTREGA_PERIODICA' END)";
         }
         $s = LicencaSituacao::sql($c, $periodico);
+        // 29/11/2026: Atividade, Órgão emissor e Número da licença (gravados pela análise da IA ou digitados) não estavam nos grids de
+        // licenças: as colunas apareciam sempre vazias. Vão para vw_licencas_situacao e daí para os grids.
+        $dadosDocumento = '';
+        foreach (['atividade' => 'ATIVIDADE', 'ORGAO_EMISSOR' => 'ORGAO_EMISSOR', 'NUMERO_LICENCA' => 'NUMERO_LICENCA'] as $colDoc => $aliasDoc)
+            if ($tem('li_licencas', $colDoc)) $dadosDocumento .= ", l.`$colDoc` AS `$aliasDoc`";
         $ddl = "CREATE OR REPLACE VIEW `vw_licencas_situacao` AS
 SELECT l.`CODLICENCA`, " . $c('codunidade', '0') . " AS `CODUNIDADE`, {$s['validade']} AS `DATA_VALIDADE`,
        {$s['situacao']} AS `SITUACAO_LICENCA`, {$s['rotulo']} AS `SITUACAO_LICENCA_DESC`, {$s['motivo']} AS `MOTIVO_SITUACAO`,
@@ -80,7 +85,7 @@ SELECT l.`CODLICENCA`, " . $c('codunidade', '0') . " AS `CODUNIDADE`, {$s['valid
        {$s['no_prazo']} AS `PROTOCOLO_NO_PRAZO`, {$s['numero']} AS `NUMERO_PROTOCOLO`" . ($tem('li_licencas', 'ARQUIVADA', 'VALIDADE_INEXISTENTE', 'VALIDADE_RECORRENTE', 'RECORRENCIA_MESES') ? ",
        IF({$s['arquivada']}, 'S', 'N') AS `ARQUIVADA`, IF({$s['nao_vence']}, 'S', 'N') AS `VALIDADE_INEXISTENTE`,
        IF(UPPER(TRIM(COALESCE(l.`VALIDADE_RECORRENTE`, ''))) IN ('S', 'SIM', '1', 'Y', 'YES', 'X'), 'S', 'N') AS `VALIDADE_RECORRENTE`, l.`RECORRENCIA_MESES` AS `RECORRENCIA_MESES`,
-       IF({$s['recorrente']}, {$s['validade']}, NULL) AS `PROXIMO_VENCIMENTO`" : '') . "
+       IF({$s['recorrente']}, {$s['validade']}, NULL) AS `PROXIMO_VENCIMENTO`" : '') . $dadosDocumento . "
   FROM `li_licencas` l$joinTipo";
         if (!$simular) $pdo->exec($ddl);
 
@@ -109,7 +114,8 @@ SELECT l.`CODLICENCA`, " . $c('codunidade', '0') . " AS `CODUNIDADE`, {$s['valid
             // Migração 415: Arquivar licença?, Validade inexistente, Validade recorrente (meses) e Próximo vencimento
             $novas415 = $tem('li_licencas', 'ARQUIVADA', 'VALIDADE_INEXISTENTE', 'VALIDADE_RECORRENTE', 'RECORRENCIA_MESES')
                 ? ['ARQUIVADA', 'VALIDADE_INEXISTENTE', 'VALIDADE_RECORRENTE', 'RECORRENCIA_MESES', 'PROXIMO_VENCIMENTO'] : [];
-            foreach (array_merge(['SITUACAO_LICENCA', 'SITUACAO_LICENCA_DESC', 'MOTIVO_SITUACAO', 'NUMERO_PROTOCOLO'], $novas415) as $col)
+            $novasDocumento = array_values(array_filter(['ATIVIDADE', 'ORGAO_EMISSOR', 'NUMERO_LICENCA'], static fn($x) => str_contains($dadosDocumento, "`$x`")));
+            foreach (array_merge(['SITUACAO_LICENCA', 'SITUACAO_LICENCA_DESC', 'MOTIVO_SITUACAO', 'NUMERO_PROTOCOLO'], $novas415, $novasDocumento) as $col)
                 if (!isset($colsBase[strtolower($col)])) $extra[] = "s.`$col`";
             // 29/11/2026: só a versão ATIVA de cada licença aparece nos grids (Licenças, Minhas Licenças e o que se monta sobre eles:
             // pendências, regras de responsáveis). As versões em processamento, substituídas ou canceladas ficam no Histórico de versões

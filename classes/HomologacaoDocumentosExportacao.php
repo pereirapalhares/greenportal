@@ -64,7 +64,7 @@ final class HomologacaoDocumentosExportacao
         foreach ($docs as $r) {
             $l = [];
             foreach ($colunas as $c) $l[(string)($rotulos[$c] ?? $c)] = $valor($r, $c);
-            $l[ExportacaoTextos::rotulo('Cor')] = (string)($cores[(string)($r['COR'] ?? '')] ?? ($r['COR'] ?? ''));
+            // 03/12/2026: Excel igual à tela — só as colunas da tela (a cor é o tom da linha, não coluna)
             $linhas[] = $l;
         }
         return $linhas ?: [[ExportacaoTextos::rotulo('Informação') => ExportacaoTextos::rotulo('Nenhum documento encontrado para os filtros escolhidos.')]];

@@ -108,6 +108,8 @@ final class BuscaSemantica
         if (!$this->configurada()) return $r + ['aviso' => 'sem chave da IA no .env: busca semântica desligada'];
         $s = IaTaximetro::situacao($this->pdo);
         if ($s && (string)$s['SITUACAO'] === 'BLOQUEADO') return $r + ['aviso' => 'limite mensal de IA atingido: vetorização suspensa até o próximo mês ou o aumento do limite'];
+        require_once __DIR__ . '/IaConfiguracao.php';
+        if (!IaConfiguracao::ligada($this->pdo)) return $r + ['aviso' => 'IA desligada para a empresa (Administração › Consumo de IA › Configuração): vetorização suspensa'];
         $pend = $this->call('CALL sp_busca_semantica_pendentes(?)', [max(1, $limite)]);
         if (!$pend) return $r;
         IaTaximetro::contexto($this->pdo, ['tipo' => 'BUSCA_SEMANTICA', 'entidade' => 'busca_indice', 'origem' => 'FILA', 'modulo' => 'Pesquisa de documentos']);
@@ -136,6 +138,8 @@ final class BuscaSemantica
         if (isset($cache[$k]) && (int)$cache[$k]['t'] > time() - 1800) return $cache[$k]['v'];
         $s = IaTaximetro::situacao($this->pdo);
         if ($s && (string)$s['SITUACAO'] === 'BLOQUEADO') return null;
+        require_once __DIR__ . '/IaConfiguracao.php';
+        if (!IaConfiguracao::ligada($this->pdo)) return null; // migração 435: IA desligada na empresa (a busca por palavras continua)
         IaTaximetro::contexto($this->pdo, ['tipo' => 'BUSCA_SEMANTICA', 'entidade' => 'busca_consulta', 'origem' => 'TELA', 'codusuario' => $usuario, 'modulo' => 'Pesquisa de documentos']);
         try { $v = $this->vetores([$q])[0] ?? null; } finally { IaTaximetro::limpar(); }
         if ($v === null) return null;

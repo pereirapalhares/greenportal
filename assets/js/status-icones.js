@@ -126,7 +126,7 @@
                 if (sit === 'PROT_SEM_PRAZO') return ['atencao', 'lic_prot_sem'];
                 if (sit === 'SEM_DATA') return ['nao_avaliado', 'lic_sem'];
                 if (sit === 'NAO_VENCE') return ['ok', 'lic_nao_vence'];          // migração 415
-                if (sit === 'ARQUIVADA') return ['nao_avaliado', 'lic_arquivada'];
+                if (sit === 'ARQUIVADA') return ['inativo', 'lic_arquivada']; // 29/11/2026: arquivada = inativa (antes "não avaliado")
                 if (sit === 'VALIDA' && venc && venc < h && data(tr, 'PROXIMO_VENCIMENTO')) return ['ok', 'lic_ok']; // recorrente: ciclo seguinte
                 if (sit === 'ENTREGA') return reacao && reacao <= h ? ['atencao', 'lic_entrega'] : ['ok', 'lic_entrega'];
                 if (sit === 'VALIDA') return reacao && reacao <= h ? ['atencao', 'lic_atencao'] : ['ok', 'lic_ok'];

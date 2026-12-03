@@ -9,12 +9,15 @@ require_once dirname(__DIR__) . '/classes/AdministracaoTextos.php';
  *  - Manutenção (só o perfil ADMINISTRADOR): limite mensal, folga antes do bloqueio, aviso, acréscimo de IOF/spread, crédito extra só
  *    deste mês, tabela de preços da OpenAI e cotação do dólar (PTAX automático pelo serviço "iaconsumo"; digitada à mão quando faltar);
  *    aba "Todas as empresas" com uma linha por banco.
+ *  - Migração 435 (02/12/2026), aba Configuração (só o ADMINISTRADOR altera): IA ligada/desligada e modelo da empresa, Meu plano da
+ *    semana (ligado, e-mail de segunda — começa desligado —, piloto por usuários) e o histórico das trocas (vw_ia_config_historico).
  * Leitura só por views (vw_ia_*); gravação por api/ia_consumo.php (procedures sp_ia_*).
  */
 
 require_once dirname(__DIR__) . '/classes/TransactionSecurity.php';
 require_once dirname(__DIR__) . '/classes/NaoConformidadeAdministracao.php';
 require_once dirname(__DIR__) . '/classes/IaTaximetro.php';
+require_once dirname(__DIR__) . '/classes/IaConfiguracao.php';
 require_once dirname(__DIR__) . '/components/grid_local.php';
 
 $pdo = TransactionSecurity::connect(IaTaximetro::MENU);
@@ -35,6 +38,7 @@ $fim = (new DateTimeImmutable($ini))->modify('+1 month')->format('Y-m-d');
 $mesTexto = (new DateTimeImmutable($ini))->format('m/Y');
 $erro = '';
 $sit = null; $meses = []; $porUsuario = []; $porModulo = []; $chamadas = []; $cfg = []; $extras = []; $hist = []; $avisos = []; $totalMes = [];
+$iaCfg = IaConfiguracao::PADRAO; $iaHist = []; $planoUso = []; $planoUsuariosNomes = [];
 try {
     $sit = $T::situacao($pdo);
     if ($sit === null) throw new RuntimeException(adm_t('sem a migração 340'));
@@ -51,6 +55,18 @@ try {
     $extras = $linhas($pdo, 'SELECT * FROM vw_ia_limite_extras ORDER BY CRIADO_EM DESC LIMIT 200');
     $hist = $linhas($pdo, 'SELECT * FROM vw_ia_limite_historico ORDER BY CRIADO_EM DESC, CODHISTORICO DESC LIMIT 1000');
     $avisos = $linhas($pdo, 'SELECT * FROM vw_ia_limite_avisos ORDER BY ENVIADO_EM DESC LIMIT 500');
+    // Migração 435: configuração da IA e do plano da semana (sem a migração, a aba avisa)
+    $iaCfg = IaConfiguracao::ler($pdo);
+    if ($iaCfg['INSTALADA']) {
+        $iaHist = $linhas($pdo, 'SELECT * FROM vw_ia_config_historico ORDER BY CRIADO_EM DESC, CODHISTORICO DESC LIMIT 500');
+        $planoUso = $linhas($pdo, 'SELECT * FROM vw_plano_semana_uso ORDER BY SEMANA DESC LIMIT 8');
+        $ids = array_values(array_filter(array_map('intval', explode(',', $iaCfg['PLANO_USUARIOS']))));
+        foreach (array_slice($ids, 0, 30) as $id) {
+            $s = $pdo->prepare('CALL sp_crud_select(?, ?, NULL, 1, 0)'); $s->execute(['vw_usuarios_grid', json_encode(['codusuario' => $id])]);
+            $u = $s->fetch(PDO::FETCH_ASSOC) ?: null; while ($s->nextRowset()) {} $s->closeCursor();
+            $planoUsuariosNomes[$id] = $u ? (string)$u['nome'] : adm_t('usuário não encontrado');
+        }
+    }
 } catch (Throwable $ex) {
     $erro = adm_t('Consumo de IA não disponível neste banco: aplique a migração 340.');
     error_log('[consumo ia] ' . $ex->getMessage());
@@ -156,6 +172,23 @@ $rowsHist = array_map(static fn($h) => ['cells' => [
     'DEPOIS' => ['text' => $valorHist((string)$h['ACAO'], $h['DEPOIS'])],
     'MOTIVO' => ['text' => (string)($h['MOTIVO'] ?? ''), 'title' => (string)($h['MOTIVO'] ?? '')],
 ]], $hist);
+// Migração 435: histórico da configuração de IA
+$chaveCfgTexto = ['IA_LIGADA' => adm_t('IA da empresa'), 'MODELO' => adm_t('Modelo'), 'PLANO_LIGADO' => adm_t('Meu plano da semana'),
+    'PLANO_EMAIL' => adm_t('E-mail do plano (segunda)'), 'PLANO_USUARIOS' => adm_t('Plano: usuários do piloto')];
+$valorCfg = static function (string $chave, ?string $v): string {
+    if ($v === null) return '—';
+    if (in_array($chave, ['IA_LIGADA', 'PLANO_LIGADO', 'PLANO_EMAIL'], true)) return $v === '1' ? adm_t('Ligado') : adm_t('Desligado');
+    if ($chave === 'MODELO') return $v === '' ? adm_t('Padrão do sistema') : $v;
+    if ($chave === 'PLANO_USUARIOS') return $v === '' ? adm_t('Todos') : $v;
+    return $v;
+};
+$rowsCfgHist = array_map(static fn($h) => ['cells' => [
+    'DATA' => ['text' => $A::data($h['CRIADO_EM'], true), 'sort' => $A::ordenacao($h['CRIADO_EM'])], 'USUARIO' => ['text' => (string)$h['NOME_USUARIO']],
+    'ITEM' => ['text' => $chaveCfgTexto[(string)$h['CHAVE']] ?? (string)$h['CHAVE']], 'ANTES' => ['text' => $valorCfg((string)$h['CHAVE'], $h['VALOR_ANTES'])],
+    'DEPOIS' => ['text' => $valorCfg((string)$h['CHAVE'], $h['VALOR_DEPOIS'])], 'MOTIVO' => ['text' => (string)($h['MOTIVO'] ?? ''), 'title' => (string)($h['MOTIVO'] ?? '')],
+]], $iaHist);
+$modeloPadrao = IaTaximetro::modeloPadrao();
+$precosModelos = $erro === '' ? IaConfiguracao::precosVigentes() : [];
 $rowsAvisos = array_map(static fn($a) => ['cells' => [
     'DATA' => ['text' => $A::data($a['ENVIADO_EM'], true), 'sort' => $A::ordenacao($a['ENVIADO_EM'])], 'MES' => ['text' => (new DateTimeImmutable((string)$a['MES']))->format('m/Y')],
     'FAIXA' => ['text' => $faixaTexto[(string)$a['FAIXA']] ?? (string)$a['FAIXA']], 'LIMITE' => ['text' => $T::moeda((float)$a['LIMITE_BRL'])],
@@ -194,8 +227,12 @@ if ($admin && $erro === '') {
             $s = $T::situacao($p);
             if (!$s) { $rowsEmpresas[] = ['cells' => ['EMPRESA' => ['text' => $nomes[strtolower($b)] ?? $b], 'BANCO' => ['text' => $b], 'SITUACAO' => ['text' => adm_t('Sem a migração 340')]]]; continue; }
             $sx = IaTaximetro::SITUACOES[(string)$s['SITUACAO']] ?? [(string)$s['SITUACAO'], 'secondary']; $sx[0] = adm_t($sx[0]);
+            $cfgB = IaConfiguracao::ler($p);
+            $iaTxt = !$cfgB['INSTALADA'] ? adm_t('Sem a migração 435') : ($cfgB['IA_LIGADA'] ? adm_t('Ligada') : adm_t('Desligada'));
             $rowsEmpresas[] = ['cells' => [
                 'EMPRESA' => ['text' => $nomes[strtolower($b)] ?? $b], 'BANCO' => ['text' => $b],
+                'IA' => ['text' => $iaTxt, 'html' => '<span class="badge text-bg-' . (!$cfgB['INSTALADA'] ? 'light border' : ($cfgB['IA_LIGADA'] ? 'success' : 'secondary')) . '">' . htmlspecialchars($iaTxt, ENT_QUOTES, 'UTF-8') . '</span>'],
+                'MODELO' => ['text' => $cfgB['MODELO'] !== '' ? $cfgB['MODELO'] : adm_t('Padrão do sistema')],
                 'CONSUMO' => ['text' => $T::moeda((float)$s['CONSUMO_BRL']), 'sort' => $num((float)$s['CONSUMO_BRL'])],
                 'LIMITE' => ['text' => $s['LIMITE_BRL'] === null ? adm_t('sem limite') : $T::moeda((float)$s['LIMITE_BRL']), 'sort' => $num((float)($s['LIMITE_BRL'] ?? 0))],
                 'PCT' => ['text' => $s['PCT'] === null ? '—' : number_format((float)$s['PCT'], 1, ',', '.') . '%', 'sort' => $num((float)($s['PCT'] ?? -1), 1)],
@@ -253,6 +290,7 @@ $mesAtual = $mes === date('Y-m');
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#abaModulos" type="button" role="tab"><i class="bi bi-grid me-1"></i><?= adm_h('Por módulo') ?> <span class="badge text-bg-light border"><?= count($rowsModulos) ?></span></button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#abaChamadas" type="button" role="tab"><i class="bi bi-list-ul me-1"></i><?= adm_h('Chamadas') ?> <span class="badge text-bg-light border"><?= count($chamadas) ?></span></button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#abaLimite" type="button" role="tab"><i class="bi bi-sliders me-1"></i><?= adm_h('Limite') ?></button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#abaConfig" type="button" role="tab"><i class="bi bi-toggles me-1"></i><?= adm_h('Configuração') ?><?= $iaCfg['INSTALADA'] && !$iaCfg['IA_LIGADA'] ? ' <span class="badge text-bg-secondary">' . adm_h('IA desligada') . '</span>' : '' ?></button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#abaPrecos" type="button" role="tab"><i class="bi bi-currency-dollar me-1"></i><?= adm_h('Preços e câmbio') ?></button></li>
     <?php if ($admin): ?><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#abaEmpresas" type="button" role="tab"><i class="bi bi-buildings me-1"></i><?= adm_h('Todas as empresas') ?></button></li><?php endif; ?>
   </ul>
@@ -383,6 +421,62 @@ $mesAtual = $mes === date('Y-m');
         </div>
       </div>
     </div>
+    <!-- Configuração (migração 435): IA ligada e modelo da empresa, Meu plano da semana e o histórico -->
+    <div class="tab-pane fade" id="abaConfig" role="tabpanel">
+      <?php if (!$iaCfg['INSTALADA']): ?>
+      <div class="alert alert-warning py-2 small"><?= adm_h('Configuração de IA não disponível neste banco: aplique a migração 435 (scripts\aplicar-migracao-435-ia-config-plano.php).') ?></div>
+      <?php else: ?>
+      <?php if (!$iaCfg['IA_LIGADA']): ?><div class="alert alert-secondary py-2 small"><i class="bi bi-slash-circle me-1"></i><?= adm_h('A IA está desligada para esta empresa: nenhum pedido novo de IA é aceito, os botões de IA ficam inativos e o plano da semana sai sem o texto da IA. Os pedidos que já estavam na fila terminam.') ?></div><?php endif; ?>
+      <div class="row g-3">
+        <div class="col-lg-6"><div class="card cfg-card"><div class="card-body py-2">
+          <h6 class="small fw-semibold"><?= adm_h('IA da empresa') ?></h6>
+          <p class="small text-muted mb-2"><?= adm_h('Vale para todos os usos de IA da empresa: assistente, leitura de documentos e licenças, Não Conformidades, potenciais, legislação e o plano da semana. A busca pelo sentido usa outro modelo (de vetores) e só para quando a IA é desligada.') ?></p>
+          <form data-form-iacfg class="row g-2">
+            <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="iaCfgLigada" name="IA_LIGADA" data-original="<?= $iaCfg['IA_LIGADA'] ?>"<?= $iaCfg['IA_LIGADA'] ? ' checked' : '' ?><?= $admin ? '' : ' disabled' ?>>
+              <label class="form-check-label small fw-semibold" for="iaCfgLigada"><?= adm_h('IA ligada para esta empresa') ?></label></div></div>
+            <div class="col-12"><label class="form-label small fw-semibold" for="iaCfgModelo"><?= adm_h('Modelo da OpenAI') ?></label>
+              <select id="iaCfgModelo" class="form-select form-select-sm" name="MODELO" data-original="<?= $e($iaCfg['MODELO']) ?>"<?= $admin ? '' : ' disabled' ?>>
+                <option value=""<?= $iaCfg['MODELO'] === '' ? ' selected' : '' ?>><?= adm_h('Padrão do sistema') ?> (<?= $e($modeloPadrao) ?>)</option>
+                <?php foreach ($precosModelos as $m => $pr): ?><option value="<?= $e($m) ?>"<?= $iaCfg['MODELO'] === $m ? ' selected' : '' ?>><?= $e($m) ?> — US$ <?= $e(number_format($pr['entrada'], 2, ',', '.')) ?> <?= adm_h('entrada') ?> / US$ <?= $e(number_format($pr['saida'], 2, ',', '.')) ?> <?= adm_h('saída por 1 milhão de tokens') ?></option><?php endforeach; ?>
+                <?php if ($iaCfg['MODELO'] !== '' && !isset($precosModelos[$iaCfg['MODELO']])): ?><option value="<?= $e($iaCfg['MODELO']) ?>" selected><?= $e($iaCfg['MODELO']) ?> (<?= adm_h('sem preço cadastrado') ?>)</option><?php endif; ?>
+              </select>
+              <div class="small text-muted"><?= adm_h('A lista traz os modelos com preço em Preços e câmbio. Modelos menores custam menos e podem ser menos precisos na leitura de documentos.') ?></div></div>
+            <?php if ($admin): ?>
+            <div class="col-12"><label class="form-label small fw-semibold" for="iaCfgMotivo"><?= adm_h('Motivo') ?></label><input id="iaCfgMotivo" class="form-control form-control-sm" name="motivo" maxlength="500" placeholder="<?= adm_a('ex.: troca para um modelo mais barato combinada com a empresa') ?>"></div>
+            <div class="col-12"><button type="submit" class="btn btn-sm btn-success"><i class="bi bi-floppy me-1"></i><?= adm_h('Salvar a configuração da IA') ?></button></div>
+            <?php endif; ?>
+          </form>
+        </div></div></div>
+        <div class="col-lg-6"><div class="card cfg-card"><div class="card-body py-2">
+          <h6 class="small fw-semibold"><?= adm_h('Meu plano da semana (Home)') ?></h6>
+          <p class="small text-muted mb-2"><?= adm_h('Na segunda às 6h o serviço monta, para quem entrou no portal nos últimos 30 dias, o plano da semana a partir das pendências de cada um; de terça a sexta, só atualiza quando as pendências mudaram. Com a IA desligada ou o limite esgotado, o plano sai sem o texto da IA.') ?></p>
+          <form data-form-plano class="row g-2">
+            <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="iaCfgPlano" name="PLANO_LIGADO" data-original="<?= $iaCfg['PLANO_LIGADO'] ?>"<?= $iaCfg['PLANO_LIGADO'] ? ' checked' : '' ?><?= $admin ? '' : ' disabled' ?>>
+              <label class="form-check-label small fw-semibold" for="iaCfgPlano"><?= adm_h('Mostrar o plano da semana na Home') ?></label></div></div>
+            <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="iaCfgPlanoEmail" name="PLANO_EMAIL" data-original="<?= $iaCfg['PLANO_EMAIL'] ?>"<?= $iaCfg['PLANO_EMAIL'] ? ' checked' : '' ?><?= $admin ? '' : ' disabled' ?>>
+              <label class="form-check-label small fw-semibold" for="iaCfgPlanoEmail"><?= adm_h('Enviar o plano por e-mail às segundas') ?></label></div>
+              <div class="small text-muted"><?= adm_h('Começa desligado. Ligado, vai para os usuários do plano que não recusaram em Minha conta › Alertas por e-mail.') ?></div></div>
+            <div class="col-12"><label class="form-label small fw-semibold" for="iaCfgPlanoUsu"><?= adm_h('Piloto: só estes usuários (códigos separados por vírgula; vazio = todos)') ?></label>
+              <input id="iaCfgPlanoUsu" class="form-control form-control-sm" name="PLANO_USUARIOS" maxlength="500" value="<?= $e($iaCfg['PLANO_USUARIOS']) ?>" data-original="<?= $e($iaCfg['PLANO_USUARIOS']) ?>"<?= $admin ? '' : ' disabled' ?>>
+              <?php if ($planoUsuariosNomes): ?><div class="small text-muted"><?= $e(implode(', ', array_map(static fn($k, $v) => $k . ' — ' . $v, array_keys($planoUsuariosNomes), $planoUsuariosNomes))) ?></div><?php endif; ?></div>
+            <?php if ($admin): ?>
+            <div class="col-12"><button type="submit" class="btn btn-sm btn-success"><i class="bi bi-floppy me-1"></i><?= adm_h('Salvar o plano da semana') ?></button></div>
+            <?php endif; ?>
+          </form>
+          <h6 class="small fw-semibold mt-3"><?= adm_h('Uso nas últimas semanas') ?></h6>
+          <table class="table table-sm mb-0"><thead><tr><th><?= adm_h('Semana') ?></th><th><?= adm_h('Usuários') ?></th><th><?= adm_h('Planos') ?></th><th><?= adm_h('Com IA') ?></th><th><?= adm_h('Útil: sim / não') ?></th><th><?= adm_h('E-mails') ?></th></tr></thead><tbody>
+            <?php foreach ($planoUso as $u): ?><tr><td><?= $e((new DateTimeImmutable((string)$u['SEMANA']))->format('d/m/Y')) ?></td><td><?= (int)$u['USUARIOS'] ?></td><td><?= (int)$u['PLANOS'] ?></td><td><?= (int)$u['COM_IA'] ?></td><td><?= (int)$u['UTIL_SIM'] ?> / <?= (int)$u['UTIL_NAO'] ?></td><td><?= (int)$u['EMAILS'] ?></td></tr><?php endforeach; ?>
+            <?php if (!$planoUso): ?><tr><td colspan="6" class="text-muted"><?= adm_h('Nenhum plano gerado ainda.') ?></td></tr><?php endif; ?>
+          </tbody></table>
+        </div></div></div>
+      </div>
+      <h6 class="small fw-semibold mt-3"><?= adm_h('Histórico da configuração') ?></h6>
+      <?php greenPortalGridLocal(['transaction' => 'administracao_consumo_ia_config', 'fragment_class' => 'ia-cons-cfg', 'id' => 'iaConsCfg', 'page_size' => 10,
+          'columns' => ['DATA' => ['label' => adm_t('Data'), 'filter' => 'none', 'width' => '135px'], 'USUARIO' => ['label' => adm_t('Quem alterou'), 'filter' => 'select', 'width' => '170px'], 'ITEM' => ['label' => adm_t('Item'), 'filter' => 'select', 'width' => '190px'],
+              'ANTES' => ['label' => adm_t('Antes'), 'width' => '150px'], 'DEPOIS' => ['label' => adm_t('Depois'), 'width' => '150px'], 'MOTIVO' => ['label' => adm_t('Motivo')]],
+          'cell_boxes' => true, 'rows' => $rowsCfgHist, 'default_sort' => ['DATA', 'desc'], 'buttons' => ['reload' => false], 'empty' => adm_t('Nenhuma alteração.')]); ?>
+      <?php endif; ?>
+    </div>
     <!-- Preços e câmbio: sub-abas -->
     <div class="tab-pane fade" id="abaPrecos" role="tabpanel">
       <ul class="nav nav-pills ia-sub" role="tablist">
@@ -418,9 +512,10 @@ $mesAtual = $mes === date('Y-m');
     </div>
     <?php if ($admin): ?>
     <div class="tab-pane fade" id="abaEmpresas" role="tabpanel">
-      <p class="small text-muted mb-2"><?= adm_h('Consumo do mês atual (') ?><?= $e(date('m/Y')) ?><?= adm_h(') de cada empresa. O limite de cada uma é alterado entrando na empresa (aba Limite).') ?></p>
+      <p class="small text-muted mb-2"><?= adm_h('Consumo do mês atual (') ?><?= $e(date('m/Y')) ?><?= adm_h(') de cada empresa. O limite, a IA ligada e o modelo de cada uma são alterados entrando na empresa (abas Limite e Configuração).') ?></p>
       <?php greenPortalGridLocal(['transaction' => 'administracao_consumo_ia_empresas', 'fragment_class' => 'ia-cons-empresas', 'id' => 'iaConsEmpresas',
-          'columns' => ['EMPRESA' => ['label' => adm_t('Empresa')], 'BANCO' => ['label' => adm_t('Banco'), 'width' => '160px'], 'CONSUMO' => ['label' => adm_t('Consumo do mês'), 'filter' => 'none', 'width' => '140px'],
+          'columns' => ['EMPRESA' => ['label' => adm_t('Empresa')], 'BANCO' => ['label' => adm_t('Banco'), 'width' => '160px'],
+              'IA' => ['label' => adm_t('IA'), 'filter' => 'select', 'width' => '110px'], 'MODELO' => ['label' => adm_t('Modelo'), 'filter' => 'select', 'width' => '150px'], 'CONSUMO' => ['label' => adm_t('Consumo do mês'), 'filter' => 'none', 'width' => '140px'],
               'LIMITE' => ['label' => adm_t('Limite'), 'filter' => 'none', 'width' => '130px'], 'PCT' => ['label' => adm_t('% do limite'), 'filter' => 'none', 'width' => '100px'],
               'CHAMADAS' => ['label' => adm_t('Chamadas'), 'filter' => 'none', 'width' => '100px'], 'SITUACAO' => ['label' => adm_t('Situação'), 'filter' => 'select', 'width' => '200px']],
           'cell_boxes' => true, 'rows' => $rowsEmpresas, 'default_sort' => ['CONSUMO', 'desc'], 'buttons' => ['reload' => false], 'empty' => adm_t('Nenhuma empresa.')]); ?>
@@ -506,6 +601,21 @@ $mesAtual = $mes === date('Y-m');
       .then(function () { GPNcAdmin.aviso(<?= adm_js('Limite gravado.') ?>, 'success'); recarregar('abaLimite'); })
       .catch(function (e) { bt.disabled = false; GPNcAdmin.aviso(e.message, 'danger'); });
   });
+  // Migração 435: configuração da IA e do plano da semana (grava só o que mudou)
+  var salvarCfg = function (form, campos, msg) {
+    var motivo = form.elements.motivo ? form.elements.motivo.value.trim() : '';
+    var mudou = campos.map(function (k) { var x = form.elements[k]; var v = x.type === 'checkbox' ? (x.checked ? '1' : '0') : String(x.value || '').trim(); return { chave: k, valor: v, original: String(x.getAttribute('data-original') || '') }; })
+      .filter(function (p) { return p.valor !== p.original; });
+    if (!mudou.length) { GPNcAdmin.aviso(<?= adm_js('Nada foi alterado.') ?>, 'info'); return; }
+    var bt = form.querySelector('[type="submit"]'); bt.disabled = true;
+    mudou.reduce(function (pr, p) { return pr.then(function () { return GPNcAdmin.gravar('config_salvar', { chave: p.chave, valor: p.valor, motivo: motivo }); }); }, Promise.resolve())
+      .then(function () { GPNcAdmin.aviso(msg, 'success'); recarregar('abaConfig'); })
+      .catch(function (e) { bt.disabled = false; GPNcAdmin.aviso(e.message, 'danger'); });
+  };
+  var fcfg = document.querySelector('[data-form-iacfg]');
+  if (fcfg) fcfg.addEventListener('submit', function (ev) { ev.preventDefault(); salvarCfg(fcfg, ['IA_LIGADA', 'MODELO'], <?= adm_js('Configuração da IA gravada. Vale para os próximos pedidos de IA.') ?>); });
+  var fpl = document.querySelector('[data-form-plano]');
+  if (fpl) fpl.addEventListener('submit', function (ev) { ev.preventDefault(); salvarCfg(fpl, ['PLANO_LIGADO', 'PLANO_EMAIL', 'PLANO_USUARIOS'], <?= adm_js('Configuração do plano da semana gravada.') ?>); });
   var fx = document.querySelector('[data-form-extra]');
   if (fx) fx.addEventListener('submit', function (ev) {
     ev.preventDefault();

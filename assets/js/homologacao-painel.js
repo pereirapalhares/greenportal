@@ -217,6 +217,9 @@
   var exp = function (consulta, botao) {
     if (botao) botao.disabled = true;
     var corpoReq = filtros(); corpoReq.consulta = consulta;
+    // 03/12/2026: Excel igual à tela — colunas visíveis com o título da janela; na lista, também os filtros por coluna, a busca do grid e a ordem
+    var rot = []; grid.querySelectorAll('thead th[data-column]').forEach(function (th) { if (th.offsetParent === null) return; var sp = th.querySelector('.column-heading > span'); rot.push({ campo: th.getAttribute('data-column'), rotulo: String(sp ? sp.textContent : th.textContent).replace(/\s+/g, ' ').trim() }); });
+    corpoReq.grid = { rotulos: rot, ordem_col: estado.ordem.col, ordem_dir: estado.ordem.dir, colunas: consulta === estado.consulta ? estado.colunas : {}, busca_grid: consulta === estado.consulta ? estado.buscaGrid : '' };
     fetch(C.url + '?acao=exportar', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': C.csrf }, body: JSON.stringify(corpoReq) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j.message || 'Não foi possível solicitar a exportação.'); return j; }); })
       .then(function (j) { status(j.message || 'A exportação foi solicitada e será disponibilizada nos alertas.', 'ok'); })

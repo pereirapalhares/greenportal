@@ -36,6 +36,10 @@ if ($manager && is_file(__DIR__ . '/gestao_pendencias.php')) $tabs[] = ['id'=>'g
 if ($manager && is_file(__DIR__ . '/transferencia_responsabilidades.php')) $tabs[] = ['id'=>'transferencias','label'=>IdiomaService::t('home.aba.transferencias', ['pt' => 'Transferências', 'en' => 'Handovers', 'es' => 'Transferencias']),'icon'=>'bi-arrow-left-right','src'=>'transferencia_responsabilidades.php'];
 // Revisão G item 5.3: Painel de bordo (quem fez e quem não fez, por módulo, com bandeiras) para ADM e gestores (o gestor vê a equipe)
 if ($manager && is_file(__DIR__ . '/painel_bordo.php')) $tabs[] = ['id'=>'painel-bordo','label'=>IdiomaService::t('home.aba.painel_bordo', ['pt' => 'Painel de bordo', 'en' => 'Management dashboard', 'es' => 'Panel de control']),'icon'=>'bi-flag','src'=>'painel_bordo.php'];
+// Migração 435 (02/12/2026): Meu plano da semana como primeira aba, para quem tem o plano ligado (Administração › Consumo de IA › Configuração)
+$planoSemana = false;
+try { require_once dirname(__DIR__) . '/classes/IaConfiguracao.php'; $planoSemana = is_file(__DIR__ . '/home_plano.php') && IaConfiguracao::planoPara($pdo, (int)($_SESSION['usuario']['codusuario'] ?? 0)); } catch (Throwable $erroPlano) { error_log('home.php plano: ' . $erroPlano->getMessage()); }
+if ($planoSemana) array_unshift($tabs, ['id'=>'plano','label'=>IdiomaService::t('home.aba.plano_semana', ['pt' => 'Meu plano da semana', 'en' => 'My plan for the week', 'es' => 'Mi plan de la semana']),'icon'=>'bi-stars','src'=>'home_plano.php']);
 if ($admEmpresa) $tabs[] = ['id'=>'dashboard-geral','label'=>IdiomaService::t('home.aba.dashboard_empresa', ['pt' => 'Dashboard da empresa', 'en' => 'Company dashboard', 'es' => 'Panel de la empresa']),'icon'=>'bi-speedometer2','src'=>'dashboard_admin.php?home_gestor=1'];
 ?>
 <!doctype html><html lang="<?= $e($idioma) ?>"><head>

@@ -49,6 +49,8 @@ final class IaTaximetro
         // Migração 382: links onde acompanhar alterações da lei (Manutenção Legal › Legislação › URL de pesquisa)
         'LEG_URL_PESQUISA' => ['Módulo Legal', 'Sugestão de URL de pesquisa da legislação'],
         'LEG_PALAVRAS_CHAVE' => ['Módulo Legal', 'Sugestão de palavras-chave da legislação'],
+        // Migração 435: Home › Meu plano da semana (resumo e prioridades das pendências do usuário)
+        'PLANO_SEMANA' => ['Home', 'Meu plano da semana'],
     ];
 
     public const SITUACOES = [
@@ -248,11 +250,39 @@ final class IaTaximetro
         }
     }
 
-    /** Recusa um novo pedido de IA quando o consumo do mês passou do limite + folga. */
+    /**
+     * Recusa um novo pedido de IA quando a IA está desligada para a empresa (migração 435, Administração › Consumo de IA ›
+     * Configuração) ou quando o consumo do mês passou do limite + folga.
+     */
     public static function exigirDisponivel(PDO $pdo): void
     {
+        require_once __DIR__ . '/IaConfiguracao.php';
+        if (!IaConfiguracao::ligada($pdo)) throw new IaDesligada(self::mensagemDesligada());
         $s = self::situacao($pdo);
         if ($s && (string)$s['SITUACAO'] === 'BLOQUEADO') throw new IaLimiteExcedido(self::mensagemBloqueio($s));
+    }
+
+    public static function mensagemDesligada(): string
+    {
+        return adm_t('A IA está desligada para esta empresa. Procure o administrador do sistema.');
+    }
+
+    /**
+     * Migração 435: modelo da empresa da chamada (o do contexto informado ou o da sessão); sem escolha na empresa, o $padrao (o do
+     * .env). As classes InteligenciaArtificial* e LegislacaoAssociacoes chamam logo depois de ler o modelo do .env.
+     */
+    public static function modeloEmpresa(string $padrao): string
+    {
+        try {
+            $pdo = self::$ctx['pdo'] ?? null;
+            if (!$pdo instanceof PDO) { $c = self::contextoDaSessao(); $pdo = $c['pdo'] ?? null; }
+            if (!$pdo instanceof PDO) return $padrao;
+            require_once __DIR__ . '/IaConfiguracao.php';
+            return IaConfiguracao::modelo($pdo, $padrao);
+        } catch (Throwable $e) {
+            error_log('[IaTaximetro] modelo da empresa: ' . $e->getMessage());
+            return $padrao;
+        }
     }
 
     public static function mensagemBloqueio(array $s): string
@@ -337,4 +367,6 @@ final class IaTaximetro
 }
 
 /** Pedido de IA recusado: limite mensal + folga da empresa esgotados. A mensagem pode ir direto para o usuário. */
-final class IaLimiteExcedido extends RuntimeException {}
+class IaLimiteExcedido extends RuntimeException {}
+/** Migração 435: IA desligada para a empresa (subclasse do limite: quem já trata o limite mostra a mensagem do mesmo jeito). */
+final class IaDesligada extends IaLimiteExcedido {}

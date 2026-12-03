@@ -18,6 +18,8 @@ final class HomologacaoBancos
         'gcrown_dbp' => 'green_crown',
         'ggdamericana_dbp' => 'green_gd_americana',
         'gganchieta_dbp' => 'green_goodyear_anchieta',
+        // 03/12/2026: Luxottica (Fase 3) — banco novo na homologação, como a Crown (scripts\fase3-luxottica-migracoes.php)
+        'gluxottica_dbp' => 'green_luxottica',
     ];
 
     /** Bancos que já tinham a homologação completa antes de 17/10/2026 (as conversões de dados já decididas valem só para eles). */

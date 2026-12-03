@@ -1,3 +1,60 @@
+/* 03/12/2026 — Excel igual à tela (padrão único): window.gpGridExportColunas(tabela) devolve as colunas VISÍVEIS do grid, na ordem
+   da tela, com o título que aparece na janela e como mostrar o valor: lista de escolha (código → nome), caixa de marcar (Sim/Não),
+   data (formato do idioma) e 'origem' (atributo data-export-from no cabeçalho). Pedidos de exportação por AJAX (action=export_request)
+   sem 'colunas' recebem as colunas automaticamente (prefiltro do jQuery). O serviço (ExportacaoGridWorker) usa só essas colunas. */
+(function ($) {
+    'use strict';
+    if (!$ || window.gpGridExportColunas) return;
+    function idioma() { var l = String((document.documentElement && document.documentElement.lang) || window.greenPortalIdioma || 'pt').toLowerCase(); return l.indexOf('en') === 0 ? 'en' : (l.indexOf('es') === 0 ? 'es' : 'pt'); }
+    function simNao() { return { pt: ['Sim', 'Não'], en: ['Yes', 'No'], es: ['Sí', 'No'] }[idioma()]; }
+    function tabelaPrincipal() {
+        var $t = $('table').filter(function () { return $(this).find('thead th[data-column]').length > 0 && $(this).is(':visible'); });
+        var melhor = null, n = -1;
+        $t.each(function () { var c = $(this).find('tbody tr').length; if (c > n) { n = c; melhor = this; } });
+        return $(melhor);
+    }
+    window.gpGridExportColunas = function (tabela) {
+        var $t = tabela ? $(tabela) : tabelaPrincipal();
+        if (!$t.length) return [];
+        var $linhas = $t.find('tbody tr').filter(function () { return $(this).find('[data-column]').length > 0; });
+        var colunas = [], vistos = {};
+        $t.find('thead th[data-column]:visible').each(function () {
+            var $th = $(this), campo = String($th.data('column') || '').trim();
+            if (campo === '' || vistos[campo] || /^(_|acoes|selecao|select|checkbox)$/i.test(campo)) return;
+            vistos[campo] = 1;
+            var rotulo = String($th.find('.column-heading span').first().text() || $th.attr('data-label') || $th.attr('title') || $th.text() || campo).replace(/\s+/g, ' ').trim();
+            var item = { campo: campo, rotulo: rotulo || campo };
+            var $cel = $(), $sel = $();
+            $linhas.each(function () { var $c = $(this).children('[data-column="' + campo + '"]').first(); if ($c.length) { if (!$cel.length) $cel = $c; var $s = $c.find('select').first(); if ($s.length) { $sel = $s; return false; } } });
+            if ($sel.length) {
+                var mapa = {}, tem = false;
+                $sel.find('option').each(function () { var v = $(this).attr('value'); if (v === undefined || v === null || String(v) === '') return; mapa[String(v)] = $(this).text().replace(/\s+/g, ' ').trim(); tem = true; });
+                if (tem) item.mapa = mapa;
+            } else if ($cel.find('input[type="checkbox"]').length || String($th.data('type') || '') === 'boolean') {
+                var sn = simNao(); item.mapa = { '1': sn[0], '0': sn[1], 'true': sn[0], 'false': sn[1], 'S': sn[0], 'N': sn[1] };
+            }
+            var fmtData = idioma() === 'en' ? 'm/d/Y' : 'd/m/Y';
+            if ($cel.find('input[type="date"]').length || /^date/.test(String($th.data('type') || ''))) item.formato_data = fmtData;
+            else if (!item.mapa) {
+                // texto da célula em data (dd/mm/aaaa, com ou sem hora): o Excel sai no mesmo formato
+                var amostra = '';
+                $linhas.each(function () { var t = $.trim($(this).children('[data-column="' + campo + '"]').first().text()); if (t !== '') { amostra = t; return false; } });
+                if (/^\d{2}\/\d{2}\/\d{4}$/.test(amostra)) item.formato_data = fmtData;
+                else if (/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}(:\d{2})?$/.test(amostra)) item.formato_data = fmtData + (amostra.length > 16 ? ' H:i:s' : ' H:i');
+            }
+            var origem = String($th.attr('data-export-from') || ''); if (/^[A-Za-z0-9_]+$/.test(origem)) item.origem = origem;
+            colunas.push(item);
+        });
+        return colunas;
+    };
+    $.ajaxPrefilter(function (o) {
+        if (String(o.type || '').toUpperCase() !== 'POST' || typeof o.data !== 'string') return;
+        if (!/(^|&)action=export_request(&|$)/.test(o.data) || /(^|&)colunas=/.test(o.data)) return;
+        var c = window.gpGridExportColunas();
+        if (c.length) o.data += '&colunas=' + encodeURIComponent(JSON.stringify(c));
+    });
+}(window.jQuery));
+
 (function ($) {
     'use strict';
 
@@ -135,11 +192,7 @@
         function prepareExportForm(form) {
             if (!form) return;
             var state = filtersFor($table, $fragment);
-            var columns = [];
-            $table.find('thead th[data-column]:visible').each(function () {
-                var $th = $(this), field = String($th.data('column') || ''), label = String($th.find('.column-heading span').first().text() || field).trim();
-                if (field !== '') columns.push({ campo: field, rotulo: label || field });
-            });
+            var columns = window.gpGridExportColunas ? window.gpGridExportColunas($table) : [];
             $(form).find('input[data-grid-export-field]').remove();
             $('<input>', { type: 'hidden', name: 'filtros', value: JSON.stringify(state.filters), 'data-grid-export-field': '1' }).appendTo(form);
             $('<input>', { type: 'hidden', name: 'busca', value: state.search, 'data-grid-export-field': '1' }).appendTo(form);
@@ -273,9 +326,10 @@
         var $actions = $fragment.find('.crud-actions').first();
         var $context = $actions.find('.crud-context-separator, .crud-context-actions').detach();
         $actions.append($context);
-        $actions.find('[data-pagination-separator]').remove();
-        $('<span class="crud-pagination-separator" data-pagination-separator aria-hidden="true">|</span>').insertBefore($pagination);
-        $actions.append($pagination);
+        // 03/12/2026: o separador vai junto com a paginação para dentro da barra de botões (antes ficava sozinho no fim da tela,
+        // uma "|" solta abaixo do grid). Sem barra de botões, não há separador.
+        $fragment.find('[data-pagination-separator]').remove();
+        if ($actions.length) $actions.append('<span class="crud-pagination-separator" data-pagination-separator aria-hidden="true">|</span>').append($pagination);
         render();
         countRecords();
     });

@@ -24,6 +24,7 @@ final class InteligenciaArtificialAssistente
             if ($model === 'gpt-4o-mini' && empty($env['GPT_AI_ASSISTANT_MODEL']) && preg_match('/define\s*\(\s*[\'"]OPENAI_MODEL[\'"]\s*,\s*[\'"]([^\'"]+)[\'"]\s*\)/i', $source, $m)) $model = trim($m[1]);
         }
         if ($key === '') throw new RuntimeException('Serviço de IA não configurado.');
+        $model = IaTaximetro::modeloEmpresa($model); // migração 435: modelo escolhido pela empresa (Administração › Consumo de IA › Configuração)
 
         $payload = ['model' => $model, 'temperature' => 0.2, 'max_tokens' => $maxTokens, 'response_format' => ['type' => 'json_object'], 'messages' => $mensagens];
         $ch = curl_init($url . '/chat/completions');

@@ -5,10 +5,13 @@ declare(strict_types=1);
  * Minha conta › Alertas por e-mail (migração 343): cada usuário escolhe como recebe os alertas do portal por e-mail —
  * na hora (padrão), resumo diário às 7h (só os ainda não lidos) ou não receber. O e-mail traz "Abrir no portal".
  * Leitura: vw_alertas_email_pref; gravação: sp_alerta_email_pref_salvar.
+ * Migração 435: quem tem o Meu plano da semana escolhe também se recebe o plano por e-mail às segundas (vw_plano_semana_pref /
+ * sp_plano_semana_pref_salvar); o envio só acontece quando o ADMINISTRADOR liga o e-mail do plano na empresa.
  */
 
 require_once dirname(__DIR__) . '/classes/TransactionSecurity.php';
 require_once dirname(__DIR__) . '/classes/IdiomaService.php';
+require_once dirname(__DIR__) . '/classes/IaConfiguracao.php';
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 $pdo = TransactionSecurity::connectAuthenticated('MINHA_CONTA_ALERTAS_EMAIL');
@@ -28,6 +31,9 @@ try {
         if (!hash_equals((string)$_SESSION['alertas_email_csrf'], (string)($_POST['csrf'] ?? ''))) throw new RuntimeException($T('erro.sessao', ['pt' => 'A tela expirou: abra de novo.', 'en' => 'The screen expired: open it again.', 'es' => 'La pantalla expiró: ábrala de nuevo.']));
         $s = $pdo->prepare('CALL sp_alerta_email_pref_salvar(?, ?)'); $s->execute([$uid, (string)($_POST['modo'] ?? '')]); while ($s->nextRowset()) {} $s->closeCursor();
         AuditService::record($pdo, 'MINHA_CONTA_ALERTAS_EMAIL', 'SALVAR', 'SUCESSO', 'alertas_email_pref', (string)$uid, ['modo' => (string)($_POST['modo'] ?? '')]);
+        if (isset($_POST['plano_presente']) && IaConfiguracao::planoPara($pdo, $uid)) {
+            $s = $pdo->prepare('CALL sp_plano_semana_pref_salvar(?, ?)'); $s->execute([$uid, empty($_POST['plano_email']) ? 0 : 1]); while ($s->nextRowset()) {} $s->closeCursor();
+        }
         $msg = $T('salvo', ['pt' => 'Escolha gravada.', 'en' => 'Choice saved.', 'es' => 'Elección grabada.']);
     }
     $pref = $ler();
@@ -38,6 +44,14 @@ try {
     $msg = $instalado ? ((string)($x->errorInfo[2] ?? $x->getMessage())) : ''; $tipo = 'danger';
 } catch (Throwable $x) { $pref = $pref ?? null; $instalado = true; $msg = $x->getMessage(); $tipo = 'danger'; }
 $modo = (string)($pref['MODO'] ?? 'IMEDIATO');
+// Migração 435: e-mail do plano da semana (só para quem tem o plano)
+$planoCfg = ['tem' => false, 'email' => 1, 'empresa' => 0];
+try {
+    if (IaConfiguracao::planoPara($pdo, $uid)) {
+        $s = $pdo->prepare('SELECT EMAIL FROM vw_plano_semana_pref WHERE CODUSUARIO = ?'); $s->execute([$uid]); $v = $s->fetchColumn(); $s->closeCursor();
+        $planoCfg = ['tem' => true, 'email' => $v === false ? 1 : (int)$v, 'empresa' => IaConfiguracao::ler($pdo)['PLANO_EMAIL']];
+    }
+} catch (Throwable) {}
 $email = trim((string)($pref['EMAIL'] ?? ($_SESSION['usuario']['email'] ?? '')));
 $opcoes = [
     'IMEDIATO' => ['bi-lightning-charge', $T('op.imediato', ['pt' => 'Na hora', 'en' => 'Right away', 'es' => 'En el momento']), $T('op.imediato_txt', ['pt' => 'Um e-mail logo depois de cada alerta (os que chegam juntos vêm no mesmo e-mail). Recomendado.', 'en' => 'An e-mail right after each alert (alerts arriving together come in the same e-mail). Recommended.', 'es' => 'Un correo justo después de cada alerta (las que llegan juntas vienen en el mismo correo). Recomendado.'])],
@@ -66,6 +80,12 @@ require_once dirname(__DIR__) . '/components/pagina_padrao.php';
   <label class="ae-op"><input class="form-check-input mt-1" type="radio" name="modo" value="<?= $e($k) ?>"<?= $modo === $k ? ' checked' : '' ?>><i class="bi <?= $e($ic) ?>"></i><span><strong><?= $e($rot) ?></strong><br><small class="text-muted"><?= $e($txt) ?></small></span></label>
   <?php endforeach; ?>
   <p class="small text-muted mt-2"><?= $e($T('nota', ['pt' => 'Os alertas de "Exportação iniciada" não vão por e-mail (o aviso de exportação concluída vai). Alertas com mais de um dia não são enviados.', 'en' => '"Export started" alerts are not e-mailed (the export finished alert is). Alerts older than one day are not sent.', 'es' => 'Las alertas de "Exportación iniciada" no van por correo (la de exportación concluida sí). Las alertas con más de un día no se envían.'])) ?></p>
+  <?php if ($planoCfg['tem']): ?>
+  <input type="hidden" name="plano_presente" value="1">
+  <div class="form-check form-switch mt-3 mb-2"><input class="form-check-input" type="checkbox" role="switch" id="aePlano" name="plano_email" value="1"<?= $planoCfg['email'] ? ' checked' : '' ?>>
+    <label class="form-check-label" for="aePlano"><strong><?= $e($T('plano', ['pt' => 'Receber o Meu plano da semana por e-mail às segundas', 'en' => 'Receive My plan for the week by e-mail on Mondays', 'es' => 'Recibir Mi plan de la semana por correo los lunes'])) ?></strong><br>
+    <small class="text-muted"><?= $e($planoCfg['empresa'] ? $T('plano_on', ['pt' => 'O envio está ligado nesta empresa.', 'en' => 'Sending is turned on for this company.', 'es' => 'El envío está activado en esta empresa.']) : $T('plano_off', ['pt' => 'O envio ainda está desligado nesta empresa: a escolha vale quando o administrador ligar.', 'en' => 'Sending is still turned off for this company: the choice applies when the administrator turns it on.', 'es' => 'El envío todavía está desactivado en esta empresa: la elección vale cuando el administrador lo active.'])) ?></small></label></div>
+  <?php endif; ?>
   <button class="btn btn-sm btn-success" type="submit"><i class="bi bi-check2 me-1"></i><?= $e($T('salvar', ['pt' => 'Salvar', 'en' => 'Save', 'es' => 'Guardar'])) ?></button>
 </form>
 <?php endif; ?>

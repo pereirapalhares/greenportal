@@ -20,7 +20,9 @@ final class InteligenciaArtificialLicenca
         }
         if ($url === '') $url = 'https://api.openai.com/v1';
         if ($key === '') throw new RuntimeException('Serviço de IA não configurado.');
-        IaTaximetro::exigirDisponivel($pdo); // migração 340: limite mensal de IA da empresa
+        IaTaximetro::exigirDisponivel($pdo); // migração 340: limite mensal de IA da empresa (435: e a IA ligada)
+        require_once __DIR__ . '/IaConfiguracao.php';
+        $model = IaConfiguracao::modelo($pdo, $model); // migração 435: modelo escolhido pela empresa
         $promptRows = GreenPortalDatabase::call($pdo, 'CALL sp_ia_prompt_obter(:codigo,:idioma)', ['codigo' => 'LI_LICENCA_DOCUMENTO', 'idioma' => $idioma]);
         $prompt = trim((string)($promptRows[0]['prompt'] ?? ''));
         if ($prompt === '') throw new RuntimeException('Prompt de extração de licença não configurado.');

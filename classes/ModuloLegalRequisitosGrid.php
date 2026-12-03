@@ -303,6 +303,16 @@ final class ModuloLegalRequisitosGrid
                 $exportColumns[$exportColumn] = (string)($exportLabelMap[$exportColumn][$exportLanguage] ?? $exportColumn);
             }
             $orderedExportColumns = []; foreach ($exportColumns as $column => $label) $orderedExportColumns[] = ['campo' => (string)$column, 'rotulo' => (string)$label];
+            // 03/12/2026: Excel igual à tela — com as colunas que a tela mandou (visíveis, na ordem e com o título da janela), usa só essas
+            $telaCols = json_decode((string)($_POST['colunas'] ?? ''), true);
+            if (is_array($telaCols) && $telaCols) {
+                $daTela = [];
+                foreach ($telaCols as $tc) {
+                    if (is_array($tc) && preg_match('/^[A-Za-z0-9_]+$/', (string)($tc['campo'] ?? ''))) { $it = ['campo' => (string)$tc['campo'], 'rotulo' => trim((string)($tc['rotulo'] ?? '')) ?: (string)($exportLabelMap[$tc['campo']][$exportLanguage] ?? $tc['campo'])]; foreach (['mapa', 'formato_data', 'origem'] as $k) if (isset($tc[$k])) $it[$k] = $tc[$k]; $daTela[] = $it; }
+                    elseif (is_string($tc) && preg_match('/^[A-Za-z0-9_]+$/', $tc)) $daTela[] = ['campo' => $tc, 'rotulo' => (string)($exportLabelMap[$tc][$exportLanguage] ?? $tc)];
+                }
+                if ($daTela) $orderedExportColumns = $daTela;
+            }
             $call($pdo, 'CALL sp_crud_insert(:tabela,:dados)', ['tabela' => 'exportacoes_grid', 'dados' => $json(['codusuario' => $uid, 'transacao' => 'modulolegal_requisitoslegais', 'filtros' => $json($f), 'busca' => $b, 'colunas' => $json(['colunas' => $orderedExportColumns, '__config' => ['view' => $fonte, 'database' => 'gmodelo_dbp', 'prefix' => 'GPT', 'base' => 'modulolegal_requisitoslegais', 'tipo' => 'Requisitos legais']]), 'status' => 'SOLICITADA'])]);
             $jobs = $call($pdo, 'CALL sp_crud_select(:tabela,:filtros,NULL,1000,0)', ['tabela' => 'exportacoes_grid', 'filtros' => $json(['codusuario' => $uid, 'transacao' => 'modulolegal_requisitoslegais', 'status' => 'SOLICITADA'])]); usort($jobs, static fn(array $a, array $b): int => ((int)($b['codexportacaogrid'] ?? 0)) <=> ((int)($a['codexportacaogrid'] ?? 0))); $job = $jobs[0] ?? []; $jobId = (int)($job['codexportacaogrid'] ?? 0);
             if ($jobId) {
@@ -522,7 +532,7 @@ final class ModuloLegalRequisitosGrid
     'comum.msg.exportacao_solicitada' => ['pt' => 'Exportação solicitada; acompanhe os alertas.', 'en' => 'Export requested; follow the alerts.', 'es' => 'Exportación solicitada; siga las alertas.'],
     'modulolegal_requisitoslegais.erro.solicitar_analise_ia' => ['pt' => 'Não foi possível solicitar a análise de IA.', 'en' => 'The AI analysis could not be requested.', 'es' => 'No fue posible solicitar el análisis de IA.'],
 ]) ?>
-<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script><script src="../assets/js/visualizador-pdf.js?v=6"></script><script src="../assets/js/requisitos-colunas-fix.js?v=3"></script><script src="../assets/js/modulo-legal-requisitos.js?v=19"></script><script src="../assets/js/requisitos-lote.js?v=1"></script><script src="../assets/js/legislacao-grupos.js?v=2"></script><script src="../assets/js/requisitos-relacionamentos-extra.js?v=3"></script><script src="../assets/js/associacoes-contagem.js?v=6"></script><script src="../assets/js/grid-sort.js?v=2"></script><script src="../assets/js/grid-pagination.js?v=20"></script><script src="../assets/js/grid-column-filters.js?v=4"></script><script src="../assets/js/grid-loading.js?v=5"></script><script src="../assets/js/requisitos-toolbar-grupos.js?v=1"></script>
+<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script><script src="../assets/js/visualizador-pdf.js?v=6"></script><script src="../assets/js/requisitos-colunas-fix.js?v=3"></script><script src="../assets/js/modulo-legal-requisitos.js?v=20"></script><script src="../assets/js/requisitos-lote.js?v=1"></script><script src="../assets/js/legislacao-grupos.js?v=2"></script><script src="../assets/js/requisitos-relacionamentos-extra.js?v=3"></script><script src="../assets/js/associacoes-contagem.js?v=6"></script><script src="../assets/js/grid-sort.js?v=2"></script><script src="../assets/js/grid-pagination.js?v=26"></script><script src="../assets/js/grid-column-filters.js?v=4"></script><script src="../assets/js/grid-loading.js?v=5"></script><script src="../assets/js/requisitos-toolbar-grupos.js?v=1"></script>
 <script>
 (function ($) {
     $(document).on('click', '.modulo-legal-requisitos-fragment [data-open-guide-requisitos]', function () {

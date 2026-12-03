@@ -11,6 +11,7 @@ final class InteligenciaArtificialDocumento
         $credentials = (string)($env['GPT_AI_CREDENTIALS_FILE'] ?? dirname(dirname(__DIR__)) . DIRECTORY_SEPARATOR . 'greengde' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'app.php');
         if (is_file($credentials)) { $source = (string)file_get_contents($credentials); if ($key === '' && preg_match('/\$apiKey\s*=\s*[\'\"]([^\'\"]+)[\'\"]/i', $source, $m)) $key = trim($m[1]); if ($model === 'gpt-4o-mini' && preg_match('/define\s*\(\s*[\'\"]OPENAI_MODEL[\'\"]\s*,\s*[\'\"]([^\'\"]+)[\'\"]\s*\)/i', $source, $m)) $model = trim($m[1]); }
         if ($key === '') throw new RuntimeException('Serviço de IA não configurado.');
+        $model = IaTaximetro::modeloEmpresa($model); // migração 435: modelo escolhido pela empresa (Administração › Consumo de IA › Configuração)
         $texto = trim($texto); if ($texto === '') throw new RuntimeException('Não foi possível extrair texto do documento.');
         $texto = function_exists('mb_substr') ? mb_substr($texto, 0, 120000, 'UTF-8') : substr($texto, 0, 120000);
         $language = ['pt' => 'português', 'en' => 'inglês', 'es' => 'espanhol'][$idioma] ?? 'português';
