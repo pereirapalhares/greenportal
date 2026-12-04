@@ -19,6 +19,7 @@ final class MinhasPendencias
         'vw_homologacao_pendencias_treinamento_interno' => '312', 'vw_homologacao_pendencias_funcionario_externo' => '312',
         'vw_homologacao_responsabilidade_fornecedor' => '312', 'vw_agenda_eventos_usuario' => '312', 'vw_agenda_tarefas_usuario' => '312',
         'vw_minhas_taxas' => '344',
+        'vw_doc_comentarios_pendentes' => '439',
     ];
 
     /** c572: leitura em lote (Gestão de pendências) — view => [codusuario => linhas]; null = leitura normal, por usuário. */
@@ -253,6 +254,7 @@ final class MinhasPendencias
         $this->homologacao();
         $this->eficacia();
         $this->auditorias();
+        $this->comentariosDocumentos();
         if (self::$lote === null) $this->usuariosValidade();
         usort($this->itens, static fn(array $a, array $b): int => [$a['prazo'] === null, $a['prazo']?->format('Y-m-d') ?? '', $a['pilar'], $a['titulo']] <=> [$b['prazo'] === null, $b['prazo']?->format('Y-m-d') ?? '', $b['pilar'], $b['titulo']]);
         if (!$todas && is_file(__DIR__ . '/PendenciasGestao.php')) {
@@ -408,6 +410,27 @@ final class MinhasPendencias
             };
             if ($motivo === '') continue;
             $this->add($pilar, '#' . $cod . ' - ' . mb_strimwidth(trim((string)($r['DSCAUDITORIA'] ?? '')), 0, 120, '…'), $motivo, $prazo, ($todas ? 'auditoria_gestao.php' : 'minhas_auditorias.php') . '?id=' . $cod);
+        }
+    }
+
+    /**
+     * Migração 439 (visualizador único, entrega 2): comentário em aberto num documento com o usuário como responsável.
+     * Abre o visualizador já na página e no comentário. Sem a migração 439 no banco, não aparece nada (view ausente).
+     */
+    private function comentariosDocumentos(): void
+    {
+        if ($this->fornecedorExterno) return;
+        if (!(self::$memo['view_coment'] ??= self::viewExiste($this->pdo, 'vw_doc_comentarios_pendentes'))) return;
+        require_once __DIR__ . '/VisualizadorComentarios.php';
+        $pilar = $this->t('home.pilar.documentos', ['pt' => 'Documentos', 'en' => 'Documents', 'es' => 'Documentos']);
+        foreach ($this->ler('vw_doc_comentarios_pendentes', 300) as $r) {
+            $arquivo = (string)($r['ARQUIVO'] ?? '');
+            $nome = (string)preg_replace('/^\d{8}_\d{6}_[0-9a-f]{8}_/', '', $arquivo);
+            $texto = mb_strimwidth(trim((string)($r['TEXTO'] ?? '')), 0, 90, '…');
+            $motivo = $this->t('home.motivo.comentario', ['pt' => 'Comentário para você (página {p}) de {autor}: {texto}', 'en' => 'Comment for you (page {p}) from {autor}: {texto}', 'es' => 'Comentario para usted (página {p}) de {autor}: {texto}'],
+                ['{p}' => (string)(int)($r['PAGINA'] ?? 1), '{autor}' => (string)($r['NOME_AUTOR'] ?? ''), '{texto}' => $texto]);
+            $this->add($pilar, $nome !== '' ? $nome : $arquivo, $motivo, self::data($r['PRAZO'] ?? ''),
+                VisualizadorComentarios::url((string)$r['TIPO'], (int)$r['VALOR'], $arquivo, (int)($r['PAGINA'] ?? 1), (int)$r['CODCOMENTARIO']));
         }
     }
 

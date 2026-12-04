@@ -29,6 +29,8 @@ final class IdiomaService
     /** Cookie que lembra a última escolha neste navegador (pré-seleciona o login). */
     public const COOKIE = 'gp_idioma';
     private static ?string $idiomaForcado = null;
+    /** 04/12/2026: prévia da tela de login (Segurança › Login) mostra o rascunho ao ADMINISTRADOR. */
+    private static bool $rascunhoForcado = false;
 
     /** @var array<string, array<string, array<string, string>>> grupo => chave => idioma => texto */
     private static array $cache = [];
@@ -84,6 +86,7 @@ final class IdiomaService
     /** O ADMINISTRADOR ligou a pré-visualização do rascunho nesta sessão. */
     public static function previa(): bool
     {
+        if (self::$rascunhoForcado) return true;
         // Tela de login (idioma escolhido na própria tela): não abre sessão só para isso.
         if (self::$idiomaForcado !== null && session_status() !== PHP_SESSION_ACTIVE) return false;
         self::sessao();
@@ -301,6 +304,13 @@ final class IdiomaService
             self::$gravacaoAgendada = true;
             register_shutdown_function(static function (): void { self::gravarPendentes(); });
         }
+    }
+
+    /** Mostra o rascunho nesta requisição (quem chama confere que é um ADMINISTRADOR). */
+    public static function forcarRascunho(bool $ligar = true): void
+    {
+        if (self::$rascunhoForcado !== $ligar) self::$cache = [];
+        self::$rascunhoForcado = $ligar;
     }
 
     /** Limpa o cache da requisição (usado após publicar). */

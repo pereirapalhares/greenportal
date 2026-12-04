@@ -62,6 +62,21 @@ $icone = match ($formato) {
     'previa' => $cad ? 'bi-rulers' : ($alvo === 'html' ? 'bi-file-earmark-spreadsheet' : (in_array($ext, ['ppt', 'pptx', 'pptm', 'pps', 'ppsx', 'odp', 'key'], true) ? 'bi-file-earmark-slides' : 'bi-file-earmark-richtext')),
     default => 'bi-file-earmark',
 };
+// Migração 438: empresa com o visualizador único ligado (Configurações do visualizador: NOVO_VISUALIZADOR = 1) abre PDFs e
+// documentos convertidos para PDF em principal/visualizador.php; ?classico=1 força este visualizador (botão "Visualizador atual").
+if (($formato === 'pdf' || ($formato === 'previa' && $alvo === 'pdf')) && empty($_GET['classico']) && !empty($_SESSION['tenant']['banco_dados'])) {
+    try {
+        require_once dirname(__DIR__) . '/classes/GreenPortalDatabase.php';
+        require_once dirname(__DIR__) . '/classes/TenantContext.php';
+        require_once dirname(__DIR__) . '/classes/VisualizadorConfig.php';
+        if (VisualizadorConfig::novoLigado($tenantDono ?? TenantContext::connect(GreenPortalDatabase::env(), $_SESSION))) {
+            $destino = ['u' => $u];
+            foreach (['zoom', 'p'] as $k) if (isset($_GET[$k]) && $_GET[$k] !== '') $destino[$k] = (string)(int)$_GET[$k];
+            header('Location: visualizador.php?' . http_build_query($destino), true, 302);
+            exit;
+        }
+    } catch (Throwable) { /* sem a migração 438 ou banco indisponível: segue no visualizador atual */ }
+}
 $temZoom = in_array($formato, ['pdf', 'imagem', 'texto', 'previa'], true);
 $zoom = max(0, min(400, (int)($_GET['zoom'] ?? 0)));
 $T = [
