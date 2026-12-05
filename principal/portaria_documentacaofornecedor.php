@@ -37,6 +37,8 @@ $pdfConfig = [
     'legacy_order' => ['UNIDADEFORNECEDOR', 'RAZAOSOCIAL', 'SITUACAO_INDICADOR', 'DSCRITERIO', 'NIVEL_DE_EXIGENCIA', 'ENVIADOODOCUMENTO', 'RESPONSAVEL', 'ARQUIVOS', 'DATADEVALIDADE', 'EMPROTOCOLO', 'SITUACAO', 'OBSERVACAO', 'OBSERVACAO_DO_FORNECEDOR'],
     'fields' => [
         'CODFORNECEDORXCRITERIOS' => ['label' => ['pt' => 'Código', 'en' => 'Code', 'es' => 'Código'], 'hidden' => true, 'readonly' => true, 'filter' => 'none', 'width' => 0],
+        // seta de associações (05/12/2026): chave do fornecedor para abrir os documentos dele na linha
+        'CODFORNECEDOR' => ['label' => ['pt' => 'Código do fornecedor', 'en' => 'Supplier code', 'es' => 'Código del proveedor'], 'hidden' => true, 'readonly' => true, 'filter' => 'none', 'export' => false, 'width' => 0],
         'UNIDADEFORNECEDOR' => ['label' => ['pt' => 'Unidade do Fornecedor', 'en' => 'Supplier Unit', 'es' => 'Unidad del Proveedor'], 'readonly' => true, 'filter' => 'text', 'width' => 170],
         'RAZAOSOCIAL' => ['label' => ['pt' => 'Fornecedor', 'en' => 'Supplier', 'es' => 'Proveedor'], 'readonly' => true, 'filter' => 'text', 'width' => 230],
         // Situação (ícone da cor + texto): mostra SITUACAO_COR e sai no Excel com o texto (SITUACAO_DESCRICAO).

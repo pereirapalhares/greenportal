@@ -101,3 +101,8 @@
     .painel-kpis { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; }
     .painel-filtros { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; }
 }
+
+/* 05/12/2026: menu recolhido continua estreito (as larguras acima são !important e prevaleciam sobre o recolhido) */
+@media (max-width: 1440px), (max-height: 800px) {
+    .portal-layout.menu-collapsed .portal-sidebar { width: 76px !important; flex-basis: 76px !important; }
+}

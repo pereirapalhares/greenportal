@@ -88,6 +88,8 @@
                 var a = pts[pts.length - 2], b = pts[pts.length - 1], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), L = 16;
                 el('path', { d: 'M' + b[0] + ',' + b[1] + ' L' + (b[0] - L * Math.cos(ang - 0.45)) + ',' + (b[1] - L * Math.sin(ang - 0.45)) + ' L' + (b[0] - L * Math.cos(ang + 0.45)) + ',' + (b[1] - L * Math.sin(ang + 0.45)) + ' Z', fill: corC, stroke: corC, 'vector-effect': 'non-scaling-stroke' }, grupo);
             }
+        } else if (k === 'CARIMBO') {
+            desenharCarimbo(grupo, g, W, H);
         } else {
             var r = caixaTela({ x: g.x, y: g.y, w: g.w || 0, h: g.h || 0 }), x = r.x * W, y = r.y * H, w = r.w * W, h = r.h * H;
             if (k === 'DESTAQUE') el('rect', { x: x, y: y, width: w, height: h, fill: corC, 'fill-opacity': 0.32, stroke: 'none' }, grupo);
@@ -95,14 +97,101 @@
             else if (k === 'NUVEM') el('path', Object.assign({ d: nuvem(x, y, w, h) }, base), grupo);
             else el('rect', Object.assign({ x: x, y: y, width: w, height: h }, base), grupo);
         }
+        if (!provisoria && c.codcomentario && mostrarTextos && c.texto && k !== 'CARIMBO') rotulo(grupo, c, W, H, pts);
         // área de clique mais larga (linhas finas)
         if (!provisoria && c.codcomentario) {
-            grupo.querySelectorAll('path, rect, ellipse, circle').forEach(function (n) { n.style.pointerEvents = k === 'NOTA' || k === 'DESTAQUE' || k === 'POLIGONO' ? 'visiblePainted' : 'stroke'; });
+            grupo.querySelectorAll('path, rect, ellipse, circle').forEach(function (n) { n.style.pointerEvents = k === 'NOTA' || k === 'DESTAQUE' || k === 'POLIGONO' || k === 'CARIMBO' ? 'visiblePainted' : 'stroke'; });
             grupo.addEventListener('click', function (e) { if (ferramenta) return; e.stopPropagation(); selecionar(c.codcomentario, true); });
             var tit = el('title', {}, grupo); tit.textContent = (c.autor ? c.autor + ': ' : '') + (c.texto || '');
         }
         return grupo;
     }
+    /* ------------------------------------------------------------------ carimbo (migração 440)
+       O conteúdo vem congelado do servidor em geometria.carimbo: título, cor, formato e as linhas (campo + valor). */
+    function linhasCarimbo(cb) {
+        var ls = (cb.linhas || []).slice(), out = [], data = null, hora = null;
+        ls.forEach(function (l) { if (l.campo === 'DATA') data = l; else if (l.campo === 'HORA') hora = l; });
+        ls.forEach(function (l) {
+            if (l.campo === 'HORA' && data) return;
+            if (l.campo === 'DATA') { out.push((T.campo_DATA || 'Data') + ': ' + l.valor + (hora ? ' ' + hora.valor : '')); return; }
+            out.push((l.campo === 'DIGITADO' ? l.rotulo : (T['campo_' + l.campo] || l.campo)) + ': ' + l.valor);
+        });
+        return out;
+    }
+    function desenharCarimbo(grupo, g, W, H) {
+        var cb = g.carimbo || {}, r = caixaTela({ x: g.x, y: g.y, w: g.w || 0.3, h: g.h || 0.08 }), x = r.x * W, y = r.y * H, w = r.w * W, h = r.h * H, corC = cb.cor || '#1e88e5';
+        var borda = { stroke: corC, 'stroke-width': 2.2, fill: '#ffffff', 'fill-opacity': 0.78, 'vector-effect': 'non-scaling-stroke' };
+        if (cb.formato === 'CIRCULO') { el('ellipse', Object.assign({ cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2 }, borda), grupo); el('ellipse', { cx: x + w / 2, cy: y + h / 2, rx: w / 2 - 5, ry: h / 2 - 5, stroke: corC, 'stroke-width': 1, fill: 'none', 'vector-effect': 'non-scaling-stroke' }, grupo); }
+        else {
+            var rx = cb.formato === 'ARREDONDADO' ? 12 : 2;
+            el('rect', Object.assign({ x: x, y: y, width: w, height: h, rx: rx }, borda), grupo);
+            el('rect', { x: x + 4, y: y + 4, width: Math.max(1, w - 8), height: Math.max(1, h - 8), rx: Math.max(0, rx - 3), stroke: corC, 'stroke-width': 1, fill: 'none', 'vector-effect': 'non-scaling-stroke' }, grupo);
+        }
+        // o texto acompanha o giro da página: desenhado no tamanho sem girar e girado em volta do centro
+        var gir = ((A.giro ? A.giro() : 0) % 360 + 360) % 360, cx = x + w / 2, cy = y + h / 2, fw = (gir % 180 ? h : w) - 12, fh = (gir % 180 ? w : h) - 10;
+        var fo = el('foreignObject', { x: cx - fw / 2, y: cy - fh / 2, width: Math.max(10, fw), height: Math.max(10, fh), 'class': 'vz-texto-com-fo' }, grupo);
+        if (gir) fo.setAttribute('transform', 'rotate(' + gir + ' ' + cx + ' ' + cy + ')');
+        var div = document.createElement('div');
+        div.className = 'vz-carimbo' + (cb.formato === 'CIRCULO' ? ' vz-carimbo-circulo' : '');
+        div.style.setProperty('--cor', corC);
+        var tt = document.createElement('b'); tt.textContent = cb.titulo || ''; div.appendChild(tt);
+        linhasCarimbo(cb).forEach(function (l) { var sp = document.createElement('span'); sp.textContent = l; div.appendChild(sp); });
+        fo.appendChild(div);
+    }
+
+    /* ------------------------------------------------------------------ texto do comentário na página
+       Posição guardada em geometria.rotulo: AUTO (padrão de cada ferramenta), DENTRO, DIREITA, ESQUERDA, ACIMA, ABAIXO ou OCULTO.
+       AUTO: retângulo, elipse, nuvem e destaque → dentro; seta → ao lado do início da seta (do lado oposto à ponta);
+       nota, linha, polígono e mão livre → à direita. Sem espaço na página, troca de lado. O tamanho acompanha o zoom. */
+    var LARG_ROTULO = 230, FONTE = 13;
+    function posicaoAuto(k) { return k === 'RETANGULO' || k === 'ELIPSE' || k === 'NUVEM' || k === 'DESTAQUE' ? 'DENTRO' : 'DIREITA'; }
+    function rotulo(grupo, c, W, H, pts) {
+        var g = c.geometria || {}, k = c.ferramenta, pos = String(g.rotulo || 'AUTO').toUpperCase();
+        if (pos === 'OCULTO') return;
+        var caixa, ancora = null;
+        if (k === 'NOTA') { var t = paraTela(g.x, g.y); caixa = { x: t[0] * W - 12, y: t[1] * H - 44, w: 24, h: 44 }; }
+        else if (pts.length) {
+            var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
+            caixa = { x: Math.min.apply(null, xs), y: Math.min.apply(null, ys), w: Math.max.apply(null, xs) - Math.min.apply(null, xs), h: Math.max.apply(null, ys) - Math.min.apply(null, ys) };
+            if (k === 'SETA') ancora = { inicio: pts[0], ponta: pts[pts.length - 1] };
+        } else { var r = caixaTela({ x: g.x, y: g.y, w: g.w || 0, h: g.h || 0 }); caixa = { x: r.x * W, y: r.y * H, w: r.w * W, h: r.h * H }; }
+        if (pos === 'AUTO') pos = posicaoAuto(k);
+        if (pos === 'DENTRO' && (caixa.w < 70 || caixa.h < 22)) pos = 'DIREITA';
+        var texto = c.texto.length > 280 ? c.texto.slice(0, 277) + '…' : c.texto, fo, x, y, w = LARG_ROTULO, h = 400, alinhar = 'flex-start';
+        if (pos === 'DENTRO') {
+            var folga = k === 'ELIPSE' ? 0.15 : 0;
+            x = caixa.x + caixa.w * folga + 4; y = caixa.y + caixa.h * folga + 3; w = caixa.w * (1 - 2 * folga) - 8; h = caixa.h * (1 - 2 * folga) - 6;
+        } else {
+            // seta: o texto fica junto do início, do lado oposto à ponta
+            var ref = ancora ? { x: ancora.inicio[0], y: ancora.inicio[1], w: 0, h: 0 } : caixa;
+            var auto = String(g.rotulo || 'AUTO').toUpperCase() === 'AUTO';
+            if (ancora && auto) {
+                pos = ancora.ponta[0] >= ancora.inicio[0] ? 'ESQUERDA' : 'DIREITA';
+                // sem espaço do lado oposto à ponta: acima ou abaixo do início, também do lado oposto à ponta (não cobre a seta)
+                if ((pos === 'ESQUERDA' && ref.x - 8 - w < 0) || (pos === 'DIREITA' && ref.x + 8 + w > W)) pos = ancora.ponta[1] >= ancora.inicio[1] ? 'ACIMA' : 'ABAIXO';
+            }
+            if (pos === 'DIREITA' && ref.x + ref.w + 8 + w > W) pos = 'ESQUERDA';
+            else if (pos === 'ESQUERDA' && ref.x - 8 - w < 0) pos = 'DIREITA';
+            if (pos === 'DIREITA') { x = ref.x + ref.w + 8; y = ref.y + ref.h / 2 - 20; }
+            else if (pos === 'ESQUERDA') { x = ref.x - 8 - w; y = ref.y + ref.h / 2 - 20; alinhar = 'flex-end'; }
+            else if (pos === 'ACIMA') { x = ancora ? ref.x - w / 2 : ref.x; y = ref.y - 8 - h; }
+            else { x = ancora ? ref.x - w / 2 : ref.x; y = ref.y + ref.h + 8; }
+            if (!ancora && (pos === 'DIREITA' || pos === 'ESQUERDA')) y = ref.y;
+            x = Math.max(0, Math.min(W - w, x));
+        }
+        fo = el('foreignObject', { x: x, y: y, width: Math.max(20, w), height: Math.max(14, h), 'class': 'vz-texto-com-fo' }, grupo);
+        var div = document.createElement('div');
+        div.className = 'vz-texto-com vz-texto-com-' + pos.toLowerCase();
+        div.style.cssText = 'font-size:' + FONTE + 'px;--cor:' + (c.cor || '#e53935') + ';justify-content:' + (pos === 'ACIMA' ? 'flex-end' : 'flex-start') + ';align-items:' + alinhar;
+        var bloco = document.createElement('span');
+        bloco.textContent = texto;
+        if (c.autor && pos !== 'DENTRO') { var au = document.createElement('small'); au.textContent = c.autor; bloco.appendChild(au); }
+        div.appendChild(bloco);
+        div.addEventListener('click', function (e) { if (ferramenta) return; e.stopPropagation(); selecionar(c.codcomentario, true); });
+        fo.appendChild(div);
+    }
+    var mostrarTextos = true;
+    try { mostrarTextos = localStorage.getItem('vz.textos') !== '0'; } catch (e) { /* */ }
     function visiveisNaPagina(p) { return lista.filter(function (c) { return c.pagina === p && (filtro === 'TODOS' || c.situacao === 'ABERTO'); }); }
     function pintarPagina(p) {
         var tem = visiveisNaPagina(p);
@@ -131,6 +220,7 @@
         e.preventDefault();
         fecharFormulario();
         if (ferramenta === 'NOTA') { abrirFormulario(p, { x: pt[0], y: pt[1] }, e); return; }
+        if (ferramenta === 'CARIMBO') { abrirCarimbo(p, pt, e); return; }
         if (ferramenta === 'POLIGONO') {
             if (!desenho || desenho.p !== p) desenho = { p: p, s: s, pontos: [pt] };
             desenho.pontos.push(pt);
@@ -208,6 +298,7 @@
         return '<textarea data-f="texto" rows="3" maxlength="4000" placeholder="' + esc(T.c_placeholder) + '">' + esc(c.texto || '') + '</textarea>'
             + '<div class="vz-form-linha"><label>' + esc(T.c_categoria) + ' <select data-f="categoria">' + cats + '</select></label>'
             + '<label class="vz-check"><input type="checkbox" data-f="privado"' + (c.visibilidade === 'PRIVADO' ? ' checked' : '') + '> ' + esc(T.c_privado) + '</label></div>'
+            + '<div class="vz-form-linha"><label>' + esc(T.c_rotulo) + ' <select data-f="rotulo">' + ['AUTO', 'DENTRO', 'DIREITA', 'ESQUERDA', 'ACIMA', 'ABAIXO', 'OCULTO'].map(function (k) { var atual = String((c.geometria || {}).rotulo || 'AUTO').toUpperCase(); return '<option value="' + k + '"' + (atual === k ? ' selected' : '') + '>' + esc(T['c_rot_' + k]) + '</option>'; }).join('') + '</select></label></div>'
             + '<div class="vz-form-linha" data-f-resp><label>' + esc(T.c_responsavel) + ' ' + campoUsuario(c.codusuario_responsavel || '') + '</label>'
             + '<label>' + esc(T.c_prazo) + ' <input type="date" data-f="prazo" value="' + esc(c.prazo || '') + '"></label></div>'
             + '<div class="vz-form-msg" data-f="msg" hidden></div>'
@@ -222,7 +313,7 @@
             resp = u.codusuario;
         }
         return { texto: box.querySelector('[data-f="texto"]').value, categoria: box.querySelector('[data-f="categoria"]').value, visibilidade: privado ? 'PRIVADO' : 'EQUIPE',
-            responsavel: resp, prazo: privado ? '' : box.querySelector('[data-f="prazo"]').value };
+            responsavel: resp, prazo: privado ? '' : box.querySelector('[data-f="prazo"]').value, rotulo: box.querySelector('[data-f="rotulo"]').value };
     }
     function ligarPrivado(box) {
         var chk = box.querySelector('[data-f="privado"]'), resp = box.querySelector('[data-f-resp]');
@@ -230,6 +321,47 @@
         chk.addEventListener('change', aplicar); aplicar();
     }
     function fecharFormulario() { var f = $('.vz-form-com'); if (f) f.remove(); limparProvisorio(); }
+    function carimboEscolhido() {
+        var sel = $('[data-vz-carimbo]'), cod = sel ? Number(sel.value) : 0;
+        return (C.carimbos || []).find(function (x) { return x.codcarimbo === cod; }) || (C.carimbos || [])[0] || null;
+    }
+    function abrirCarimbo(p, pt, ev) {
+        var cb = carimboEscolhido(); if (!cb) return;
+        var s = camada(p, true), linhas = (cb.campos || []).filter(function (k) { return k !== 'HORA' || cb.campos.indexOf('DATA') < 0; }).length + (cb.campo_digitado ? 1 : 0);
+        var w = 0.3, hU = 62 + 18 * Math.max(1, linhas), h = Math.min(0.5, hU / s._H);
+        var g = { x: Math.max(0, Math.min(1 - w, pt[0])), y: Math.max(0, Math.min(1 - h, pt[1])), w: w, h: h };
+        var amostra = { titulo: cb.titulo, cor: cb.cor, formato: cb.formato, linhas: (cb.campos || []).map(function (k) { return { campo: k, valor: '…' }; }).concat(cb.campo_digitado ? [{ campo: 'DIGITADO', rotulo: cb.campo_digitado, valor: '…' }] : []) };
+        fecharFormulario();
+        var prev = forma(s, { ferramenta: 'CARIMBO', geometria: Object.assign({ carimbo: amostra }, g) }, true);
+        var box = document.createElement('div');
+        box.className = 'vz-form-com'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', T.c_aplicar_carimbo);
+        box.innerHTML = '<div class="vz-form-titulo"><b>' + esc(T.c_aplicar_carimbo) + ':</b> ' + esc(cb.titulo) + ' · ' + esc(T.pagina) + ' ' + p + '</div>'
+            + (cb.campo_digitado ? '<label class="vz-bloco">' + esc(cb.campo_digitado) + (cb.obrigatorio ? ' *' : '') + ' <input type="text" data-f="digitado" maxlength="120"></label>' : '')
+            + '<label class="vz-bloco" style="margin-top:6px">' + esc(T.c_obs_carimbo) + ' <textarea data-f="texto" rows="2" maxlength="4000"></textarea></label>'
+            + '<div class="vz-com-meta" style="margin-top:6px"><i class="bi bi-info-circle"></i> ' + esc(T.c_carimbo_aviso) + '</div>'
+            + '<div class="vz-form-msg" data-f="msg" hidden></div>'
+            + '<div class="vz-form-botoes"><button type="button" class="vz-btn vz-primario" data-f="salvar">' + esc(T.c_aplicar_carimbo) + '</button><button type="button" class="vz-btn" data-f="cancelar">' + esc(T.c_cancelar) + '</button></div>';
+        document.body.appendChild(box);
+        // o formulário fica ao lado da prévia do carimbo (à esquerda se couber, senão à direita, senão abaixo), sem cobri-la
+        var rc = (prev && prev.getBoundingClientRect) ? prev.getBoundingClientRect() : { left: ev.clientX || 200, right: ev.clientX || 200, top: ev.clientY || 120, bottom: ev.clientY || 120 };
+        var bw = box.offsetWidth || 330, bh = box.offsetHeight || 240, lx, ty = rc.top;
+        if (rc.left - bw - 10 >= 8) lx = rc.left - bw - 10;
+        else if (rc.right + bw + 10 <= window.innerWidth - 8) lx = rc.right + 10;
+        else { lx = rc.left; ty = rc.bottom + 8; }
+        box.style.left = Math.max(8, Math.min(window.innerWidth - bw - 8, lx)) + 'px';
+        box.style.top = Math.max(50, Math.min(window.innerHeight - bh - 8, ty)) + 'px';
+        var foco = box.querySelector('[data-f="digitado"]') || box.querySelector('[data-f="texto"]'); foco.focus();
+        box.querySelector('[data-f="cancelar"]').onclick = fecharFormulario;
+        box.querySelector('[data-f="salvar"]').onclick = function () {
+            var dig = box.querySelector('[data-f="digitado"]'), msg = box.querySelector('[data-f="msg"]'), bt = this;
+            if (dig && cb.obrigatorio && !dig.value.trim()) { msg.hidden = false; msg.textContent = cb.campo_digitado + ' *'; dig.focus(); return; }
+            bt.disabled = true;
+            api('salvar', { tipo: C.tipo, valor: C.valor, arquivo: C.arquivo, pagina: p, ferramenta: 'CARIMBO', geometria: g, cor: cb.cor, texto: box.querySelector('[data-f="texto"]').value,
+                categoria: 'GERAL', visibilidade: 'EQUIPE', carimbo: cb.codcarimbo, digitado: dig ? dig.value : '' }).then(function (r) {
+                fecharFormulario(); adicionar(r.comentario); selecionar(r.comentario.codcomentario, false); A.aviso(T.c_salvo);
+            }).catch(function (e) { msg.hidden = false; msg.textContent = e.message; bt.disabled = false; });
+        };
+    }
     function abrirFormulario(p, g, ev) {
         fecharFormulario();
         var s = camada(p, true), frm = ferramenta, corF = cor;
@@ -251,7 +383,8 @@
                 try { d = lerFormulario(box); } catch (er) { msg.hidden = false; msg.textContent = er.message; return; }
                 if (frm === 'NOTA' && !d.texto.trim()) { msg.hidden = false; msg.textContent = T.c_escreva; ta.focus(); return; }
                 this.disabled = true;
-                api('salvar', Object.assign({ tipo: C.tipo, valor: C.valor, arquivo: C.arquivo, pagina: p, ferramenta: frm, geometria: g, cor: corF }, d)).then(function (r) {
+                var geo = Object.assign({}, g, { rotulo: d.rotulo }); delete d.rotulo;
+                api('salvar', Object.assign({ tipo: C.tipo, valor: C.valor, arquivo: C.arquivo, pagina: p, ferramenta: frm, geometria: geo, cor: corF }, d)).then(function (r) {
                     fecharFormulario();
                     adicionar(r.comentario);
                     selecionar(r.comentario.codcomentario, false);
@@ -263,7 +396,7 @@
     }
 
     // ------------------------------------------------------------------ lista lateral
-    var ICONES = { NOTA: 'bi-pin-angle-fill', DESTAQUE: 'bi-highlighter', RETANGULO: 'bi-square', ELIPSE: 'bi-circle', LINHA: 'bi-slash-lg', SETA: 'bi-arrow-up-right', POLIGONO: 'bi-pentagon', NUVEM: 'bi-cloud', MAO_LIVRE: 'bi-pencil' };
+    var ICONES = { CARIMBO: 'bi-patch-check-fill', NOTA: 'bi-pin-angle-fill', DESTAQUE: 'bi-highlighter', RETANGULO: 'bi-square', ELIPSE: 'bi-circle', LINHA: 'bi-slash-lg', SETA: 'bi-arrow-up-right', POLIGONO: 'bi-pentagon', NUVEM: 'bi-cloud', MAO_LIVRE: 'bi-pencil' };
     function adicionar(c) {
         var i = lista.findIndex(function (x) { return x.codcomentario === c.codcomentario; });
         if (i >= 0) lista[i] = c; else lista.push(c);
@@ -276,7 +409,7 @@
         var h = '<div class="vz-com-topo"><i class="bi ' + (ICONES[c.ferramenta] || 'bi-chat') + '" style="color:' + esc(c.cor || '#666') + '" aria-hidden="true"></i> '
             + '<b>' + esc(c.autor) + '</b> <span class="vz-com-data">' + esc(data(c.criado_em, true)) + '</span>'
             + '<span class="vz-com-sit vz-sit-' + esc(c.situacao.toLowerCase()) + '">' + esc(T['c_sit_' + c.situacao]) + '</span></div>'
-            + '<div class="vz-com-meta">' + esc(T.pagina) + ' ' + c.pagina + ' · ' + esc(T['c_cat_' + c.categoria] || c.categoria) + (c.visibilidade === 'PRIVADO' ? ' · <i class="bi bi-lock"></i> ' + esc(T.c_privado) : '') + '</div>'
+            + '<div class="vz-com-meta">' + esc(T.pagina) + ' ' + c.pagina + ' · ' + (c.ferramenta === 'CARIMBO' && c.geometria && c.geometria.carimbo ? '<b style="color:' + esc(c.geometria.carimbo.cor) + '">' + esc(c.geometria.carimbo.titulo) + '</b>' : esc(T['c_cat_' + c.categoria] || c.categoria)) + (c.visibilidade === 'PRIVADO' ? ' · <i class="bi bi-lock"></i> ' + esc(T.c_privado) : '') + '</div>'
             + (c.texto ? '<div class="vz-com-texto">' + esc(c.texto).replace(/\n/g, '<br>') + '</div>' : '')
             + (c.responsavel ? '<div class="vz-com-resp' + (vencido ? ' vz-vencido' : '') + '"><i class="bi bi-person-check"></i> ' + esc(c.responsavel) + (c.prazo ? ' · ' + esc(T.c_prazo) + ' ' + esc(data(c.prazo)) : '') + '</div>' : '')
             + (c.situacao === 'RESOLVIDO' && c.resolvido_por ? '<div class="vz-com-meta">' + esc(fmt(T.c_resolvido_por, { n: c.resolvido_por, d: data(c.resolvido_em, true) })) + '</div>' : '')
@@ -351,7 +484,8 @@
             extra.querySelector('[data-f="salvar"]').onclick = function () {
                 var d;
                 try { d = lerFormulario(extra); } catch (er) { var mm = extra.querySelector('[data-f="msg"]'); mm.hidden = false; mm.textContent = er.message; return; }
-                api('salvar', Object.assign({ cod: c.codcomentario }, d)).then(function (r) { adicionar(r.comentario); A.aviso(T.c_salvo); })
+                var geo = Object.assign({}, c.geometria || {}, { rotulo: d.rotulo }); delete d.rotulo;
+                api('salvar', Object.assign({ cod: c.codcomentario, geometria: geo }, d)).then(function (r) { adicionar(r.comentario); A.aviso(T.c_salvo); })
                     .catch(function (e) { var m = extra.querySelector('[data-f="msg"]'); m.hidden = false; m.textContent = e.message; });
             };
         });
@@ -415,6 +549,11 @@
         }
     });
     $('[data-vz-com-filtro]').addEventListener('change', function () { filtro = this.value; pintarTudo(); montarLista(); });
+    var chkTextos = $('[data-vz-com-textos]');
+    if (chkTextos) {
+        chkTextos.checked = mostrarTextos;
+        chkTextos.addEventListener('change', function () { mostrarTextos = this.checked; try { localStorage.setItem('vz.textos', mostrarTextos ? '1' : '0'); } catch (e) { /* */ } pintarTudo(); });
+    }
 
     // ------------------------------------------------------------------ carga
     function carregar() {

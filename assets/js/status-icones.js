@@ -245,7 +245,7 @@
         var tds = tr.children;
         for (var i = 0; i < tds.length; i++) {
             var td = tds[i];
-            if (td.tagName !== 'TD' || td.hasAttribute('data-grid-row-actions')) continue;
+            if (td.tagName !== 'TD' || td.hasAttribute('data-grid-row-actions') || td.classList.contains('ga-col')) continue; // ga-col: seta de associações (05/12/2026)
             if (td.querySelector('input[type="checkbox"]') && !td.getAttribute('data-column')) continue;
             if (td.hidden || td.style.display === 'none') continue;
             var cs = win.getComputedStyle(td);

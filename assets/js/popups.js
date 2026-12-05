@@ -1,7 +1,17 @@
 (function (window, $) {
     'use strict';
 
-    // Regra dos popups do portal:
+    // 05/12/2026 (2ª revisão, pedido do usuário): fator 95%. O 1º popup tem 95% da TELA INTEIRA do navegador (não da aba);
+    // os seguintes, 95% do popup que os abriu. Janelas internas das telas (modais dentro da aba) ficam no máximo do tamanho
+    // da aba (não conseguem sair do iframe). Maximizar = 95% da tela inteira, centralizado.
+    // Regra dos popups do portal (revisada em 05/12/2026, pedido do usuário: "sempre 90% da tela que abriu, sucessivamente"):
+    //  - a "tela que abriu" é onde foi o clique: o popup/modal em que o usuário estava (qualquer nível, em qualquer iframe),
+    //    senão a aba/tela; o portal guarda o último clique de todas as janelas (window.top.__greenClique) e converte as
+    //    coordenadas entre os iframes. Assim o 2º popup tem 90% do 1º, o 3º 90% do 2º...; mínimo de 420 x 300;
+    //  - largura E altura fixas em 90% (inclusive formulários curtos: o corpo rola se precisar);
+    //  - modais sem tamanho (formulários de campos) também são popups de conteúdo; mensagens, confirmações, escolha de
+    //    colunas e "carregando" mantêm o tamanho próprio, mas abrem centralizados sobre a tela que chamou e na frente.
+    // Regra anterior (mantida):
     //  - todo popup de transação/conteúdo abre com 90% da largura e da altura da janela que o chamou
     //    (a aba/iframe de onde veio o clique ou o popup de trás, recursivamente) e centralizado sobre ela;
     //  - o popup aberto por último fica sempre na frente (inclusive mensagens e confirmações);
@@ -26,9 +36,12 @@
 
     var sequencia = 0;
 
-    var CSS = '.popup-90:not(.popup-maximized):not(.popup-minimized)>.modal-dialog{width:var(--p90-w)!important;max-width:var(--p90-w)!important;height:var(--p90-h)!important;max-height:var(--p90-h)!important;min-height:0!important;margin:var(--p90-y) 0 0 var(--p90-x)!important}'
+    var FATOR = 0.95;
+    var CSS = '.modal.popup-maximized.popup-maximized>.modal-dialog{width:95vw!important;max-width:95vw!important;height:95vh!important;max-height:95vh!important;min-height:0!important;margin:2.5vh 0 0 2.5vw!important}'
+        + '.modal.popup-maximized.popup-maximized>.modal-dialog>.modal-content{height:100%!important;border-radius:var(--bs-modal-border-radius,.5rem)!important}'
+        + '.popup-90:not(.popup-maximized):not(.popup-minimized)>.modal-dialog{width:var(--p90-w)!important;max-width:var(--p90-w)!important;height:var(--p90-h)!important;max-height:var(--p90-h)!important;min-height:0!important;margin:var(--p90-y) 0 0 var(--p90-x)!important}'
         + '.popup-90:not(.popup-minimized)>.modal-dialog>.modal-content{height:100%!important;max-height:none!important;display:flex;flex-direction:column;overflow:hidden}'
-        + '.popup-90.popup-maximized>.modal-dialog>.modal-content{height:100vh!important}'
+        + '.popup-90.popup-maximized>.modal-dialog>.modal-content{height:100%!important}'
         + '.popup-90:not(.popup-minimized)>.modal-dialog>.modal-content>.modal-body,.popup-90:not(.popup-minimized)>.modal-dialog>.modal-content>form>.modal-body{flex:1 1 auto;min-height:0!important;max-height:none!important;overflow:auto}'
         + '.popup-90:not(.popup-minimized)>.modal-dialog>.modal-content>form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}'
         + '.popup-90 .modal-body:has(>iframe){overflow:hidden!important}'
@@ -52,7 +65,61 @@
         if (el.hasAttribute('data-popup-transacao') || el.hasAttribute('data-popup-transacao-independent') || el.hasAttribute('data-popup-90')) return true;
         if (el.classList.contains('green-portal-popup-transacao') || el.classList.contains('requisitos-modal-90')) return true;
         var d = el.querySelector(':scope > .modal-dialog');
-        return !!(d && /\bmodal-(lg|xl|fullscreen)\b/.test(d.className));
+        if (!d) return false;
+        if (/\bmodal-(lg|xl|fullscreen)\b/.test(d.className)) return true;
+        if (/\bmodal-sm\b/.test(d.className)) return false;
+        // modal sem tamanho com formulário (campo de texto, lista, área de texto), tabela ou outra tela: é popup de conteúdo
+        return !!d.querySelector('iframe, table, textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="button"]):not([type="submit"])');
+    }
+
+    // ------------------------------------------------------------ tela que abriu (onde foi o último clique)
+    function registrarClique(win) {
+        return function (ev) {
+            if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
+            // guarda já o popup em que foi o clique: menus de contexto e botões somem da página logo depois do clique
+            var t = ev.target, d = null;
+            try { d = t && t.closest ? t.closest('.modal > .modal-dialog') : null; } catch (e) { d = null; }
+            try { win.top.__greenClique = { win: win, el: t, dlg: d, t: Date.now() }; } catch (e) {}
+        };
+    }
+    // deslocamento da janela w em relação à janela de cima (soma das posições dos iframes)
+    function deslocamento(w) {
+        var x = 0, y = 0;
+        try {
+            while (w && w !== w.top) {
+                var fe = w.frameElement; if (!fe) return null;
+                var r = fe.getBoundingClientRect();
+                x += r.left + fe.clientLeft; y += r.top + fe.clientTop; w = w.parent;
+            }
+        } catch (e) { return null; }
+        return { x: x, y: y };
+    }
+    // Retângulo (nas coordenadas da janela alvo) da tela de onde veio o clique: o popup/modal em que ele foi, o popup que
+    // contém o iframe dele, ou a aba (iframe) / janela. null se não houver clique recente.
+    function chamador(alvo, el) {
+        var c = null;
+        try { c = alvo.top.__greenClique; } catch (e) { c = null; }
+        if (!c || Date.now() - c.t > 8000 || !c.el) return null;
+        // clique anterior à abertura do último popup não vale: o popup novo foi aberto pelo conteúdo do último (sem clique)
+        try { if (alvo.top.__greenUltimaAbertura && c.t < alvo.top.__greenUltimaAbertura) return null; } catch (e) {}
+        var w = c.win, box = null, d = c.dlg;
+        try { if (w.closed) return null; } catch (e) { return null; }
+        if (d && d.isConnected && d.parentNode !== el && d.offsetWidth > 60) box = d.getBoundingClientRect();
+        while (!box) {
+            var fe = null;
+            try { fe = w.frameElement; } catch (e) { fe = null; }
+            var d2 = fe ? fe.closest('.modal > .modal-dialog') : null;
+            if (fe && d2 && d2.parentNode !== el && d2.offsetWidth > 60) { w = w.parent; box = d2.getBoundingClientRect(); break; }
+            if (fe) { w = w.parent; continue; }
+            // não veio de um popup: é o 1º nível, a base é a tela inteira do navegador
+            box = { left: 0, top: 0, width: w.innerWidth, height: w.innerHeight };
+        }
+        var o1 = deslocamento(w), o2 = deslocamento(alvo);
+        if (!o1 || !o2) return null;
+        var vw = alvo.innerWidth, vh = alvo.innerHeight;
+        // sem recortar: a base pode ser maior que a janela alvo (modal dentro da aba com base na tela inteira)
+        var rr = { left: box.left + o1.x - o2.x, top: box.top + o1.y - o2.y, width: box.width, height: box.height };
+        return (rr.width > 60 && rr.height > 60) ? rr : null;
     }
 
     // O popup carrega outra tela (iframe no corpo)? Então não tem altura própria e fica com os 90%.
@@ -106,28 +173,29 @@
 
     // Janela de quem chamou: o iframe com o foco (aba ou popup onde houve o clique), senão o popup de trás, senão a janela.
     function origem(doc, el) {
+        // (95%, 05/12/2026) o iframe com o foco só conta se estiver dentro de um popup; aba não é base (1º = tela inteira)
         var ae = doc.activeElement;
         if (ae && ae.tagName === 'IFRAME' && !el.contains(ae)) {
-            var r = ae.getBoundingClientRect();
-            if (r.width > 60 && r.height > 60) return ae;
+            var dd = ae.closest('.modal > .modal-dialog');
+            if (dd && dd.offsetWidth > 60) return dd;
         }
         var pais = abertos(doc).filter(function (m) { return m !== el && !ehDialogo(m); });
         return pais.length ? pais[pais.length - 1].querySelector(':scope > .modal-dialog') : null;
     }
 
     function dimensionar(el, win) {
-        var vw = win.innerWidth, vh = win.innerHeight, o = el._p90Origem, r = null, b;
-        if (o && o.isConnected) { b = o.getBoundingClientRect(); if (b.width > 60 && b.height > 60) r = b; }
-        if (!r) r = { left: 0, top: 0, width: vw, height: vh };
-        var a = el._p90Area && el._p90Area.width > 0 ? el._p90Area : r;
-        var w = Math.round(Math.min(a.width, vw) * 0.9), h = Math.round(Math.min(a.height, vh) * 0.9);
+        var vw = win.innerWidth, vh = win.innerHeight, o = el._p90Origem, r = el._p90Rect || null, b;
+        if (!r && o && o.isConnected) { b = o.getBoundingClientRect(); if (b.width > 60 && b.height > 60) r = b; }
+        if (!r) r = telaInteira(win);
+        var a = r;
+        var w = Math.min(Math.round(a.width * FATOR), vw - 16), h = Math.min(Math.round(a.height * FATOR), vh - 16);
         w = Math.max(Math.min(420, vw - 16), w); h = Math.max(Math.min(300, vh - 16), h);
         var x = Math.round(Math.max(8, Math.min(vw - w - 8, (r.left || 0) + (r.width - w) / 2)));
         var y = Math.round(Math.max(8, Math.min(vh - h - 8, (r.top || 0) + (r.height - h) / 2)));
         el.style.setProperty('--p90-w', w + 'px'); el.style.setProperty('--p90-h', h + 'px');
         el.style.setProperty('--p90-x', x + 'px'); el.style.setProperty('--p90-y', y + 'px');
         el.classList.add('popup-90');
-        el.classList.toggle('popup-ajusta', !temTela(el));
+        el.classList.remove('popup-ajusta'); // 05/12/2026: altura sempre 90% (o corpo rola se precisar)
         if (temTela(el)) {
             ajustarTela(el);
             var f = el.querySelector('.modal-body iframe, .modal-content > iframe');
@@ -151,6 +219,28 @@
         }
     }
 
+    // A tela inteira do navegador nas coordenadas da janela win (base do 1º popup)
+    function telaInteira(win) {
+        var o = deslocamento(win), t = null;
+        try { t = win.top; } catch (e) { t = null; }
+        if (!o || !t) return { left: 0, top: 0, width: win.innerWidth, height: win.innerHeight };
+        return { left: -o.x, top: -o.y, width: t.innerWidth, height: t.innerHeight };
+    }
+
+    // Caixa de diálogo (tamanho próprio) centralizada sobre a tela que chamou
+    function centralizarDialogo(m, win) {
+        var r = m._p90Rect, d = m.querySelector(':scope > .modal-dialog');
+        if (!r || !d) return;
+        var aplicar = function () {
+            var dw = d.offsetWidth || 500, dh = (d.querySelector('.modal-content') || d).offsetHeight || 200, vw = win.innerWidth, vh = win.innerHeight;
+            var x = Math.round(Math.max(8, Math.min(vw - dw - 8, r.left + (r.width - dw) / 2)));
+            var y = Math.round(Math.max(8, Math.min(vh - dh - 8, r.top + (r.height - dh) / 2)));
+            d.style.setProperty('min-height', '0', 'important');
+            d.style.setProperty('margin', y + 'px 0 0 ' + x + 'px', 'important');
+        };
+        aplicar(); win.requestAnimationFrame(aplicar);
+    }
+
     // Empilhamento pela ordem de abertura: o último aberto fica na frente, com o fundo escuro logo atrás dele.
     function empilhar(doc, win) {
         var backdrops = Array.prototype.slice.call(doc.querySelectorAll('.modal-backdrop')), bi = 0;
@@ -167,27 +257,35 @@
         var doc;
         try { doc = win.document; if (!doc || doc.__greenPopups) return; doc.__greenPopups = 1; } catch (e) { return; }
         estilo(doc.head ? doc : null);
+        doc.addEventListener('pointerdown', registrarClique(win), true);
+        doc.addEventListener('keydown', registrarClique(win), true);
         if (!doc.head) doc.addEventListener('DOMContentLoaded', function () { estilo(doc); });
         doc.addEventListener('show.bs.modal', function (ev) {
             var m = ev.target;
             if (ev.defaultPrevented || !m || !m.classList || !m.classList.contains('modal')) return;
             m.setAttribute('data-popup-ordem', String(++sequencia)); m.setAttribute('data-popup-abrindo', '1');
+            m._p90Rect = chamador(win, m);
+            try { win.top.__greenUltimaAbertura = Date.now(); } catch (e) {}
             if (ehConteudo(m) && !m.hasAttribute('data-popup-livre-tamanho')) { estilo(doc); m._p90Origem = origem(doc, m); dimensionar(m, win); }
+            else if (m._p90Rect && !m.hasAttribute('data-popup-livre-tamanho')) { m._p90Dialogo = 1; centralizarDialogo(m, win); }
             m.style.zIndex = String(1050 + abertos(doc).length * 20);
             win.setTimeout(function () { empilhar(doc, win); }, 0);
         }, true);
         doc.addEventListener('shown.bs.modal', function (ev) {
             if (ev.target && ev.target.removeAttribute) ev.target.removeAttribute('data-popup-abrindo');
-            if (ev.target && ev.target.classList && ev.target.classList.contains('popup-90')) ev.target.classList.toggle('popup-ajusta', !temTela(ev.target));
+            if (ev.target && ev.target.classList && !ev.target.classList.contains('popup-90') && ev.target._p90Dialogo) centralizarDialogo(ev.target, win);
             empilhar(doc, win);
         }, true);
         doc.addEventListener('hidden.bs.modal', function (ev) {
             var m = ev.target;
-            if (m && m.removeAttribute) { m.removeAttribute('data-popup-abrindo'); m.removeAttribute('data-popup-livre-tamanho'); m._p90Origem = null; m._p90Area = null; }
+            if (m && m.removeAttribute) {
+                m.removeAttribute('data-popup-abrindo'); m.removeAttribute('data-popup-livre-tamanho'); m._p90Origem = null; m._p90Area = null; m._p90Rect = null;
+                if (m._p90Dialogo) { m._p90Dialogo = 0; var dd = m.querySelector(':scope > .modal-dialog'); if (dd) { dd.style.removeProperty('margin'); dd.style.removeProperty('min-height'); } }
+            }
             win.setTimeout(function () { empilhar(doc, win); }, 0);
         }, true);
         win.addEventListener('resize', function () {
-            Array.prototype.forEach.call(doc.querySelectorAll('.modal.show.popup-90'), function (m) { dimensionar(m, win); });
+            Array.prototype.forEach.call(doc.querySelectorAll('.modal.show.popup-90'), function (m) { m._p90Rect = null; dimensionar(m, win); });
         });
         // iframes (abas, popups e iframes internos das telas): cada documento carregado recebe a mesma regra
         doc.addEventListener('load', function (ev) {

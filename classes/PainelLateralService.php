@@ -80,7 +80,9 @@ final class PainelLateralService
             'REQUISITO' => 'modulolegal_requisitoslegais.php?filtros=' . self::filtro(['CODLEGISLACAO' => self::exato($codigo), 'CODUNIDADE' => self::exato($chave2)]),
             'LICENCA' => 'manutencaolegal_licencas.php?filtros=' . self::filtro(['CODLICENCA' => self::exato($codigo)]),
             'MONITORAMENTO' => 'medicaoemonitoramento_mm_monitoramento.php?filtros=' . self::filtro(['CODMONITORAMENTO' => self::exato($codigo)]),
-            'PLANO_NC' => 'naoconformidades_minhasocorrencias.php?filtros=' . self::filtro(['CODOCORRENCIA' => self::exato($codigo)]),
+            // 05/12/2026: o plano de ação abre a própria NC em todas as fases (ocorrência, gestor, análise e plano, eficácia,
+            // histórico); a tela confere se o usuário participa da NC (vw_nc_envolvidos, que inclui o responsável pela ação)
+            'PLANO_NC' => 'naoconformidades_ocorrencia.php?codigo=' . rawurlencode($codigo),
             // Tarefa vinda de um potencial da IA (CHAVE2 = solicitação) abre a análise; as demais, o painel de pendências
             'TAREFA' => $chave2 !== '' ? 'ia_potenciais_resultado.php?codsolicitacao=' . rawurlencode($chave2) : 'painel_pendencias.php?codtarefa=' . rawurlencode($codigo),
             'EVENTO' => 'eventos.php?codmonitoramento=' . rawurlencode($codigo),

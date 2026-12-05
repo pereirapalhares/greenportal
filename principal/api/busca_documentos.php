@@ -35,7 +35,15 @@ $env = GreenPortalDatabase::env();
 $pdo = TenantContext::connect($env, $_SESSION);
 if (!UsuarioSessao::atualizar($pdo, $_SESSION)) $json(['ok' => false, 'message' => IdiomaService::t('comum.erro.sessao', $sessao)], 401);
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-if (empty(PermissaoTransacao::obter(BUSCA_MENU)['pode_visualizar'])) $json(['ok' => false, 'message' => IdiomaService::t('comum.erro.sem_permissao', ['pt' => 'Seu perfil não tem permissão para acessar esta transação.', 'en' => 'Your profile is not allowed to access this transaction.', 'es' => 'Su perfil no tiene permiso para acceder a esta transacción.'])], 403);
+// Associações nos grids (05/12/2026): a seta do grid (assets/js/grid-associacoes.js) pede um único negócio (grupo_tipo +
+// grupo_chave) informando a transação do grid (grid_menu); vale a permissão de Visualizar dessa transação em vez da da
+// Pesquisa de documentos. Os itens continuam filtrados pelas permissões de cada transação do índice (procedure).
+$gridMenu = strtoupper((string)preg_replace('/[^A-Za-z0-9_]/', '', (string)($_GET['grid_menu'] ?? '')));
+$viaGrid = $gridMenu !== '' && preg_match('/^[a-z0-9_]{1,40}$/', (string)($_GET['grupo_tipo'] ?? '')) && (string)($_GET['grupo_chave'] ?? '') !== '' && trim((string)($_GET['q'] ?? '')) === '';
+if ($viaGrid && empty(PermissaoTransacao::obter($gridMenu)['pode_visualizar'])) $viaGrid = false;
+// fornecedor externo (FORNECEDOR / FORNECEDOR_GESTOR): sem a seta pelo grid (o índice não tem o escopo do fornecedor)
+if ($viaGrid) { require_once dirname(__DIR__, 2) . '/classes/HomologacaoFornecedorAcesso.php'; if (HomologacaoFornecedorAcesso::externo()) $viaGrid = false; }
+if (!$viaGrid && empty(PermissaoTransacao::obter(BUSCA_MENU)['pode_visualizar'])) $json(['ok' => false, 'message' => IdiomaService::t('comum.erro.sem_permissao', ['pt' => 'Seu perfil não tem permissão para acessar esta transação.', 'en' => 'Your profile is not allowed to access this transaction.', 'es' => 'Su perfil no tiene permiso para acceder a esta transacción.'])], 403);
 if (!(int)$pdo->query("SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME = 'sp_busca_pesquisar'")->fetchColumn()) $json(['ok' => false, 'message' => IdiomaService::t('busca_documentos.indisponivel', ['pt' => 'A pesquisa de documentos ainda não está disponível para esta empresa.', 'en' => 'Document search is not yet available for this company.', 'es' => 'La búsqueda de documentos aún no está disponible para esta empresa.'])], 409);
 
 // Texto → modo booleano do MATCH (ngram): cada palavra ou "frase" obrigatória; palavras de 1 letra são ignoradas.

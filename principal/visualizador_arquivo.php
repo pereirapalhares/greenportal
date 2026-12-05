@@ -64,12 +64,33 @@ $icone = match ($formato) {
 };
 // Migração 438: empresa com o visualizador único ligado (Configurações do visualizador: NOVO_VISUALIZADOR = 1) abre PDFs e
 // documentos convertidos para PDF em principal/visualizador.php; ?classico=1 força este visualizador (botão "Visualizador atual").
-if (($formato === 'pdf' || ($formato === 'previa' && $alvo === 'pdf')) && empty($_GET['classico']) && !empty($_SESSION['tenant']['banco_dados'])) {
+// Migração 442: fotos (JPG, PNG, GIF, BMP, WEBP) também vão para o visualizador novo; com a cópia controlada ligada e sem direito
+// ao original, ?classico=1 não vale para esses formatos, Baixar/Imprimir somem aqui e os demais formatos mostram a marca d'água.
+$restrito = false; $marcasTela = [];
+$fotoNova = $formato === 'imagem' && is_file(dirname(__DIR__) . '/classes/VisualizadorImagem.php') && (require_once dirname(__DIR__) . '/classes/VisualizadorImagem.php') && VisualizadorImagem::suportada($ext);
+if (!empty($_SESSION['tenant']['banco_dados'])) {
     try {
         require_once dirname(__DIR__) . '/classes/GreenPortalDatabase.php';
         require_once dirname(__DIR__) . '/classes/TenantContext.php';
         require_once dirname(__DIR__) . '/classes/VisualizadorConfig.php';
-        if (VisualizadorConfig::novoLigado($tenantDono ?? TenantContext::connect(GreenPortalDatabase::env(), $_SESSION))) {
+        $tenantVa = $tenantDono ?? TenantContext::connect(GreenPortalDatabase::env(), $_SESSION);
+        $novoVa = VisualizadorConfig::novoLigado($tenantVa);
+        if ($novoVa && is_file(dirname(__DIR__) . '/classes/VisualizadorCopia.php')) {
+            require_once dirname(__DIR__) . '/classes/VisualizadorCopia.php';
+            require_once dirname(__DIR__) . '/classes/GedTipos.php';
+            require_once dirname(__DIR__) . '/classes/VisualizadorCarimbos.php';
+            $restrito = VisualizadorCopia::ligada($tenantVa) && !VisualizadorCopia::podeOriginal($tenantVa, (string)($_SESSION['usuario']['codigo_perfil'] ?? ''))
+                && !isset(GedPermissaoTipo::arquivosDoUsuario($tenantVa, $tipo, (int)$q['valor'])[$arquivo]);
+            $unidadeVa = GedTipos::unidade($tenantVa, $tipo, (int)$q['valor']);
+            $marcasTela = VisualizadorCarimbos::marcasTela($tenantVa, $tipo, $unidadeVa, ['usuario' => (string)($_SESSION['usuario']['nome'] ?? ''), 'login' => (string)($_SESSION['usuario']['login'] ?? $_SESSION['usuario']['userid'] ?? ''),
+                'perfil' => (string)($_SESSION['usuario']['codigo_perfil'] ?? ''), 'empresa' => (string)($_SESSION['tenant']['nome'] ?? ''), 'idioma' => IdiomaService::idioma(),
+                'unidade' => $unidadeVa > 0 ? (VisualizadorCarimbos::unidades($tenantVa)[$unidadeVa] ?? '') : '', 'documento' => (string)preg_replace('/^\d{8}_\d{6}_[0-9a-f]{8}_/', '', $arquivo)]);
+        }
+    } catch (Throwable) { $novoVa = false; /* sem as migrações: segue como antes */ }
+}
+if (($formato === 'pdf' || ($formato === 'previa' && $alvo === 'pdf') || $fotoNova) && (empty($_GET['classico']) || $restrito) && !empty($novoVa)) {
+    try {
+        {
             $destino = ['u' => $u];
             foreach (['zoom', 'p'] as $k) if (isset($_GET[$k]) && $_GET[$k] !== '') $destino[$k] = (string)(int)$_GET[$k];
             header('Location: visualizador.php?' . http_build_query($destino), true, 302);
@@ -77,6 +98,7 @@ if (($formato === 'pdf' || ($formato === 'previa' && $alvo === 'pdf')) && empty(
         }
     } catch (Throwable) { /* sem a migração 438 ou banco indisponível: segue no visualizador atual */ }
 }
+if ($restrito) { $podeBaixar = false; $urlBaixar = ''; }
 $temZoom = in_array($formato, ['pdf', 'imagem', 'texto', 'previa'], true);
 $zoom = max(0, min(400, (int)($_GET['zoom'] ?? 0)));
 $T = [
@@ -160,6 +182,12 @@ $T = [
     <?php endif; ?>
 </main>
 <div class="va-impressao-bloqueada"><?= $h($T['bloqueado']) ?></div>
+<?php if ($marcasTela): /* marca d'água na tela (migração 442), por cima de texto, planilha e mídia, sem receber clique */ ?>
+<div class="va-marcas" aria-hidden="true"><?php foreach ($marcasTela as $m): $pos = strtolower((string)$m['posicao']); $n = $pos === 'mosaico' ? 12 : 1; for ($i = 0; $i < $n; $i++): ?>
+<div class="va-marca va-marca-<?= $h($pos) ?>" style="color:<?= $h($m['cor']) ?>;opacity:<?= max(0.03, min(1, (float)$m['opacidade'])) ?>;--rot:<?= in_array($pos, ['cabecalho', 'rodape'], true) ? 0 : -(int)$m['rotacao'] ?>deg;font-size:<?= $pos === 'mosaico' ? 'clamp(10px,1.6vw,22px)' : (in_array($pos, ['cabecalho', 'rodape'], true) ? '13px' : 'clamp(16px,' . max(1.5, min(3.2, (int)$m['tamanho'] / 14)) . 'vw,48px)') ?>;<?= $pos === 'mosaico' ? 'left:' . (($i % 3) * 33.3 + 16.6) . '%;top:' . (floor($i / 3) * 25 + 12.5) . '%;' : '' ?>"><?= $h($m['texto']) ?></div>
+<?php endfor; endforeach; ?></div>
+<style>.va-marcas{position:fixed;inset:44px 0 0 0;pointer-events:none;overflow:hidden;z-index:20}.va-marca{position:absolute;white-space:nowrap;font-weight:700;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;user-select:none}.va-marca-centro,.va-marca-mosaico{left:50%;top:50%;transform:translate(-50%,-50%) rotate(var(--rot))}.va-marca-cabecalho{top:4px;left:50%;transform:translateX(-50%)}.va-marca-rodape{bottom:6px;left:50%;transform:translateX(-50%)}</style>
+<?php endif; ?>
 <script>window.VA = <?= json_encode(['url' => $urlVer, 'estado' => $urlEstado, 'previa' => $urlPrevia, 'extensao' => $ext, 'alvo' => $alvo, 'cad' => $cad, 'baixar' => $podeBaixar, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <script src="../assets/js/visualizador-arquivo.js?v=3"></script>
 </body>

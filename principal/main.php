@@ -160,7 +160,7 @@ if ($assistenteLiberado && empty($_SESSION['assistente_ia_csrf'])) $_SESSION['as
     <link href="<?php echo $baseUrl; ?>/assets/css/main.css?v=17" rel="stylesheet">
     <link href="<?php echo $baseUrl; ?>/assets/css/design-system.css?v=3" rel="stylesheet">
     <link href="<?php echo $baseUrl; ?>/assets/css/popups.css?v=1" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/menu-scroll.css?v=2" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/menu-scroll.css?v=3" rel="stylesheet">
     <link href="<?php echo $baseUrl; ?>/assets/css/alertas.css?v=2" rel="stylesheet">
     <link href="<?php echo $baseUrl; ?>/assets/css/minha-conta.css?v=3" rel="stylesheet">
     <link href="<?php echo $baseUrl; ?>/assets/css/footer.css" rel="stylesheet">
@@ -284,13 +284,13 @@ if ($assistenteLiberado && empty($_SESSION['assistente_ia_csrf'])) $_SESSION['as
 <?php endif; ?>
 <script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script>
     <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script>
-    <script src="../assets/js/popups.js?v=20"></script>
+    <script src="../assets/js/popups.js?v=24"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/guia-usuario.js?v=2"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/ajuda.js?v=9"></script>
 <script>window.greenPortalBaseUrl = <?php echo json_encode($baseUrl, JSON_UNESCAPED_SLASHES); ?>; window.greenPortalIdioma = <?php echo json_encode((string)($_SESSION['idioma'] ?? 'pt')); ?>; window.greenPortalTimeoutSeconds = <?php echo (int)$sessionTimeoutMinutes * 60; ?>; window.greenPortalDefaultTransaction = <?php echo json_encode($defaultTransaction); ?>; window.greenPortalPermissions = <?php echo json_encode(array_values((array)($_SESSION['permissoes'] ?? [])), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;</script>
 <script src="<?php echo $baseUrl; ?>/assets/js/sessao-expirada.js?v=1"></script>
 <?php /* 03/12/2026: telas confortáveis em monitores de 14" (o CSS só age em janela pequena; em 17" nada muda) */ ?>
-<script src="<?php echo $baseUrl; ?>/assets/js/tela-compacta.js?v=1" data-css="<?php echo $baseUrl; ?>/assets/css/tela-compacta.css?v=1"></script>
+<script src="<?php echo $baseUrl; ?>/assets/js/tela-compacta.js?v=1" data-css="<?php echo $baseUrl; ?>/assets/css/tela-compacta.css?v=2"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/acentuacao.js?v=2"></script>
 <?php if (!$iaLigada): ?><script>window.GP_IA_DESLIGADA_MSG = <?php echo json_encode(IdiomaService::t('portal.ia_desligada', ['pt' => 'A IA está desligada para esta empresa. Procure o administrador do sistema.', 'en' => 'AI is turned off for this company. Contact the system administrator.', 'es' => 'La IA está desactivada para esta empresa. Busque al administrador del sistema.']), JSON_UNESCAPED_UNICODE); ?>;</script><script src="<?php echo $baseUrl; ?>/assets/js/ia-desligada.js?v=1"></script><?php endif; ?>
 <?php echo IdiomaService::script([], [
@@ -347,7 +347,7 @@ if ($assistenteLiberado && empty($_SESSION['assistente_ia_csrf'])) $_SESSION['as
 <script>window.greenPortalFiltroChave = <?php echo json_encode(substr(md5((string)$tenantDatabase . ':' . (int)($usuario['codusuario'] ?? 0)), 0, 12)); ?>;</script>
 <script src="<?php echo $baseUrl; ?>/assets/js/filtro-memoria.js?v=1"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/filtros-favoritos.js?v=2"></script>
-<script src="<?php echo $baseUrl; ?>/assets/js/status-icones.js?v=7"></script>
+<script src="<?php echo $baseUrl; ?>/assets/js/status-icones.js?v=8"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/fluxo-etapas.js?v=6"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/legislacao-categorias.js?v=1"></script>
 <?php if ($abrirAlertaJs): ?><script>(function(){var a=<?php echo json_encode($abrirAlertaJs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;try{history.replaceState(null,'',location.pathname);}catch(e){}window.setTimeout(function(){if(typeof window.greenPortalOpenTab==='function')window.greenPortalOpenTab(a.id,a.url,a.titulo);},300);}());</script><?php endif; ?>

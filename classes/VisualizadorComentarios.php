@@ -16,7 +16,7 @@ require_once __DIR__ . '/PermissaoTransacao.php';
 final class VisualizadorComentarios
 {
     public const TRANSACAO = 'COMENTARIOS_DOCUMENTOS';
-    public const FERRAMENTAS = ['NOTA', 'DESTAQUE', 'RETANGULO', 'ELIPSE', 'LINHA', 'SETA', 'POLIGONO', 'NUVEM', 'MAO_LIVRE'];
+    public const FERRAMENTAS = ['NOTA', 'DESTAQUE', 'RETANGULO', 'ELIPSE', 'LINHA', 'SETA', 'POLIGONO', 'NUVEM', 'MAO_LIVRE', 'CARIMBO'];
     public const CATEGORIAS = ['GERAL', 'CORRECAO', 'DUVIDA', 'SUGESTAO', 'APROVACAO'];
     public const SITUACOES = ['ABERTO', 'RESOLVIDO', 'CANCELADO'];
     public const CORES = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#212121'];
@@ -86,7 +86,7 @@ final class VisualizadorComentarios
         $resp = (int)($c['codusuario_responsavel'] ?? 0) === $this->usuario;
         $aberto = $c['situacao'] === 'ABERTO';
         return [
-            'editar' => $autor && $aberto,
+            'editar' => $autor && $aberto && $c['ferramenta'] !== 'CARIMBO', // carimbo aplicado não se edita (CAR-07): só se cancela
             'resolver' => $aberto && ($autor || $resp || $perm['resolver_outros']),
             'reabrir' => $c['situacao'] === 'RESOLVIDO' && ($autor || $resp || $perm['resolver_outros']),
             'cancelar' => $aberto && ($autor || $perm['cancelar_outros']),
@@ -124,6 +124,9 @@ final class VisualizadorComentarios
             foreach (['x', 'y', 'w', 'h'] as $k) if (isset($g[$k])) $out[$k] = $num($g[$k]);
             if (!isset($out['x'], $out['y'])) return null;
         }
+        // posição do texto do comentário na página (AUTO = padrão da ferramenta)
+        $rotulo = strtoupper((string)($g['rotulo'] ?? 'AUTO'));
+        if ($rotulo !== 'AUTO' && in_array($rotulo, ['DENTRO', 'DIREITA', 'ESQUERDA', 'ACIMA', 'ABAIXO', 'OCULTO'], true)) $out['rotulo'] = $rotulo;
         return json_encode($out);
     }
 
@@ -131,7 +134,7 @@ final class VisualizadorComentarios
      * Inclui ou altera. $d: tipo, valor, arquivo, pagina, ferramenta, geometria, cor, texto, trecho, categoria, visibilidade, responsavel, prazo.
      * Devolve [comentário, responsável novo (0 se não mudou)].
      */
-    public function salvar(array $d, array $perm, ?array $atual = null): array
+    public function salvar(array $d, array $perm, ?array $atual = null, array $extraGeo = []): array
     {
         $ferramenta = strtoupper((string)($d['ferramenta'] ?? 'NOTA'));
         if (!in_array($ferramenta, self::FERRAMENTAS, true)) throw new InvalidArgumentException('ferramenta');
@@ -146,8 +149,11 @@ final class VisualizadorComentarios
         if ($visibilidade === 'PRIVADO') { $responsavel = 0; $prazo = null; }
         if ($responsavel > 0 && !$this->usuarioAtivo($responsavel)) throw new InvalidArgumentException('responsavel');
         $geometria = self::geometria($ferramenta, $d['geometria'] ?? null);
+        // carimbo: conteúdo congelado montado pelo servidor (VisualizadorCarimbos::congelar), nunca vindo do navegador
+        if ($geometria !== null && $extraGeo) $geometria = json_encode((json_decode($geometria, true) ?: []) + $extraGeo, JSON_UNESCAPED_UNICODE);
         if ($atual === null && $geometria === null) throw new InvalidArgumentException('geometria');
         if ($atual === null && $texto === '' && $ferramenta === 'NOTA') throw new InvalidArgumentException('texto');
+        if ($atual === null && $ferramenta === 'CARIMBO' && !$extraGeo) throw new InvalidArgumentException('carimbo');
         $cod = $atual ? (int)$atual['codcomentario'] : 0;
         $r = $this->call('CALL sp_doc_comentario_salvar(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [
             $cod, (string)$d['tipo'], (int)$d['valor'], (string)$d['arquivo'], max(1, (int)($d['pagina'] ?? 1)), $ferramenta,

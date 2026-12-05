@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/classes/GreenPortalDatabase.php';
 require_once dirname(__DIR__) . '/classes/VisualizadorPrevia.php';
+require_once dirname(__DIR__) . '/classes/FilaServico.php'; // 05/12/2026: cópias controladas e relatórios PDF (trilha 1)
 
 const VW_TEMPO_EXECUCAO = 50;          // segundos atendendo a fila por execução
 const VW_LIMITE_ARQUIVO = 200 * 1048576;
@@ -305,7 +306,8 @@ $feitos = 0;
 while (time() < $fim) {
     try { $pedido = $chamar('CALL sp_visualizador_proximo()')[0] ?? null; }
     catch (Throwable $e) { vw_log('ERRO fila: ' . $e->getMessage()); break; }
-    if ($pedido === null) { sleep(3); continue; }
+    // Fila de conversões vazia: atende a fila de serviços da trilha 1 (cópia controlada e relatórios em PDF, pedidos pela tela)
+    if ($pedido === null) { if (FilaServico::atender('trilha1', $fim, vw_python(), PHP_BINARY, 'vw_log') === 0) sleep(1); continue; }
     $chave = (string)$pedido['chave']; $alvo = (string)$pedido['alvo']; $ext = strtolower((string)$pedido['extensao']); $origem = (string)$pedido['origem'];
     $inicio = microtime(true);
     $pasta = $tmp . DIRECTORY_SEPARATOR . $chave;

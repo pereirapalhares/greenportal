@@ -8,3 +8,5 @@
 .portal-sidebar .portal-menu::-webkit-scrollbar-track { background: transparent; }
 .portal-sidebar .portal-menu::-webkit-scrollbar-thumb { border-radius: 8px; background: #c8ddd3; }
 .portal-layout.menu-collapsed .portal-sidebar .portal-menu { overflow-y: auto; }
+/* 05/12/2026: com um submenu grande aberto o menu rola; as linhas não podem encolher (os textos se sobrepunham) */
+.portal-sidebar .portal-menu, .portal-sidebar .portal-submenu { grid-auto-rows: max-content; }

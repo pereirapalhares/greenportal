@@ -48,6 +48,8 @@ final class AdministracaoTextos
         'coletado {t}' => ['collected {t}', 'recolectado {t}'],
         'Pendentes {p} · Processando {r} · Erros {e}' => ['Pending {p} · Processing {r} · Errors {e}', 'Pendientes {p} · Procesando {r} · Errores {e}'],
         'Planilhas (cache): {t} · erros {e}' => ['Spreadsheets (cache): {t} · errors {e}', 'Planillas (caché): {t} · errores {e}'],
+        'Pendentes {p} · Processando {r} · Erros em 30 dias {e}' => ['Pending {p} · Processing {r} · Errors in 30 days {e}', 'Pendientes {p} · Procesando {r} · Errores en 30 días {e}'],
+        'Planilhas (cache): {t} · erros em 30 dias {e}' => ['Spreadsheets (cache): {t} · errors in 30 days {e}', 'Planillas (caché): {t} · errores en 30 días {e}'],
         'Trilha {n}' => ['Track {n}', 'Pista {n}'],
         'Rápida (usuário esperando)' => ['Fast (user waiting)', 'Rápida (usuario esperando)'],
         'Filas e regras' => ['Queues and rules', 'Colas y reglas'],

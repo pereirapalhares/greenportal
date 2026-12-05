@@ -109,11 +109,9 @@ if ($erro === '' && $formato === 'pdf') {
         . '</body></html>';
     $auto = dirname(__DIR__) . '/vendor/autoload.php';
     if (is_file($auto)) {
-        require_once $auto;
-        $o = new Dompdf\Options(); $o->set('isRemoteEnabled', false); $o->set('defaultFont', 'Arial');
-        $d = new Dompdf\Dompdf($o); $d->loadHtml($html, 'UTF-8'); $d->setPaper('A4', 'portrait'); $d->render(); $pdf = $d->output();
-        header('Content-Type: application/pdf'); header('Content-Disposition: ' . (!empty($_GET['baixar']) ? 'attachment' : 'inline') . '; filename="' . $nomeArq . '.pdf"'); header('Content-Length: ' . strlen($pdf));
-        echo $pdf; exit;
+        // 05/12/2026: o PDF (Dompdf) é gerado pelo serviço da trilha 1 (FilaServico), não na requisição
+        require_once dirname(__DIR__) . '/classes/FilaServico.php';
+        FilaServico::responderPdf($html, $nomeArq . '.pdf', 'A4', 'portrait', 'Arial', !empty($_GET['baixar']));
     }
     header('Content-Type: text/html; charset=UTF-8');
     echo $html . '<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},350);});</script>';
@@ -575,7 +573,7 @@ $mesAtual = $mes === date('Y-m');
     if (!host) { window.open(url, '_blank'); return; }
     var $ = host.jQuery, caixa = $('<div>', { style: 'display:flex;flex-direction:column;width:100%;height:100%;' });
     var topo = $('<div>', { style: 'display:flex;justify-content:flex-end;gap:6px;padding:4px 6px;border-bottom:1px solid #dce9e2;' });
-    topo.append($('<a>', { href: url + '&baixar=1', download: '', 'class': 'btn btn-sm btn-outline-danger', title: <?= adm_js('Baixar o PDF') ?> }).append($('<i>', { 'class': 'bi bi-download me-1' }), <?= adm_js('Baixar PDF') ?>));
+    topo.append($('<a>', { href: url + '&baixar=1', target: '_blank', rel: 'noopener', 'class': 'btn btn-sm btn-outline-danger', title: <?= adm_js('Baixar o PDF') ?> }).append($('<i>', { 'class': 'bi bi-download me-1' }), <?= adm_js('Baixar PDF') ?>));
     caixa.append(topo, $('<iframe>', { src: url, title: titulo, style: 'flex:1 1 auto;width:100%;border:0;display:block;' }));
     host.GreenPortalPopups.transacaoIndependente({ titulo: titulo, conteudo: caixa, amplo: true, redimensionavel: true });
   });

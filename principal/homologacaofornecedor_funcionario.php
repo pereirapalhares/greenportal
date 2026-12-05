@@ -93,6 +93,8 @@ if ($fuFornecedorFixo > 0) {
 }
 $fuGrid = $fuExtra + [
     'menu' => 'HOMOLOGACAO_FORNECEDOR_FUNCIONARIO',
+    // Seta de associações (05/12/2026): documentos e treinamentos do funcionário, com os arquivos, e o fornecedor dele.
+    'associacoes' => ['tipo' => 'funcionario', 'campo' => 'CODFUNCIONARIO', 'extras' => [['tipo' => 'fornecedor', 'campo' => 'CODFORNECEDOR', 'nome_campo' => 'CODFORNECEDOR', 'rotulo' => ['pt' => 'Fornecedor', 'en' => 'Supplier', 'es' => 'Proveedor']]]],
     'title' => $fuMeus ? ['pt' => $u('Funcion\u00e1rios de fornecedores'), 'en' => 'Supplier employees', 'es' => 'Empleados de proveedores'] : ['pt' => $u('Gest\u00e3o de Funcion\u00e1rios'), 'en' => 'Employee Management', 'es' => $u('Gesti\u00f3n de Empleados')],
     'transaction' => 'homologacaofornecedor_funcionario', 'database' => 'gmodelo_dbp', 'prefix' => 'GPT',
     'fragment_class' => 'homologacao-funcionario-grid-fragment', 'table' => 'fo_funcionarios',

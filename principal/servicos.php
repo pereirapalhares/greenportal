@@ -114,7 +114,7 @@ try {
     foreach ($central->query('SELECT codigo_servico, SUM(pendentes) pendentes, SUM(processando) processando, SUM(concluidas) concluidas, SUM(erros) erros FROM servicos_fila_status GROUP BY codigo_servico')->fetchAll() as $q) {
         $filas[(string)$q['codigo_servico']] = array_map('intval', array_intersect_key($q, array_flip(['pendentes', 'processando', 'concluidas', 'erros'])));
     }
-    $e = $central->query("SELECT COUNT(*) total, SUM(status IN ('SOLICITADA','PENDENTE')) pendentes, SUM(status='PROCESSANDO') processando, SUM(status IN ('CONCLUIDA','CONCLUIDO')) concluidas, SUM(status IN ('ERRO','FALHA')) erros FROM servicos_exportacoes_cache")->fetch() ?: [];
+    $e = $central->query("SELECT COUNT(*) total, SUM(status IN ('SOLICITADA','PENDENTE')) pendentes, SUM(status='PROCESSANDO') processando, SUM(status IN ('CONCLUIDA','CONCLUIDO')) concluidas, SUM(status IN ('ERRO','FALHA') AND solicitado_em >= DATE_SUB(NOW(), INTERVAL 30 DAY)) erros FROM servicos_exportacoes_cache") /* 05/12/2026: erros dos últimos 30 dias */->fetch() ?: [];
     $filas['EXPORTACAO_GRID_PLANILHAS'] = array_map('intval', $e);
 } catch (Throwable) {}
 
@@ -197,11 +197,11 @@ $fila = static function (string $codigo) use ($filas): string {
     $partes = [];
     if (isset($filas[$codigo])) {
         $f = $filas[$codigo];
-        $partes[] = adm_t('Pendentes {p} · Processando {r} · Erros {e}', ['p' => $f['pendentes'], 'r' => $f['processando'], 'e' => $f['erros']]);
+        $partes[] = adm_t('Pendentes {p} · Processando {r} · Erros em 30 dias {e}', ['p' => $f['pendentes'], 'r' => $f['processando'], 'e' => $f['erros']]);
     }
     if ($codigo === 'EXPORTACAO_GRID' && isset($filas['EXPORTACAO_GRID_PLANILHAS'])) {
         $p = $filas['EXPORTACAO_GRID_PLANILHAS'];
-        $partes[] = adm_t('Planilhas (cache): {t} · erros {e}', ['t' => (int)($p['total'] ?? 0), 'e' => (int)($p['erros'] ?? 0)]);
+        $partes[] = adm_t('Planilhas (cache): {t} · erros em 30 dias {e}', ['t' => (int)($p['total'] ?? 0), 'e' => (int)($p['erros'] ?? 0)]);
     }
     return implode("\n", $partes);
 };

@@ -62,6 +62,70 @@ final class VisualizadorIndice
         return is_file($f) ? $f : null;
     }
 
+    // ---------------------------------------------------------------- OCR das páginas escaneadas (entrega 6, 05/12/2026)
+    // O preparo deixa vazias as páginas sem texto; o serviço lê essas páginas com o Tesseract (scripts/visualizador_ocr.py),
+    // aos poucos, e completa texto.json/busca.json. ocr/pNNNN.json traz as palavras com a posição (frações da página).
+
+    /** Pede o OCR (marca ocr.pendente com o caminho do PDF) quando o índice tem páginas sem texto e o OCR não terminou. */
+    public static function ocrPedir(string $chave, string $pdf, array $meta): void
+    {
+        $o = is_array($meta['ocr'] ?? null) ? $meta['ocr'] : null;
+        if ($o !== null && !empty($o['concluido'])) return;
+        if ($o === null && (int)($meta['sem_texto'] ?? 0) < 1) return;
+        $f = self::pasta($chave) . DIRECTORY_SEPARATOR . 'ocr.pendente';
+        if (!is_file($f)) @file_put_contents($f, realpath($pdf) ?: $pdf);
+    }
+
+    /** Situação do OCR para o visualizador: null = não precisa. */
+    public static function ocrEstado(string $chave, array $meta): ?array
+    {
+        $o = is_array($meta['ocr'] ?? null) ? $meta['ocr'] : null;
+        if ($o === null) {
+            if ((int)($meta['sem_texto'] ?? 0) < 1) return null;
+            return ['pendente' => true, 'concluido' => false, 'feitas' => 0, 'total' => (int)$meta['sem_texto'], 'paginas' => []];
+        }
+        return ['pendente' => empty($o['concluido']), 'concluido' => !empty($o['concluido']), 'feitas' => (int)($o['feitas'] ?? 0),
+            'total' => (int)($o['total'] ?? 0), 'paginas' => array_values(array_map('intval', (array)($o['paginas'] ?? [])))];
+    }
+
+    /** Palavras lidas por OCR na página: [[x, y, largura, altura, texto], ...] em frações da página (com a rotação do PDF). */
+    public static function ocrPalavras(string $chave, int $pagina): array
+    {
+        if ($pagina < 1 || $pagina > 99999) return [];
+        $f = self::pasta($chave) . DIRECTORY_SEPARATOR . 'ocr' . DIRECTORY_SEPARATOR . sprintf('p%04d.json', $pagina);
+        if (!is_file($f)) return [];
+        $d = json_decode((string)@file_get_contents($f), true);
+        return is_array($d['w'] ?? null) ? $d['w'] : [];
+    }
+
+    // ---------------------------------------------------------------- comparação de revisões (entrega 6, 05/12/2026)
+    /**
+     * Diferenças de texto entre dois documentos já preparados (A = o aberto, B = o comparado), por
+     * scripts/visualizador_comparar.py, com cache em storage/runtime/visualizador/comparar (a chave dos índices muda quando
+     * o arquivo muda ou o OCR avança).
+     */
+    public static function comparar(string $chaveA, string $chaveB): array
+    {
+        $ta = self::pasta($chaveA) . DIRECTORY_SEPARATOR . 'texto.json';
+        $tb = self::pasta($chaveB) . DIRECTORY_SEPARATOR . 'texto.json';
+        if (!is_file($ta) || !is_file($tb)) throw new RuntimeException('Índice indisponível.');
+        $dir = dirname(self::pastaBase()) . DIRECTORY_SEPARATOR . 'comparar';
+        if (!is_dir($dir)) @mkdir($dir, 0770, true);
+        $saida = $dir . DIRECTORY_SEPARATOR . sha1($chaveA . '|' . $chaveB . '|' . (int)@filemtime($ta) . '|' . (int)@filemtime($tb) . '|c1') . '.json';
+        if (!is_file($saida)) {
+            // 05/12/2026: a comparação é feita pelo serviço da trilha 2 (FilaServico, tipo "comparar"), não na requisição
+            require_once __DIR__ . '/FilaServico.php';
+            foreach ((array)@glob($dir . DIRECTORY_SEPARATOR . '*.json') as $f) if (is_file($f) && @filemtime($f) < time() - 30 * 86400) @unlink($f);
+            $id = FilaServico::pedir('comparar', [$ta, $tb, $saida], $saida, basename($saida, '.json'));
+            $p = FilaServico::estado($id, 'comparar');
+            if ($p !== null && $p['status'] === 'ERRO') throw new RuntimeException('Não foi possível comparar: ' . (string)$p['erro']);
+            if ($p === null || !is_file($saida)) return ['pronto' => false, 'status' => 'FILA', 'na_frente' => (int)($p['na_frente'] ?? 0)];
+        } else @touch($saida);
+        $d = json_decode((string)@file_get_contents($saida), true);
+        if (!is_array($d)) throw new RuntimeException('Resultado da comparação inválido.');
+        return ['pronto' => true] + $d;
+    }
+
     /** Minúsculo e sem acento, caractere por caractere (mesmo algoritmo do scripts/visualizador_indice.py). */
     public static function dobrar(string $texto): string
     {

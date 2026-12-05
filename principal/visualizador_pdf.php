@@ -25,6 +25,7 @@ $src = $arquivo . ($q ? '?' . http_build_query($q) : '');
 $nome = preg_replace('/[^A-Za-z0-9_.-]+/', '_', (string)($_GET['nome'] ?? ($q['codigo'] ?? 'documento'))) ?: 'documento';
 $idioma = IdiomaService::idioma();
 $T = [
+    'gerando' => adm_t('Gerando o PDF pelo serviço do servidor...'),
     'buscar' => adm_t('Buscar no PDF'), 'encontradas' => adm_t('{n} encontradas'), 'encontrada' => adm_t('1 encontrada'), 'nenhuma' => adm_t('Nenhuma ocorrência'),
     'pagina' => adm_t('Página'), 'de' => adm_t('de'), 'carregando' => adm_t('Carregando documento...'), 'erro' => adm_t('Não foi possível exibir o PDF. Use o botão Baixar.'),
     'ocorrencia' => adm_t('Ocorrência {i} de {n}'),
@@ -188,7 +189,13 @@ body{display:flex;flex-direction:column;background:#eef2f0;font-size:12px}
         if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'f') { ev.preventDefault(); $('[data-vp-busca]').focus(); }
     });
     var redim = 0; window.addEventListener('resize', function () { clearTimeout(redim); redim = setTimeout(function () { if (st.larguraAuto) desenhar(); }, 200); });
-    carregarPdfJs().then(function (pdfjs) { return pdfjs.getDocument(SRC).promise; }).then(function (pdf) {
+    function fontePdf(url, aviso) { /* 05/12/2026: PDFs gerados pelo serviço do servidor (FilaServico) respondem 202 e são acompanhados até ficarem prontos */ return fetch(url, { credentials: 'same-origin', headers: { 'X-Fila': '1' } }).then(function (r) { if (r.status !== 202) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer().then(function (b) { var u = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })); return { src: { data: new Uint8Array(b.slice(0)) }, baixar: u }; }); } return r.json().then(function (j) { var ini = Date.now(); return new Promise(function (ok, erro) { (function ver() { fetch(j.estado, { credentials: 'same-origin', cache: 'no-store' }).then(function (x) { return x.json(); }).then(function (e) { if (!e || e.ok === false || e.status === 'ERRO') return erro(new Error((e && (e.erro || e.message)) || 'Erro')); if (e.pronto) return ok({ src: j.pronto, baixar: j.pronto }); if (aviso) aviso(e, Date.now() - ini); setTimeout(ver, Date.now() - ini < 20000 ? 1000 : 3000); }).catch(function () { setTimeout(ver, 3000); }); })(); }); }); }); }
+    carregarPdfJs().then(function (pdfjs) {
+        return fontePdf(SRC, function () { var m = $('[data-vp-msg]'); if (m) m.textContent = T.gerando || T.carregando; }).then(function (f) {
+            var b = $('.vp-baixar'); if (b) b.href = f.baixar;
+            return pdfjs.getDocument(f.src).promise;
+        });
+    }).then(function (pdf) {
         st.pdf = pdf; desenhar();
         // textos de todas as páginas para a busca (em segundo plano)
         var n = pdf.numPages, feitos = 0;

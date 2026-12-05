@@ -192,7 +192,17 @@ final class Auditoria
         $path = $st->resolve('auditoria', $cod, basename($arquivo));
         if ($path === null) throw new RuntimeException(P::L('Arquivo não encontrado na pasta da auditoria.', 'File not found in the audit folder.', 'Archivo no encontrado en la carpeta de la auditoría.'));
         if (preg_match('/\.(txt|csv|md)$/i', $path)) return (string)file_get_contents($path);
-        return (string)((new LicenseDocumentExtractionService((string)($env['GGED_STORAGE_LOCAL_ROOT'] ?? dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage')))->extract($path)['texto'] ?? '');
+        // 05/12/2026: PDF, OCR e Word/Excel pelo LibreOffice são lidos pelo serviço da trilha 2 (FilaServico, tipo "texto"),
+        // não na requisição. Enquanto não fica pronto, AuditoriaArquivoEmLeitura avisa a tela, que tenta de novo sozinha.
+        require_once __DIR__ . '/FilaServico.php';
+        $chave = sha1($path . '|' . (int)@filesize($path) . '|' . (int)@filemtime($path));
+        $saida = FilaServico::pastaArquivos() . DIRECTORY_SEPARATOR . 'texto_' . $chave . '.txt';
+        if (is_file($saida)) { @touch($saida); return (string)file_get_contents($saida); }
+        $idFila = FilaServico::pedir('texto', [$path, $saida], $saida, $chave);
+        $p = FilaServico::estado($idFila, 'texto');
+        if ($p !== null && $p['status'] === 'ERRO') throw new RuntimeException(P::L('Não foi possível ler o arquivo: ', 'Could not read the file: ', 'No fue posible leer el archivo: ') . (string)$p['erro']);
+        if (is_file($saida)) return (string)file_get_contents($saida);
+        throw new AuditoriaArquivoEmLeitura(P::L('Lendo o arquivo pelo serviço do servidor (PDF, OCR ou Office)... a análise continua sozinha.', 'The server service is reading the file (PDF, OCR or Office)... the analysis will continue by itself.', 'El servicio del servidor está leyendo el archivo (PDF, OCR u Office)... el análisis continuará solo.'));
     }
 
     /** Arquivos da pasta da auditoria no GED. */
@@ -205,3 +215,6 @@ final class Auditoria
         } catch (Throwable) { return []; }
     }
 }
+
+/** Arquivo da auditoria ainda sendo lido pelo serviço (fila de texto): a tela tenta de novo em instantes. */
+final class AuditoriaArquivoEmLeitura extends RuntimeException {}

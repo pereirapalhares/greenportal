@@ -14,7 +14,8 @@ if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 
 $json = static function (array $data, int $status = 200): never { http_response_code($status); header('Content-Type: application/json; charset=utf-8'); echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; };
 if (empty($_SESSION['autenticado']) || empty($_SESSION['tenant']['banco_dados'])) $json(['ok'=>false,'message'=>IdiomaService::t('comum.erro.sessao', ['pt' => 'Sua sessão expirou. Entre novamente no portal.', 'en' => 'Your session has expired. Please sign in again.', 'es' => 'Su sesión expiró. Vuelva a entrar al portal.'])], 401);
-$types = ['controles'=>['table'=>'documentos','field'=>'CODDOCUMENTO','folder'=>'documentos'],'documentos'=>['table'=>'documentos','field'=>'CODDOCUMENTO','folder'=>'documentos'],'licencas'=>['table'=>'li_licencas','field'=>'CODLICENCA','folder'=>'licencas'],'treinamentos'=>['table'=>'ml_treinamentos','field'=>'CODTREINAMENTO','folder'=>'treinamentos'],'infraestrutura'=>['table'=>'ml_infraestrutura','field'=>'CODINFRAESTRUTURA','folder'=>'infraestrutura'],'planodeacao'=>['table'=>'li_planodeacao','field'=>'CODPLANOACAO','folder'=>'li_planodeacao'],'infraestruturamanutencoes'=>['table'=>'ml_infraestrutura_manutencoes','field'=>'CODMANUTENCAO','folder'=>'ml_infraestrutura_manutencoes'],'treinamentoparticipantes'=>['table'=>'ml_treinamentos_participantes','field'=>'CODPARTICIPANTE','folder'=>'ml_treinamentos_participantes'],'licencataxas'=>['table'=>'li_taxas','field'=>'CODTAXA','folder'=>'li_taxas'],'medicao'=>['table'=>'mm_monitoramento','field'=>'CODMONITORAMENTO','folder'=>'mm_monitoramento'],'homativo'=>['table'=>'hom_ativo_doc','field'=>'CODATIVODOC','folder'=>'hom_ativo_doc'],'auditoria'=>['table'=>'auditoria_planejamento','field'=>'CODAUDITORIA','folder'=>'auditoria'],'funcionarios'=>['table'=>'fo_funcionarios','field'=>'CODFUNCIONARIO','folder'=>'fo_funcionarios'],'fornecedorcriterios'=>['table'=>'fo_fornecedorxcriterios','field'=>'CODFORNECEDORXCRITERIOS','folder'=>'fo_fornecedorxcriterios'],'funcionariocriterios'=>['table'=>'fo_funcionarioxtiposxcriterios','field'=>'CODIGO','folder'=>'fo_funcionarioxtiposxcriterios'],'funcionariotreinamentos'=>['table'=>'fo_funcionarioxtiposxtreinamentos','field'=>'CODIGO','folder'=>'fo_funcionarioxtiposxtreinamentos'],'fornecedorcertificados'=>['table'=>'fo_certificados','field'=>'CODCERTIFICADO','folder'=>'fo_certificados'],'fornecedorquimicos'=>['table'=>'fo_produtoquimico','field'=>'CODPRODUTO','folder'=>'fo_produtoquimico'],'fornecedorequipamentos'=>['table'=>'fo_equipamentos','field'=>'CODEQUIPAMENTO','folder'=>'fo_equipamentos'],'fornecedorplanos'=>['table'=>'fo_planodeacao','field'=>'CODPLANOACAO','folder'=>'fo_planodeacao'],'fornecedorauditoria'=>['table'=>'fo_fornecedoresxtipofornecedores','field'=>'CODFORNECEDORXTIPOFORNECEDORES','folder'=>'fo_fornecedorxauditoria'],'ncocorrencia'=>['table'=>'vw_nc_ocorrencia','field'=>'CODOCORRENCIA','folder'=>'nc_indicacao_ocorrencia'],'ncanalise'=>['table'=>'vw_nc_ocorrencia','field'=>'CODOCORRENCIA','folder'=>'nc_analise_ocorrencia'],'ncplano'=>['table'=>'vw_nc_planodeacao','field'=>'CODPLANOACAO','folder'=>'nc_planodeacao']];
+require_once dirname(__DIR__, 2) . '/classes/GedTipos.php';
+$types = GedTipos::MAPA; // migração 440: o mapa passou para classes/GedTipos.php (o visualizador usa a mesma regra)
 $type = strtolower(trim((string)($_POST['tipo'] ?? $_GET['tipo'] ?? ''))); $cfg = $types[$type] ?? null; if (!$cfg) $json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.tipo_invalido', ['pt' => IdiomaService::t('api.arquivos.tipo_invalido', ['pt' => 'Tipo de arquivo inválido.', 'en' => 'Invalid file type.', 'es' => 'Tipo de archivo inválido.']), 'en' => 'Invalid file type.', 'es' => 'Tipo de archivo inválido.'])],400);
 $id = max(0,(int)($_POST['valor'] ?? $_GET['valor'] ?? 0)); if ($id < 1) $json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.chave_invalida', ['pt' => 'Chave do registro inválida.', 'en' => 'Invalid record key.', 'es' => 'Clave del registro inválida.'])],400);
 $env=GreenPortalDatabase::env(); $tenant=TenantContext::connect($env,$_SESSION); if(!UsuarioSessao::atualizar($tenant,$_SESSION))$json(['ok'=>false,'message'=>IdiomaService::t('comum.erro.sessao', ['pt' => 'Sua sessão expirou. Entre novamente no portal.', 'en' => 'Your session has expired. Please sign in again.', 'es' => 'Su sesión expiró. Vuelva a entrar al portal.'])],401);
@@ -23,7 +24,8 @@ $csrf=(string)($_SESSION['gestao_arquivos_csrf']??''); if($csrf===''){$csrf=bin2
 $action=strtolower(trim((string)($_POST['action']??$_GET['action']??'list'))); if(in_array($action,['upload','delete'],true)&&!hash_equals($csrf,(string)($_POST['csrf']??'')))$json(['ok'=>false,'message'=>IdiomaService::t('api.token_invalido', ['pt' => 'Token de segurança inválido. Recarregue a página e tente novamente.', 'en' => 'Invalid security token. Reload the page and try again.', 'es' => 'Token de seguridad inválido. Recargue la página e inténtelo nuevamente.'])],419);
 // Migração 438 (visualizador único): leituras liberam a sessão já aqui, para as faixas do PDF (Range), as miniaturas e a busca
 // correrem em paralelo sem travar as outras telas do mesmo usuário (o PHP trava a sessão até o fim do pedido).
-if(in_array($action,['visualizar','download','previa','previa_estado','indice_estado','buscar','miniatura'],true))session_write_close();
+$sessaoCopia=in_array($action,['copia','download'],true)?['usuario'=>$_SESSION['usuario']??[],'tenant'=>$_SESSION['tenant']??[]]:[];
+if(in_array($action,['visualizar','download','previa','previa_estado','indice_estado','buscar','miniatura','copia','ocr_pagina','comparar'],true))session_write_close();
 // Pedido de uma faixa do arquivo que não é o começo (PDF.js lendo por partes, player de vídeo): não repete a auditoria.
 $faixaSeguinte=(bool)preg_match('/^bytes=(\d+)-/',(string)($_SERVER['HTTP_RANGE']??''),$mFaixa)&&(int)$mFaixa[1]>0;
 if($action==='upload'&&!$permission['pode_incluir'])$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.sem_permissao_enviar', ['pt' => 'Sem permissão para enviar arquivos.', 'en' => 'Not allowed to upload files.', 'es' => 'Sin permiso para enviar archivos.'])],403);
@@ -42,7 +44,14 @@ $donos=GedPermissaoTipo::arquivosDoUsuario($tenant,$type,$id);
 $ehDono=static function(string $nome)use(&$donos):bool{return isset($donos[basename($nome)]);};
 // Arquivos: url = visualização (action=visualizar, para o visualizador do sistema); download = só com "Baixar/imprimir arquivos" (migração 266).
 $podeBaixar=!empty($permission['pode_baixar_arquivos']);
-$respond=static function(array $files,array $extra=[])use($json,$permission,$csrf,$versionRows,$podeBaixar,$ehDono,$editavel):never{$files=array_map(static function(array $f)use($podeBaixar,$ehDono,$permission,$editavel):array{$u=(string)($f['url']??'');$dono=$ehDono((string)($f['name']??''));$f['url']=str_replace('&action=download&','&action=visualizar&',$u);$f['dono']=$dono;$f['download']=($podeBaixar||$dono)?$u:null;$f['pode_excluir']=$editavel&&(!empty($permission['pode_excluir'])||$dono);return $f;},$files);$json(array_merge(['ok'=>true,'files'=>$files,'can_upload'=>(bool)$permission['pode_incluir'],'can_delete'=>(bool)$permission['pode_excluir'],'can_download'=>$podeBaixar,'csrf'=>$csrf,'versions'=>$versionRows],$extra));}; // Histórico das análises de IA do registro (aba "Análises de IA"): do arquivo informado ou de todos, mais recentes primeiro.
+// Migração 442 (visualizador, entrega 5): com a cópia controlada ligada, o ARQUIVO ORIGINAL só sai para os perfis de
+// Configurações › Visualizador › "Perfis que podem baixar o original" (ORIGINAL_PERFIS), pedindo &original=1, ou para quem
+// enviou o arquivo. Os demais (mesmo com "Baixar/imprimir arquivos") recebem a cópia controlada (PDF, fotos, Office/desenho
+// convertidos); planilhas, textos e mídia ficam só para ver na tela. Abrir o arquivo direto no navegador leva ao visualizador.
+$copiaAtiva=null;$perfilOriginal=false;
+$copiaLigada=static function()use(&$copiaAtiva,&$perfilOriginal,$tenant):bool{if($copiaAtiva===null){$copiaAtiva=false;try{if(is_file(dirname(__DIR__,2).'/classes/VisualizadorCopia.php')){require_once dirname(__DIR__,2).'/classes/VisualizadorCopia.php';$copiaAtiva=VisualizadorCopia::ligada($tenant)&&GreenPortalDatabase::call($tenant,'CALL sp_crud_select(:t,NULL,NULL,1,0)',['t'=>'vw_doc_copias'])!==null;$perfilOriginal=$copiaAtiva&&VisualizadorCopia::podeOriginal($tenant,(string)($_SESSION['usuario']['codigo_perfil']??''));}}catch(Throwable $e){$copiaAtiva=false;}}return $copiaAtiva;};
+$originalLivre=static function(string $nome)use($copiaLigada,&$perfilOriginal,$ehDono):bool{return !$copiaLigada()||$ehDono($nome)||$perfilOriginal;};
+$respond=static function(array $files,array $extra=[])use($json,$permission,$csrf,$versionRows,$podeBaixar,$ehDono,$editavel,$copiaLigada,$originalLivre):never{$files=array_map(static function(array $f)use($podeBaixar,$ehDono,$permission,$editavel,$copiaLigada,$originalLivre):array{$u=(string)($f['url']??'');$dono=$ehDono((string)($f['name']??''));$f['url']=str_replace('&action=download&','&action=visualizar&',$u);$f['dono']=$dono;$f['download']=($podeBaixar||$dono)?$u:null;if($f['download']!==null&&$copiaLigada()){$f['copia']=VisualizadorCopia::temCopia((string)($f['name']??''));$f['original']=$originalLivre((string)($f['name']??''))?$u.'&original=1':null;if(!$f['copia'])$f['download']=$f['original'];}$f['pode_excluir']=$editavel&&(!empty($permission['pode_excluir'])||$dono);return $f;},$files);$json(array_merge(['ok'=>true,'files'=>$files,'can_upload'=>(bool)$permission['pode_incluir'],'can_delete'=>(bool)$permission['pode_excluir'],'can_download'=>$podeBaixar,'csrf'=>$csrf,'versions'=>$versionRows],$extra));}; // Histórico das análises de IA do registro (aba "Análises de IA"): do arquivo informado ou de todos, mais recentes primeiro.
 if($action==='analises'){$arquivoFiltro=basename((string)($_GET['arquivo']??$_POST['arquivo']??''));try{$qa=$tenant->prepare('CALL sp_ged_analises_ia_listar(?,?,?)');$qa->execute([$type,$id,$arquivoFiltro]);$analises=$qa->fetchAll(PDO::FETCH_ASSOC);$qa->closeCursor();foreach($analises as &$an){$an['dados_ia']=json_decode((string)($an['dados_ia']??''),true);}unset($an);}catch(Throwable $e){$analises=[];}$json(['ok'=>true,'analises'=>$analises]);}
 // Situação da última análise de IA de cada arquivo (sinal "já analisado" na Lista de arquivos).
 $analisados=[];if($action==='list')try{$qs=$tenant->prepare('CALL sp_ged_analises_ia_situacao(?,?)');$qs->execute([$type,$id]);$situacoesIa=$qs->fetchAll(PDO::FETCH_ASSOC);$qs->closeCursor();foreach($situacoesIa as $l)$analisados[(string)$l['arquivo']]=(string)$l['status'];}catch(Throwable $e){$analisados=[];}
@@ -91,12 +100,20 @@ if($action==='previa_estado'||$action==='previa'){
     $file=$storage->resolve($cfg['folder'],$folderId,$nomeArquivo);
     if($file===null)$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.nao_encontrado', ['pt' => 'Arquivo não encontrado.', 'en' => 'File not found.', 'es' => 'Archivo no encontrado.'])],404);
     $ext=strtolower(pathinfo($file,PATHINFO_EXTENSION)); $alvo=VisualizadorPrevia::alvo($ext);
+    // Migração 442: fotos (JPG, PNG, GIF, BMP, WEBP) no visualizador novo: embrulhadas em PDF na hora (cache por arquivo)
+    if(is_file(dirname(__DIR__,2).'/classes/VisualizadorImagem.php')){require_once dirname(__DIR__,2).'/classes/VisualizadorImagem.php';if(VisualizadorImagem::suportada($ext)){
+        $pdfFoto=VisualizadorImagem::pdf($file);
+        if($pdfFoto===null)$json(['ok'=>false,'message'=>IdiomaService::t('api.visualizador.foto_erro',['pt'=>'Não foi possível preparar a imagem para o visualizador.','en'=>'Could not prepare the image for the viewer.','es'=>'No fue posible preparar la imagen para el visualizador.'])],500);
+        if($action==='previa'){$destino=strtolower((string)($_SERVER['HTTP_SEC_FETCH_DEST']??''));if(in_array($destino,['document','iframe','frame','embed','object'],true)){$q=$_GET;$q['action']='visualizar';header('Location: ../visualizador_arquivo.php?u='.rawurlencode('api/gestao_arquivos.php?'.http_build_query($q)),true,302);exit;}
+            if(!$faixaSeguinte)$audit('VISUALIZAR',['arquivo'=>basename($file),'previa'=>'foto']);VisualizadorPrevia::enviar($pdfFoto,'application/pdf','inline',pathinfo($file,PATHINFO_FILENAME).'.pdf');}
+        $json(['ok'=>true,'pronto'=>true,'alvo'=>'pdf','original'=>true,'url'=>$base.'&arquivo='.rawurlencode($nomeArquivo).'&action=previa'.($type==='licencas'&&$unit>0?'&CODUNIDADE='.$unit:'')]);
+    }}
     if($alvo===null)$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.sem_previa', ['pt' => 'Este formato não tem prévia no sistema.', 'en' => 'This format has no preview.', 'es' => 'Este formato no tiene vista previa.'])],400);
     $chavePrevia=VisualizadorPrevia::chave($file,$alvo); $pronto=VisualizadorPrevia::cachePronto($chavePrevia,$alvo);
     if($action==='previa'){
         if($pronto===null)$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.previa_pendente', ['pt' => 'A prévia ainda não está pronta.', 'en' => 'The preview is not ready yet.', 'es' => 'La vista previa aún no está lista.'])],404);
         $destino=strtolower((string)($_SERVER['HTTP_SEC_FETCH_DEST']??''));
-        if(!$podeBaixar&&in_array($destino,['document','iframe','frame','embed','object'],true)){$q=$_GET;$q['action']='visualizar';header('Location: ../visualizador_arquivo.php?u='.rawurlencode('api/gestao_arquivos.php?'.http_build_query($q)),true,302);exit;}
+        if((!$podeBaixar||!$originalLivre($nomeArquivo))&&in_array($destino,['document','iframe','frame','embed','object'],true)){$q=$_GET;$q['action']='visualizar';header('Location: ../visualizador_arquivo.php?u='.rawurlencode('api/gestao_arquivos.php?'.http_build_query($q)),true,302);exit;}
         if(!$faixaSeguinte)$audit('VISUALIZAR',['arquivo'=>basename($file),'previa'=>$alvo,'pasta_codlicenca'=>$folderId]);
         VisualizadorPrevia::enviar($pronto,$alvo==='pdf'?'application/pdf':'text/html','inline',pathinfo($file,PATHINFO_FILENAME).'.'.$alvo,$alvo==='html');
     }
@@ -118,7 +135,7 @@ if($action==='previa_estado'||$action==='previa'){
 // Visualizador único (migração 438, entrega 1 — documentos grandes): preparo do PDF no servidor, busca no índice e miniaturas.
 // O PDF é o próprio arquivo (.pdf) ou a prévia em PDF já convertida (Word, PowerPoint, DWG...). Tudo só leitura do cache
 // storage/runtime/visualizador/indice; o preparo é pedido na fila do universal e feito pelo serviço do orquestrador.
-if($action==='indice_estado'||$action==='buscar'||$action==='miniatura'){
+if($action==='indice_estado'||$action==='buscar'||$action==='miniatura'||$action==='ocr_pagina'||$action==='comparar'){
     $nomeArquivo=basename((string)($_GET['arquivo']??''));
     $file=$storage->resolve($cfg['folder'],$folderId,$nomeArquivo);
     if($file===null)$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.nao_encontrado', ['pt' => 'Arquivo não encontrado.', 'en' => 'File not found.', 'es' => 'Archivo no encontrado.'])],404);
@@ -126,6 +143,7 @@ if($action==='indice_estado'||$action==='buscar'||$action==='miniatura'){
     $pdf=null;
     if($ext==='pdf')$pdf=$file;
     elseif(VisualizadorPrevia::alvo($ext)==='pdf')$pdf=VisualizadorPrevia::cachePronto(VisualizadorPrevia::chave($file,'pdf'),'pdf');
+    elseif(is_file(dirname(__DIR__,2).'/classes/VisualizadorImagem.php')&&(require_once dirname(__DIR__,2).'/classes/VisualizadorImagem.php')&&VisualizadorImagem::suportada($ext))$pdf=VisualizadorImagem::pdf($file); // migração 442
     else $json(['ok'=>false,'message'=>IdiomaService::t('api.visualizador.sem_indice', ['pt' => 'Este formato não tem busca no servidor.', 'en' => 'This format has no server-side search.', 'es' => 'Este formato no tiene búsqueda en el servidor.'])],400);
     if($pdf===null)$json(['ok'=>true,'pronto'=>false,'status'=>'CONVERSAO']);
     $chaveIndice=VisualizadorIndice::chave($pdf);
@@ -135,18 +153,101 @@ if($action==='indice_estado'||$action==='buscar'||$action==='miniatura'){
         if($mini===null){http_response_code(404);exit;}
         VisualizadorPrevia::enviar($mini,'image/jpeg','inline','pagina.jpg');
     }
+    // Entrega 6 (05/12/2026): comparar com outro arquivo do MESMO registro (arquivo2): diferenças de texto página a página.
+    // Os dois precisam estar preparados (índice); o que faltar é pedido na fila e a resposta volta com pronto=false.
+    if($action==='comparar'){
+        require_once dirname(__DIR__,2).'/classes/VisualizadorCopia.php';
+        $nome2=basename((string)($_GET['arquivo2']??''));$file2=$nome2!==''?$storage->resolve($cfg['folder'],$folderId,$nome2):null;
+        if($file2===null)$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.nao_encontrado', ['pt' => 'Arquivo não encontrado.', 'en' => 'File not found.', 'es' => 'Archivo no encontrado.'])],404);
+        $pdf2=VisualizadorCopia::pdfDe($file2);
+        if($pdf2===null)$json(['ok'=>true,'pronto'=>false,'status'=>'CONVERSAO']);
+        $chave2=VisualizadorIndice::chave($pdf2);$meta2=VisualizadorIndice::meta($chave2);
+        $faltam=[];if($meta===null)$faltam[$chaveIndice]=$pdf;if($meta2===null)$faltam[$chave2]=$pdf2;
+        if($faltam){try{$universal=GreenPortalDatabase::connect($env,(string)($env['GUNIVERSAL_DB_DATABASE']??'guniversal_dbp'),'GUNIVERSAL');foreach($faltam as $ck=>$cp)GreenPortalDatabase::call($universal,'CALL sp_visualizador_preparo_pedir(?,?,?,?,?)',[$ck,realpath($cp)?:$cp,(string)($_SESSION['tenant']['banco_dados']??''),(int)($_SESSION['usuario']['codusuario']??0),1]);}catch(Throwable $e){error_log('visualizador comparar preparo: '.$e->getMessage());}$json(['ok'=>true,'pronto'=>false,'status'=>'PREPARO']);}
+        if($meta2!==null)VisualizadorIndice::ocrPedir($chave2,$pdf2,$meta2);
+        try{$d=VisualizadorIndice::comparar($chaveIndice,$chave2);}
+        catch(Throwable $e){error_log('visualizador comparar: '.$e->getMessage());$json(['ok'=>false,'message'=>IdiomaService::t('api.visualizador.comparar_erro', ['pt' => 'Não foi possível comparar os documentos agora.', 'en' => 'Could not compare the documents right now.', 'es' => 'No fue posible comparar los documentos ahora.'])],500);}
+        if(empty($d['pronto']))$json(['ok'=>true,'pronto'=>false,'status'=>'FILA','na_frente'=>(int)($d['na_frente']??0)]); // serviço da trilha 2 comparando (FilaServico)
+        $ocrPend=static fn(?array $o):bool=>$o!==null&&!empty($o['pendente']);
+        $json(['ok'=>true,'ocr_pendente'=>$ocrPend(VisualizadorIndice::ocrEstado($chaveIndice,$meta))||$ocrPend(VisualizadorIndice::ocrEstado($chave2,$meta2))]+$d);
+    }
+    // Entrega 6 (05/12/2026): palavras lidas por OCR numa página escaneada (posição para o destaque da busca)
+    if($action==='ocr_pagina'){if($meta===null)$json(['ok'=>true,'palavras'=>[]]);$json(['ok'=>true,'palavras'=>VisualizadorIndice::ocrPalavras($chaveIndice,(int)($_GET['pagina']??0))]);}
     if($action==='buscar'){
         if($meta===null)$json(['ok'=>true,'pronto'=>false]);
         try{$json(['pronto'=>true]+VisualizadorIndice::buscar($chaveIndice,(string)($_GET['q']??''),(int)($_GET['inicio']??0),(int)($_GET['limite']??50)));}
         catch(Throwable $e){error_log('visualizador buscar: '.$e->getMessage());$json(['ok'=>false,'pronto'=>false,'message'=>IdiomaService::t('api.visualizador.busca_erro', ['pt' => 'Não foi possível buscar no documento agora.', 'en' => 'Could not search the document right now.', 'es' => 'No fue posible buscar en el documento ahora.'])],500);}
     }
-    if($meta!==null)$json(['ok'=>true,'pronto'=>true,'paginas'=>(int)$meta['paginas'],'tamanhos'=>$meta['tamanhos']??[],'sem_texto'=>(int)($meta['sem_texto']??0),'miniaturas'=>!empty($meta['miniaturas'])]);
+    if($meta!==null){VisualizadorIndice::ocrPedir($chaveIndice,$pdf,$meta);$json(['ok'=>true,'pronto'=>true,'paginas'=>(int)$meta['paginas'],'tamanhos'=>$meta['tamanhos']??[],'sem_texto'=>(int)($meta['sem_texto']??0),'miniaturas'=>!empty($meta['miniaturas']),'ocr'=>VisualizadorIndice::ocrEstado($chaveIndice,$meta)]);}
     try{
         $universal=GreenPortalDatabase::connect($env,(string)($env['GUNIVERSAL_DB_DATABASE']??'guniversal_dbp'),'GUNIVERSAL');
         $pedido=GreenPortalDatabase::call($universal,'CALL sp_visualizador_preparo_pedir(?,?,?,?,?)',[$chaveIndice,realpath($pdf)?:$pdf,(string)($_SESSION['tenant']['banco_dados']??''),(int)($_SESSION['usuario']['codusuario']??0),1])[0]??[];
     }catch(Throwable $e){error_log('visualizador preparo: '.$e->getMessage());$json(['ok'=>true,'pronto'=>false,'status'=>'INDISPONIVEL']);}
-    if(($pedido['status']??'')==='CONCLUIDO'&&($meta=VisualizadorIndice::meta($chaveIndice))!==null)$json(['ok'=>true,'pronto'=>true,'paginas'=>(int)$meta['paginas'],'tamanhos'=>$meta['tamanhos']??[],'sem_texto'=>(int)($meta['sem_texto']??0),'miniaturas'=>!empty($meta['miniaturas'])]);
+    if(($pedido['status']??'')==='CONCLUIDO'&&($meta=VisualizadorIndice::meta($chaveIndice))!==null){VisualizadorIndice::ocrPedir($chaveIndice,$pdf,$meta);$json(['ok'=>true,'pronto'=>true,'paginas'=>(int)$meta['paginas'],'tamanhos'=>$meta['tamanhos']??[],'sem_texto'=>(int)($meta['sem_texto']??0),'miniaturas'=>!empty($meta['miniaturas']),'ocr'=>VisualizadorIndice::ocrEstado($chaveIndice,$meta)]);}
     $json(['ok'=>true,'pronto'=>false,'status'=>(string)($pedido['status']??'PENDENTE'),'erro'=>($pedido['status']??'')==='ERRO'?(string)($pedido['erro']??''):null,'na_frente'=>(int)($pedido['na_frente']??0),'espera'=>(int)($pedido['espera_segundos']??0),'progresso'=>VisualizadorIndice::progresso($chaveIndice)]);
+}
+// Migração 442: "Baixar" do arquivo com a cópia controlada ligada. Sem &original=1 (ou sem direito ao original), PDF, fotos e
+// Office/desenho convertidos saem como cópia controlada; os demais formatos só com direito ao original.
+if($action==='download'){
+    $nomeDl=basename((string)($_GET['arquivo']??''));
+    $querOriginal=!empty($_GET['original'])&&$originalLivre($nomeDl);
+    if($copiaLigada()&&!$querOriginal){
+        if(VisualizadorCopia::temCopia($nomeDl)){$action='copia';$_GET['modo']='BAIXAR';unset($_GET['marcacoes']);}
+        elseif(!$originalLivre($nomeDl))$json(['ok'=>false,'message'=>IdiomaService::t('api.visualizador.original_restrito',['pt'=>'Este formato não tem cópia controlada e o download do original é restrito a perfis autorizados. Consulte o arquivo na tela.','en'=>'This format has no controlled copy and downloading the original is restricted to authorized profiles. View the file on screen.','es'=>'Este formato no tiene copia controlada y la descarga del original está restringida a perfiles autorizados. Consulte el archivo en pantalla.'])],403);
+    }
+}
+// Visualizador único, entrega 4 (migração 441): cópia controlada para baixar ou imprimir — o PDF (ou a prévia em PDF) com as
+// marcas d'água das cópias, os carimbos aplicados, as marcações e o resumo dos comentários (se pedido), o rodapé de controle e
+// o QR de verificação. Exige "Baixar/imprimir arquivos" (ou ser quem enviou o arquivo). Fica registrada em doc_copias.
+if($action==='copia'){
+    require_once dirname(__DIR__,2).'/classes/VisualizadorCopia.php';
+    $nomeArquivo=basename((string)($_GET['arquivo']??''));
+    if($ehDono($nomeArquivo))$podeBaixar=true;
+    if(!$podeBaixar)$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.sem_permissao_baixar', ['pt' => 'Seu perfil não tem permissão para baixar ou imprimir arquivos.', 'en' => 'Your profile is not allowed to download or print files.', 'es' => 'Su perfil no tiene permiso para descargar o imprimir archivos.'])],403);
+    $file=$storage->resolve($cfg['folder'],$folderId,$nomeArquivo);
+    if($file===null)$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.nao_encontrado', ['pt' => 'Arquivo não encontrado.', 'en' => 'File not found.', 'es' => 'Archivo no encontrado.'])],404);
+    require_once dirname(__DIR__,2).'/classes/FilaServico.php';
+    // Pedido já feito (?job=): situação (&estado=1) ou entrega da cópia pronta — registrada em doc_copias e auditada na entrega
+    if(($jobId=(string)($_GET['job']??''))!==''){
+        $pj=FilaServico::estado($jobId,'copia');
+        if($pj===null||(string)($pj['extra']['registro']['arquivo']??'')!==$nomeArquivo)$json(['ok'=>false,'message'=>IdiomaService::t('comum.fila.nao_encontrado',['pt'=>'Pedido não encontrado (pode ter expirado). Gere de novo.','en'=>'Request not found (it may have expired). Generate it again.','es'=>'Pedido no encontrado (puede haber expirado). Genérelo de nuevo.'])],404);
+        if(!empty($_GET['estado']))$json(['ok'=>true,'status'=>$pj['status'],'pronto'=>$pj['pronto'],'na_frente'=>(int)($pj['na_frente']??0),'erro'=>$pj['status']==='ERRO'?IdiomaService::t('api.visualizador.copia.erro',['pt'=>'Não foi possível gerar a cópia controlada agora. Tente de novo em instantes.','en'=>'Could not create the controlled copy right now. Try again shortly.','es'=>'No fue posible generar la copia controlada ahora. Inténtelo de nuevo en unos instantes.']):null]);
+        if(!$pj['pronto'])$json(['ok'=>false,'message'=>'A cópia ainda não está pronta.'],409);
+        $reg=(array)$pj['extra']['registro'];$res=(array)($pj['resultado']??[]);
+        if(FilaServico::marcarEntregue($jobId,'copia')){
+            try{VisualizadorCopia::registrar($tenant,$reg,$res);}catch(Throwable $e){error_log('copia registrar: '.$e->getMessage());}
+            $audit(($pj['extra']['modo']??'')==='IMPRIMIR'?'IMPRIMIR_COPIA':'BAIXAR_COPIA',['arquivo'=>basename($file),'codigo'=>$reg['codigo']??'','paginas'=>(int)($res['paginas']??0),'marcacoes'=>!empty($pj['extra']['marcacoes']),'servico'=>true]);
+        }
+        $arqCopia=(string)$pj['saida'];$spec=(string)($pj['extra']['spec']??'');register_shutdown_function(static function()use($arqCopia,$spec){@unlink($arqCopia);if($spec!=='')@unlink($spec);}); // a cópia não fica guardada no servidor
+        header('X-Copia-Codigo: '.($reg['codigo']??''));
+        header('Access-Control-Expose-Headers: X-Copia-Codigo');
+        VisualizadorPrevia::enviar($arqCopia,'application/pdf',($pj['extra']['modo']??'')==='IMPRIMIR'?'inline':'attachment',(string)($pj['extra']['nome']??'copia.pdf'));
+    }
+    $ext=strtolower(pathinfo($file,PATHINFO_EXTENSION));
+    $pdf=VisualizadorCopia::pdfDe($file); // PDF, foto embrulhada em PDF (migração 442) ou prévia em PDF
+    if($pdf===null)$json(['ok'=>false,'message'=>IdiomaService::t('api.visualizador.copia_sem_pdf', ['pt' => 'A cópia controlada é feita sobre o PDF do documento, que ainda não está pronto.', 'en' => 'The controlled copy is made from the document PDF, which is not ready yet.', 'es' => 'La copia controlada se hace sobre el PDF del documento, que aún no está listo.'])],409);
+    $modo=strtoupper((string)($_GET['modo']??'BAIXAR'))==='IMPRIMIR'?'IMPRIMIR':'BAIXAR';
+    $u=$sessaoCopia['usuario']; $tn=$sessaoCopia['tenant'];
+    $https=(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')||strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO']??''))==='https';
+    $raiz=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??''),3)),'/');
+    $ctx=['usuario'=>(string)($u['nome']??$u['userid']??''),'codusuario'=>(int)($u['codusuario']??0),'login'=>(string)($u['login']??$u['userid']??''),'perfil'=>(string)($u['codigo_perfil']??''),
+        'empresa'=>(string)($tn['nome']??$tn['empresa_nome']??''),'idioma'=>IdiomaService::idioma(),'ip'=>(string)($_SERVER['REMOTE_ADDR']??''),
+        'base_url'=>($https?'https':'http').'://'.(string)($_SERVER['HTTP_HOST']??'localhost').$raiz];
+    $tx=static fn(string $k,string $pt,string $en,string $es):string=>IdiomaService::t('api.visualizador.copia.'.$k,['pt'=>$pt,'en'=>$en,'es'=>$es]);
+    $textos=['rodape'=>$tx('rodape','Cópia controlada emitida por {usuario} em {data} · código {codigo} · confira pelo QR ou em Verificar cópia','Controlled copy issued by {usuario} on {data} · code {codigo} · check it with the QR or in Verify copy','Copia controlada emitida por {usuario} el {data} · código {codigo} · verifíquela con el QR o en Verificar copia'),
+        'resumo_titulo'=>$tx('resumo_titulo','Comentários do documento','Document comments','Comentarios del documento'),'resumo_vazio'=>$tx('resumo_vazio','Nenhum comentário.','No comments.','Ningún comentario.'),'comentarios'=>$tx('comentarios','comentário(s)','comment(s)','comentario(s)'),
+        'pagina'=>$tx('pagina','Página','Page','Página'),'responsavel'=>$tx('responsavel','Responsável','Assignee','Responsable'),'prazo'=>$tx('prazo','prazo','due','plazo'),
+        'sit_ABERTO'=>$tx('sit_aberto','Aberto','Open','Abierto'),'sit_RESOLVIDO'=>$tx('sit_resolvido','Resolvido','Resolved','Resuelto'),
+        'campo_USUARIO'=>$tx('campo_usuario','Por','By','Por'),'campo_LOGIN'=>'Login','campo_PERFIL'=>$tx('campo_perfil','Perfil','Profile','Perfil'),'campo_DATA'=>$tx('campo_data','Data','Date','Fecha'),
+        'campo_HORA'=>$tx('campo_hora','Hora','Time','Hora'),'campo_EMPRESA'=>$tx('campo_empresa','Empresa','Company','Empresa'),'campo_UNIDADE'=>$tx('campo_unidade','Unidade','Unit','Unidad'),
+        'campo_DOCUMENTO'=>$tx('campo_documento','Documento','Document','Documento'),'campo_PAGINA'=>$tx('campo_pagina','Página','Page','Página')];
+    // 05/12/2026: a cópia é gerada pelo serviço da trilha 1 (FilaServico, tipo "copia"); aqui só se prepara e acompanha.
+    try{$prep=VisualizadorCopia::preparar($tenant,$pdf,$type,$id,$nomeArquivo,$modo,!empty($_GET['marcacoes']),$ctx,$textos,$file);}
+    catch(Throwable $e){error_log('copia: '.$e->getMessage());$json(['ok'=>false,'message'=>$tx('erro','Não foi possível gerar a cópia controlada agora. Tente de novo em instantes.','Could not create the controlled copy right now. Try again shortly.','No fue posible generar la copia controlada ahora. Inténtelo de nuevo en unos instantes.')],500);}
+    $jobId=FilaServico::pedir('copia',[$pdf,$prep['saida'],$prep['spec']],$prep['saida'],null,['registro'=>$prep['registro'],'nome'=>$prep['nome'],'modo'=>$modo,'marcacoes'=>!empty($_GET['marcacoes']),'spec'=>$prep['spec']]);
+    $qj=$_GET;$qj['action']='copia';$qj['modo']=$modo;$qj['job']=$jobId;unset($qj['estado']);
+    $aqui=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??''))),'/').'/gestao_arquivos.php?';
+    FilaServico::responderFila($jobId,$aqui.http_build_query($qj+['estado'=>1]),$aqui.http_build_query($qj),$prep['nome']);
 }
 // Visualizar / baixar um arquivo. Sem "Baixar/imprimir arquivos": abrir o arquivo direto no navegador (aba, iframe) leva ao
 // visualizador do sistema, sem Salvar nem Imprimir; o conteúdo só é entregue ao visualizador (PDF.js) e às imagens da tela;
@@ -160,11 +261,12 @@ if($action==='visualizar'||$action==='download'){
     $visual=VisualizadorPrevia::exibivelDireto($ext); // PDF, imagem, texto, áudio e vídeo: entregues ao visualizador do sistema
     $destino=strtolower((string)($_SERVER['HTTP_SEC_FETCH_DEST']??''));
     $navegacao=in_array($destino,['document','iframe','frame','embed','object'],true);
+    if((!$podeBaixar||!$originalLivre($nomeArquivo))&&$navegacao&&$action==='visualizar'){$q=$_GET;unset($q['action']);$q['action']='visualizar';header('Location: ../visualizador_arquivo.php?u='.rawurlencode('api/gestao_arquivos.php?'.http_build_query($q)),true,302);exit;}
     if(!$podeBaixar&&($navegacao||$action==='download')){
         if($navegacao){$q=$_GET;unset($q['action']);$q['action']='visualizar';header('Location: ../visualizador_arquivo.php?u='.rawurlencode('api/gestao_arquivos.php?'.http_build_query($q)),true,302);exit;}
         $json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.sem_permissao_baixar', ['pt' => 'Seu perfil não tem permissão para baixar ou imprimir arquivos.', 'en' => 'Your profile is not allowed to download or print files.', 'es' => 'Su perfil no tiene permiso para descargar o imprimir archivos.'])],403);
     }
-    if(!$podeBaixar&&!$visual)$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.sem_visualizacao', ['pt' => 'Este formato não tem visualização no sistema e o seu perfil não tem permissão para baixar arquivos.', 'en' => 'This format has no in-app preview and your profile is not allowed to download files.', 'es' => 'Este formato no tiene vista previa en el sistema y su perfil no tiene permiso para descargar archivos.'])],403);
+    if((!$podeBaixar||!$originalLivre($nomeArquivo))&&!$visual)$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.sem_visualizacao', ['pt' => 'Este formato não tem visualização no sistema e o seu perfil não tem permissão para baixar arquivos.', 'en' => 'This format has no in-app preview and your profile is not allowed to download files.', 'es' => 'Este formato no tiene vista previa en el sistema y su perfil no tiene permiso para descargar archivos.'])],403);
     if(!$faixaSeguinte||$action==='download')$audit($action==='download'?'DOWNLOAD':'VISUALIZAR',['arquivo'=>basename($file),'pasta_codlicenca'=>$folderId]);
     // Range (áudio/vídeo); HTML/SVG/XML aberto direto não executa nada na origem do portal (CSP sandbox)
     VisualizadorPrevia::enviar($file,$action==='download'?(mime_content_type($file)?:'application/octet-stream'):VisualizadorPrevia::mime($ext,$file),$action==='download'?'attachment':'inline',basename($file),$action!=='download'&&VisualizadorPrevia::conteudoAtivo($ext));

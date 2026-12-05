@@ -103,12 +103,9 @@ $html = (string)ob_get_clean();
 try { AuditService::record(P::$pdo, 'auditoria_gestao', 'RELATORIO', 'SUCESSO', 'auditoria_planejamento', (string)$id); } catch (Throwable) {}
 $autoload = dirname(__DIR__) . '/vendor/autoload.php';
 if (($_GET['formato'] ?? '') !== 'html' && is_file($autoload)) {
-    require_once $autoload;
-    $o = new Dompdf\Options(); $o->set('isRemoteEnabled', false); $o->set('defaultFont', 'Arial');
-    $pdf = new Dompdf\Dompdf($o); $pdf->loadHtml($html, 'UTF-8'); $pdf->setPaper('A4', 'portrait'); $pdf->render();
-    $bin = $pdf->output();
-    header('Content-Type: application/pdf'); header('Content-Disposition: inline; filename="auditoria_' . $id . '.pdf"'); header('Content-Length: ' . strlen($bin));
-    echo $bin; exit;
+    // 05/12/2026: o PDF (Dompdf) é gerado pelo serviço da trilha 1 (FilaServico), não na requisição
+    require_once dirname(__DIR__) . '/classes/FilaServico.php';
+    FilaServico::responderPdf($html, 'auditoria_' . $id . '.pdf', 'A4', 'portrait', 'Arial');
 }
 header('Content-Type: text/html; charset=UTF-8');
 // 27/11/2026: sem abrir a impressão sozinho (diálogo do navegador); botão Imprimir na página, fora da impressão

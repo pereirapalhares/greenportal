@@ -48,6 +48,6 @@ $html .= '<table class="potentials"><thead><tr><th>Tipo</th><th>Título</th><th>
 foreach ($rows as $row) { $confidence = ($row['confianca_ia'] !== null && $row['confianca_ia'] !== '') ? number_format((float)$row['confianca_ia'] * 100, 0, ',', '.') . '%' : '—'; $html .= '<tr><td>' . $e($row['tipo_potencial'] ?? '—') . '</td><td>' . $esc($row['titulo'] ?? '—') . '</td><td>' . $esc($row['descricao'] ?? '—') . '</td><td>' . $esc($row['justificativa_ia'] ?? '—') . '</td><td>' . $e($confidence) . '</td><td>' . $e($status($row['status'] ?? '')) . '</td></tr>'; }
 if (!$rows) $html .= '<tr><td colspan="6" class="muted">Nenhum potencial foi gerado para esta solicitação.</td></tr>';
 $html .= '</tbody></table><p class="muted">Este relatório apresenta sugestões para avaliação humana. A confiança não representa percentual de atendimento e a aprovação não declara, por si só, o cumprimento da obrigação legal.</p></body></html>';
-$options = new Dompdf\Options(); $options->set('isRemoteEnabled', false); $options->set('defaultFont', 'DejaVu Sans');
-$dompdf = new Dompdf\Dompdf($options); $dompdf->loadHtml($html, 'UTF-8'); $dompdf->setPaper('A4', 'landscape'); $dompdf->render();
-$dompdf->stream('potenciais_ia_solicitacao_' . $id . '.pdf', ['Attachment' => true]);
+// 05/12/2026: o PDF (Dompdf) é gerado pelo serviço da trilha 1 (FilaServico), não na requisição
+require_once dirname(__DIR__) . '/classes/FilaServico.php';
+FilaServico::responderPdf($html, 'potenciais_ia_solicitacao_' . $id . '.pdf', 'A4', 'landscape', 'DejaVu Sans', true);

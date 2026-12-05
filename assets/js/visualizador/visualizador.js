@@ -120,7 +120,7 @@
         if (tarefas[p]) { try { tarefas[p].cancel(); } catch (e) { /* */ } delete tarefas[p]; }
         if (!desenhadas[p]) return;
         var f = folhas[p - 1];
-        if (f) { f.querySelectorAll('canvas, .vz-marcas').forEach(function (c) { if (c.width) { c.width = 0; c.height = 0; } c.remove(); }); f.classList.remove('vz-desenhada'); }
+        if (f) { f.querySelectorAll('canvas, .vz-marcas, .vz-achados').forEach(function (c) { if (c.width) { c.width = 0; c.height = 0; } c.remove(); }); f.classList.remove('vz-desenhada'); }
         if (desenhadas[p] && desenhadas[p].cleanup) { try { desenhadas[p].cleanup(); } catch (e) { /* */ } }
         delete desenhadas[p];
     }
@@ -270,12 +270,13 @@
     function marcar(p) {
         var f = folhas[p - 1];
         if (!f || !doc) return;
-        var antiga = f.querySelector('.vz-marcas'); if (antiga) antiga.remove();
+        var antiga = f.querySelector('.vz-achados'); if (antiga) antiga.remove();
         if (!busca.dobrado || busca.ocorrencias[p] === 0 || (busca.servidor && busca.paginas.indexOf(p) < 0)) return;
+        if (paginaOcr(p)) { marcarOcr(p); return; }
         textoDaPagina(p).then(function (tc) {
             if (!busca.dobrado || !desenhadas[p]) return;
             var pg = desenhadas[p], vp = pg.getViewport({ scale: escala * CSS_POR_PT, rotation: (pg.rotate + giro) % 360 }), camada = document.createElement('div'), achou = 0, termo = busca.dobrado;
-            camada.className = 'vz-marcas';
+            camada.className = 'vz-achados'; // destaques da busca (a marca d'água é .vz-marcas, de marcas.js)
             tc.items.forEach(function (it) {
                 var s = dobrar(it.str || ''), pos = 0, i;
                 if (!s || s.indexOf(termo) < 0) return;
@@ -303,6 +304,57 @@
                 if (y > area.scrollTop + 10 || y < area.scrollTop - 10) area.scrollTop = Math.max(0, y);
             }
         }).catch(function () { /* */ });
+    }
+    // ------------------------------------------------------------------ páginas escaneadas lidas por OCR (entrega 6)
+    // As palavras vêm do serviço (ocr/pNNNN.json) com a posição em frações da página como ela aparece (rotação do PDF já
+    // aplicada); aqui só entra o giro da tela.
+    var palavrasOcr = {}, palavrasOcrOrdem = [];
+    function paginaOcr(p) { return !!(meta && meta.ocr && meta.ocr.paginas && meta.ocr.paginas.indexOf(p) >= 0 && U.ocr); }
+    function lerPalavrasOcr(p) {
+        if (!palavrasOcr[p]) {
+            palavrasOcr[p] = json(U.ocr + '&pagina=' + p).then(function (r) { return (r && r.palavras) || []; }).catch(function () { delete palavrasOcr[p]; return []; });
+            palavrasOcrOrdem.push(p);
+            if (palavrasOcrOrdem.length > 60) delete palavrasOcr[palavrasOcrOrdem.shift()];
+        }
+        return palavrasOcr[p];
+    }
+    function girarFracao(r) {
+        var x = r[0], y = r[1], w = r[2], h = r[3];
+        if (giro === 90) return [1 - y - h, x, h, w];
+        if (giro === 180) return [1 - x - w, 1 - y - h, w, h];
+        if (giro === 270) return [y, 1 - x - w, h, w];
+        return [x, y, w, h];
+    }
+    function marcarOcr(p) {
+        lerPalavrasOcr(p).then(function (pal) {
+            var f = folhas[p - 1];
+            if (!busca.dobrado || !desenhadas[p] || !f || !pal.length) return;
+            var antiga = f.querySelector('.vz-achados'); if (antiga) antiga.remove();
+            // texto da página = palavras separadas por espaço; cada ocorrência destaca as palavras que ela cobre
+            var inicios = [], txt = '', i, j, termo = busca.dobrado, pos = 0, achou = 0, L = f.offsetWidth, A = f.offsetHeight;
+            pal.forEach(function (w, k) { if (k) txt += ' '; inicios.push(txt.length); txt += dobrar(w[4]); });
+            var camada = document.createElement('div'); camada.className = 'vz-achados'; // destaques da busca (a marca d'água é .vz-marcas, de marcas.js)
+            while ((i = txt.indexOf(termo, pos)) >= 0) {
+                var fim = i + termo.length;
+                for (j = 0; j < pal.length; j++) {
+                    var ini = inicios[j], fimP = ini + String(pal[j][4]).length;
+                    if (fimP <= i || ini >= fim) continue;
+                    var g = girarFracao(pal[j]), sp = document.createElement('span');
+                    sp.style.left = (g[0] * L) + 'px'; sp.style.top = (g[1] * A) + 'px';
+                    sp.style.width = Math.max(4, g[2] * L) + 'px'; sp.style.height = Math.max(4, g[3] * A) + 'px';
+                    if (p === busca.paginas[busca.pos] && achou === 0) sp.className = 'vz-atual';
+                    camada.appendChild(sp);
+                }
+                achou++; pos = fim;
+            }
+            f.appendChild(camada);
+            var atual = camada.querySelector('.vz-atual');
+            if (atual && marcar.rolar === p) {
+                marcar.rolar = 0;
+                var y = f.offsetTop + atual.offsetTop - area.clientHeight / 3;
+                if (y > area.scrollTop + 10 || y < area.scrollTop - 10) area.scrollTop = Math.max(0, y);
+            }
+        });
     }
     var ctxMedida = null;
     function medidor(alt, familia) {
@@ -363,7 +415,7 @@
             infoBusca.textContent = infoRes.textContent;
             mostrarPainel(painelRes);
             pintarMiniResultados();
-            if (inicio === 0) { botoesOcorrencia(); if (busca.paginas.length) irOcorrencia(0); else remarcarVisiveis(); }
+            if (inicio === 0) { botoesOcorrencia(); if (busca.paginas.length && !buscar.silencioso) irOcorrencia(0); else remarcarVisiveis(); buscar.silencioso = false; }
             return true;
         }).catch(function () { return false; });
     }
@@ -431,17 +483,20 @@
 
     // ------------------------------------------------------------------ impressão, link, tela cheia, ajuda
     var urlPdf = '';
-    function imprimir() {
-        if (!VZ.baixar || !urlPdf) return;
+    function imprimir(src) {
+        // cópia controlada (migração 441): o módulo copias.js gera o PDF no servidor e chama de volta com o endereço dele
+        if (typeof src !== 'string' && window.VZCopia && window.VZCopia.imprimir()) return;
+        var alvo = typeof src === 'string' ? src : urlPdf;
+        if (!VZ.baixar || !alvo) return;
         var fr = $('#vz-imprimir');
         if (fr) fr.remove();
         fr = document.createElement('iframe');
         fr.id = 'vz-imprimir'; fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
-        fr.src = urlPdf;
+        fr.src = alvo;
         fr.onload = function () {
             setTimeout(function () {
                 try { fr.contentWindow.focus(); fr.contentWindow.print(); }
-                catch (e) { window.open(urlPdf, '_blank', 'noopener'); }
+                catch (e) { window.open(alvo, '_blank', 'noopener'); }
             }, 400);
         };
         document.body.appendChild(fr);
@@ -532,11 +587,20 @@
                     r.tamanhos.forEach(function (t, i) { if (!desenhadas[i + 1]) tamanhos[i] = t; });
                     if (doc && folhas.length) { var p = paginaAtual; dimensionar(); irPara(p, true); }
                 }
-                if (r.sem_texto > 0) aviso(fmt(T.sem_texto, { n: r.sem_texto }));
+                var ocr = r.ocr || null, lidasAntes = acompanharIndice.lidas || 0;
+                if (ocr && ocr.pendente) {
+                    // entrega 6: o serviço está lendo as páginas escaneadas (OCR); acompanha e refaz a busca com o que já foi lido
+                    aviso(fmt(T.ocr_lendo, { f: ocr.feitas, t: ocr.total }), true); acompanharIndice.mostrando = true;
+                    setTimeout(acompanharIndice, 15000);
+                } else if (ocr && ocr.paginas && ocr.paginas.length && !acompanharIndice.avisouOcr) {
+                    acompanharIndice.avisouOcr = true; aviso(fmt(T.ocr_pronto, { n: ocr.paginas.length }));
+                } else if (r.sem_texto > 0 && !acompanharIndice.avisouOcr) aviso(fmt(T.sem_texto, { n: r.sem_texto }));
                 else if (!$('[data-vz-aviso]').hidden && acompanharIndice.mostrando) aviso('');
-                acompanharIndice.mostrando = false;
-                // busca local em andamento: troca pela do servidor (mais rápida e completa)
-                if (busca.termo && !busca.servidor) { var t = busca.termo; busca.termo = ''; campoBusca.value = t; buscar(); }
+                if (!(ocr && ocr.pendente)) acompanharIndice.mostrando = false;
+                acompanharIndice.lidas = ocr ? (ocr.paginas || []).length : 0;
+                // busca local em andamento: troca pela do servidor (mais rápida e completa); com páginas novas lidas por OCR, refaz
+                if (busca.termo && (!busca.servidor || acompanharIndice.lidas > lidasAntes)) { var t = busca.termo; buscar.silencioso = busca.servidor; busca.termo = ''; campoBusca.value = t; buscar(); }
+                else if (acompanharIndice.lidas > lidasAntes) remarcarVisiveis();
                 return;
             }
             if (r && (r.status === 'ERRO' || r.status === 'INDISPONIVEL')) return; // sem preparo: tudo continua funcionando aqui
@@ -624,9 +688,15 @@
         irPara: irPara,
         mostrarPainel: mostrarPainel,
         esconderPainel: esconderPainel,
+        imprimir: imprimir,
         aviso: aviso,
         abrirMiniaturas: function () { montarMiniaturas(); },
-        area: area
+        area: area,
+        // comparação de revisões (entrega 6, comparar.js): o documento aberto e a leitura por faixas para o outro
+        doc: function () { return doc; },
+        abrirPdf: function (url) { return abrirPorFaixas(new URL(url, location.href).href); },
+        meta: function () { return meta; },
+        dobrar: dobrar
     };
     abrir();
 })();

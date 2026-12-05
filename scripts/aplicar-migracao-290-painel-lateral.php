@@ -203,9 +203,13 @@ final class M290Views
         if ($tem('nc_planodeacao', 'CODUSUARIO', 'DATAFINAL', 'STATUS', 'CODOCORRENCIA')) {
             $P = self::d('pa.`DATAFINAL`');
             $tit = $tem('nc_planodeacao', 'ACAO') ? "COALESCE(NULLIF(LEFT(TRIM(CONVERT(pa.`ACAO` USING utf8mb4)), 200), ''), 'Plano de ação')" : "'Plano de ação'";
-            $p['PLANO_NC'] = self::prazo('pa.`CODUSUARIO`', 'PLANO_NC', 'pa.`CODOCORRENCIA`', ($tem('nc_planodeacao', 'CODPLANOACAO') ? 'pa.`CODPLANOACAO`' : "''"), $tit,
-                "CONCAT('Plano de ação da não conformidade ', pa.`CODOCORRENCIA`)", $P,
-                "`nc_planodeacao` pa\n WHERE pa.`CODUSUARIO` > 0 AND COALESCE(pa.`STATUS`, 0) NOT IN (0, 2) AND " . self::janela($P));
+            // 05/12/2026: ação ligada à NC pela causa (legado: CODOCORRENCIA vazio, CODCAUSA preenchido) — a NC vem da causa, como em
+            // vw_nc_planodeacao; pendente = STATUS (percentual) abaixo de 100, como no legado (getNCPendentes): 0% entra, 100% sai
+            $nc = $tem('nc_planodeacao', 'CODCAUSA') && $tem('nc_causas', 'CODCAUSA', 'CODOCORRENCIA')
+                ? "COALESCE(pa.`CODOCORRENCIA`, (SELECT c.`CODOCORRENCIA` FROM `nc_causas` c WHERE c.`CODCAUSA` = pa.`CODCAUSA` LIMIT 1))" : 'pa.`CODOCORRENCIA`';
+            $p['PLANO_NC'] = self::prazo('pa.`CODUSUARIO`', 'PLANO_NC', $nc, ($tem('nc_planodeacao', 'CODPLANOACAO') ? 'pa.`CODPLANOACAO`' : "''"), $tit,
+                "CONCAT('Plano de ação da não conformidade ', $nc)", $P,
+                "`nc_planodeacao` pa\n WHERE pa.`CODUSUARIO` > 0 AND COALESCE(pa.`STATUS`, 0) < 100 AND " . self::janela($P));
         } else $fora['PLANO_NC'] = 'sem nc_planodeacao';
 
         if ($tem('green_tasks', 'codtarefa', 'codusuario_destino', 'data_limite', 'status', 'titulo')) {

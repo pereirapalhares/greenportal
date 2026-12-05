@@ -15,6 +15,11 @@ declare(strict_types=1);
  * Programas: GREEN_PYTHON (padrão E:\Python37\python.exe) com pypdfium2 (e Pillow para as miniaturas):
  *   E:\Python37\python.exe -m pip install pypdfium2
  *
+ * Entrega 6 (05/12/2026): OCR das páginas escaneadas. Quando a fila está vazia, o serviço lê com o Tesseract
+ * (GREEN_TESSERACT ou tools\OCR\tesseract.exe, idiomas por+eng) as páginas que ficaram sem texto nos índices marcados com
+ * ocr.pendente (scripts/visualizador_ocr.py), aos poucos: cada passada trabalha até o fim do tempo da execução e a próxima
+ * continua. O texto lido entra na busca do visualizador; ocr/pNNNN.json guarda a posição das palavras para o destaque.
+ *
  * Uso:
  *   php scripts\visualizador-preparo-worker.php                     atende a fila (o que o orquestrador executa)
  *   php scripts\visualizador-preparo-worker.php --diagnostico       confere Python, pypdfium2, Pillow, cache e fila
@@ -23,6 +28,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/classes/GreenPortalDatabase.php';
 require_once dirname(__DIR__) . '/classes/VisualizadorIndice.php';
+require_once dirname(__DIR__) . '/classes/FilaServico.php'; // 05/12/2026: comparação de revisões e texto de arquivos (trilha 2)
 
 const VP_TEMPO_EXECUCAO = 50;            // segundos pegando pedidos novos por execução
 const VP_TEMPO_PDF = 900;                // tempo máximo de preparo de um PDF
@@ -42,6 +48,9 @@ $windows = DIRECTORY_SEPARATOR === '\\';
 $raiz = dirname(__DIR__);
 $runtime = $raiz . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'runtime';
 $script = __DIR__ . DIRECTORY_SEPARATOR . 'visualizador_indice.py';
+$scriptOcr = __DIR__ . DIRECTORY_SEPARATOR . 'visualizador_ocr.py';
+const VP_OCR_DPI = 200;
+const VP_OCR_IDIOMA = 'por+eng';
 
 function vp_log(string $texto): void
 {
@@ -58,6 +67,54 @@ function vp_python(): ?string
     foreach ([$cfg, 'E:\\Python37\\python.exe'] as $c) if ($c !== '' && is_file($c)) return $c;
     if (!$windows) foreach (['/usr/bin/python3', '/usr/local/bin/python3'] as $c) if (is_file($c)) return $c;
     return null;
+}
+
+function vp_tesseract(): ?string
+{
+    global $env, $raiz;
+    $cfg = trim((string)($env['GREEN_TESSERACT'] ?? (getenv('GREEN_TESSERACT') ?: '')), "\"' ");
+    foreach ([$cfg, $raiz . DIRECTORY_SEPARATOR . 'tools' . DIRECTORY_SEPARATOR . 'OCR' . DIRECTORY_SEPARATOR . 'tesseract.exe', '/usr/bin/tesseract', '/usr/local/bin/tesseract'] as $c)
+        if ($c !== '' && is_file($c)) return $c;
+    return null;
+}
+
+/**
+ * Uma passada de OCR: pega o índice marcado com ocr.pendente há mais tempo e lê páginas até $ate (timestamp).
+ * Devolve true se trabalhou (havia pendência), false se não havia nada a fazer.
+ */
+function vp_ocr_passo(int $ate, ?string $python): bool
+{
+    global $scriptOcr;
+    $restante = $ate - time();
+    if ($python === null || $restante < 8 || !is_file($scriptOcr)) return false;
+    $marcas = glob(VisualizadorIndice::pastaBase() . DIRECTORY_SEPARATOR . '*' . DIRECTORY_SEPARATOR . 'ocr.pendente') ?: [];
+    if (!$marcas) return false;
+    usort($marcas, static fn($a, $b) => (int)@filemtime($a) <=> (int)@filemtime($b));
+    $tesseract = vp_tesseract();
+    foreach ($marcas as $marca) {
+        $pasta = dirname($marca);
+        $chave = basename($pasta);
+        $origem = trim((string)@file_get_contents($marca));
+        // PDF apagado ou alterado depois do preparo: o índice é de outra revisão; não lê
+        if ($origem === '' || !is_file($origem) || VisualizadorIndice::chave($origem) !== $chave || $tesseract === null) {
+            @unlink($marca);
+            vp_log('OCR descartado ' . $chave . ($tesseract === null ? ' (Tesseract não encontrado)' : ' (arquivo alterado ou removido)'));
+            continue;
+        }
+        $limite = max(5, $restante - 5);
+        $r = vp_executar([$python, $scriptOcr, $origem, $pasta, '--tesseract=' . $tesseract, '--limite=' . $limite, '--dpi=' . VP_OCR_DPI, '--idioma=' . VP_OCR_IDIOMA], $limite + 150, $pasta);
+        $linha = '';
+        foreach (preg_split('/\R/', $r['saida']) ?: [] as $l) if (str_starts_with(trim($l), '{')) $linha = trim($l);
+        $res = $linha !== '' ? (json_decode($linha, true) ?: []) : [];
+        if ($r['tempo_esgotado']) vp_log('OCR tempo esgotado ' . basename($origem));
+        elseif (!$res) vp_log('OCR ERRO ' . basename($origem) . ' | ' . mb_substr(trim((string)preg_replace('/\s+/', ' ', $r['erro'] !== '' ? $r['erro'] : $r['saida'])), -400));
+        else vp_log(sprintf('OCR %s %d/%d pág.%s %.1fs%s', basename($origem), (int)($res['feitas'] ?? 0), (int)($res['total'] ?? 0), !empty($res['concluido']) ? ' concluído' : '',
+            (float)($res['segundos'] ?? 0), !empty($res['erro']) ? ' | ' . $res['erro'] : ''));
+        @touch($marca); // vai para o fim da fila de OCR: os outros documentos também andam
+        if (!empty($res['concluido'])) @unlink($marca);
+        return true;
+    }
+    return false;
 }
 
 /** Executa sem shell, com tempo máximo (mata a árvore de processos ao estourar). */
@@ -137,6 +194,10 @@ if ($opcao('diagnostico') !== null) {
         $r['pypdfium2'] = $p['codigo'] === 0 ? $p['saida'] : 'FALTANDO -> ' . $r['python'] . ' -m pip install pypdfium2';
         $p = vp_executar([$r['python'], '-c', 'import PIL;print(PIL.__version__)'], 30, $tmp);
         $r['pillow_miniaturas'] = $p['codigo'] === 0 ? $p['saida'] : 'FALTANDO (sem miniaturas) -> ' . $r['python'] . ' -m pip install pillow';
+        $te = vp_tesseract();
+        $r['tesseract_ocr'] = $te ?? 'NÃO ENCONTRADO (GREEN_TESSERACT ou tools\\OCR\\tesseract.exe): PDFs escaneados ficam sem busca';
+        if ($te !== null) { $p = vp_executar([$te, '--list-langs'], 30, $tmp); $r['tesseract_idiomas'] = trim((string)preg_replace('/\s+/', ' ', $p['saida'] . ' ' . $p['erro'])); }
+        $r['ocr_pendentes'] = count(glob(VisualizadorIndice::pastaBase() . DIRECTORY_SEPARATOR . '*' . DIRECTORY_SEPARATOR . 'ocr.pendente') ?: []);
         vp_apagar($tmp);
     } else $r['python'] = 'NÃO ENCONTRADO (GREEN_PYTHON no .env ou E:\\Python37\\python.exe)';
     $r['indices_no_cache'] = count(glob($base . DIRECTORY_SEPARATOR . '*', GLOB_ONLYDIR) ?: []);
@@ -205,7 +266,13 @@ $feitos = 0; $erros = 0;
 while (time() < $fim) {
     try { $pedido = $chamar('CALL sp_visualizador_preparo_proximo()')[0] ?? null; }
     catch (Throwable $e) { vp_log('ERRO fila: ' . $e->getMessage()); break; }
-    if ($pedido === null) { sleep(2); continue; }
+    // Fila de preparo vazia: primeiro a fila de serviços da trilha 2 (comparação de revisões, texto de arquivos), depois o OCR
+    // em fatias de até 25 s (o que a tela pede não espera mais do que isso)
+    if ($pedido === null) {
+        if (FilaServico::atender('trilha2', $fim, $python, PHP_BINARY, 'vp_log') > 0) continue;
+        if (!vp_ocr_passo(min($fim, time() + 25), $python)) sleep(1);
+        continue;
+    }
     $chave = (string)$pedido['chave']; $origem = (string)$pedido['origem'];
     $inicio = microtime(true);
     $status = 'CONCLUIDO'; $erro = null; $paginas = null; $semTexto = null; $bytes = null;
@@ -219,6 +286,7 @@ while (time() < $fim) {
         if (VisualizadorIndice::meta($chave) === null) vp_preparar($origem, $chave, $python);
         $meta = VisualizadorIndice::meta($chave) ?? [];
         $paginas = (int)($meta['paginas'] ?? 0); $semTexto = (int)($meta['sem_texto'] ?? 0);
+        if ($semTexto > 0) VisualizadorIndice::ocrPedir($chave, $origem, $meta); // entrega 6: as páginas escaneadas entram na fila de OCR
     } catch (Throwable $e) {
         $status = 'ERRO'; $erro = $e->getMessage(); $erros++;
     }

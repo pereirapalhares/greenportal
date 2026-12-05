@@ -21,6 +21,8 @@ require_once dirname(__DIR__, 2) . '/classes/UsuarioSessao.php';
 require_once dirname(__DIR__, 2) . '/classes/GedPermissaoTipo.php';
 require_once dirname(__DIR__, 2) . '/classes/VisualizadorComentarios.php';
 require_once dirname(__DIR__, 2) . '/classes/VisualizadorConfig.php';
+require_once dirname(__DIR__, 2) . '/classes/VisualizadorCarimbos.php';
+require_once dirname(__DIR__, 2) . '/classes/GedTipos.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
@@ -37,6 +39,10 @@ if ($escrita && ($metodo !== 'POST' || !hash_equals((string)($_SESSION['visualiz
 }
 $usuario = (int)($_SESSION['usuario']['codusuario'] ?? 0);
 $nome = (string)($_SESSION['usuario']['nome'] ?? $_SESSION['usuario']['userid'] ?? '');
+$login = (string)($_SESSION['usuario']['login'] ?? $_SESSION['usuario']['userid'] ?? '');
+$perfilCodigo = (string)($_SESSION['usuario']['codigo_perfil'] ?? '');
+$empresaNome = (string)($_SESSION['tenant']['nome'] ?? $_SESSION['tenant']['empresa_nome'] ?? '');
+$idiomaSessao = IdiomaService::idioma();
 session_write_close();
 
 try {
@@ -113,7 +119,19 @@ try {
         if ($atual ? !$svc->acoes($atual, $perm)['editar'] : !$perm['comentar']) $sem();
         $dados = ['tipo' => $tipo, 'valor' => $valor, 'arquivo' => $arquivo] + array_intersect_key($corpo, array_flip(['pagina', 'ferramenta', 'geometria', 'cor', 'texto', 'trecho', 'categoria', 'visibilidade', 'responsavel', 'prazo']));
         if ($atual) { $dados['pagina'] = (int)$atual['pagina']; $dados['ferramenta'] = (string)$atual['ferramenta']; }
-        try { [$c, $novoResp] = $svc->salvar($dados, $perm, $atual); }
+        $extra = [];
+        if (!$atual && strtoupper((string)($dados['ferramenta'] ?? '')) === 'CARIMBO') {
+            // carimbo (migração 440): o servidor confere se o carimbo vale para o registro (unidade, tipo e perfil) e monta o conteúdo
+            $unidade = GedTipos::unidade($tenant, $tipo, $valor);
+            $ctx = ['usuario' => $nome, 'login' => $login, 'perfil' => $perfilCodigo, 'empresa' => $empresaNome, 'idioma' => $idiomaSessao,
+                'unidade' => $unidade > 0 ? (VisualizadorCarimbos::unidades($tenant)[$unidade] ?? '') : '',
+                'documento' => (string)preg_replace('/^\d{8}_\d{6}_[0-9a-f]{8}_/', '', $arquivo), 'pagina' => (string)max(1, (int)($dados['pagina'] ?? 1))];
+            try { $congelado = VisualizadorCarimbos::congelar($tenant, (int)($corpo['carimbo'] ?? 0), $tipo, $unidade, $perfilCodigo, $ctx, (string)($corpo['digitado'] ?? '')); }
+            catch (InvalidArgumentException) { $json(['ok' => false, 'message' => $t('digitado', 'Preencha o campo do carimbo.', 'Fill in the stamp field.', 'Complete el campo del sello.')], 422); }
+            if ($congelado === null) $sem();
+            $extra = ['carimbo' => $congelado];
+        }
+        try { [$c, $novoResp] = $svc->salvar($dados, $perm, $atual, $extra); }
         catch (InvalidArgumentException $e) {
             $msg = match ($e->getMessage()) {
                 'texto' => $t('texto', 'Escreva o comentário.', 'Write the comment.', 'Escriba el comentario.'),

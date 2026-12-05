@@ -491,7 +491,7 @@ final class ModuloLegalRequisitosGrid
     </div>
     <form class="menu-grid-form" id="requisitosLegaisGridForm">
         <div class="menu-grid-scroll">
-        <table class="table table-sm menu-batch-grid" id="requisitosLegaisBatchGrid" data-help="requisitos-grid">
+        <?php require_once __DIR__ . '/GridAssociacoes.php'; /* seta de associações (05/12/2026) */ $assocAttr = GridAssociacoes::atributo(GridAssociacoes::configuracao((array)$columns, 'CODLEGISLACAXEMPRESA'), 'CODLEGISLACAXEMPRESA', 'REQUISITOS_LEGAIS'); ?><table class="table table-sm menu-batch-grid" id="requisitosLegaisBatchGrid" data-help="requisitos-grid"<?= $assocAttr ?>>
                 <thead><tr>
                     <?php foreach ($columns as $field => $fieldCfg): $options = $fieldCfg['options'] ?? null; ?>
                         <th data-column="<?= $e($field) ?>" style="width:<?= (int)($prefs[$field]['largura'] ?? 150) ?>px">
@@ -532,7 +532,7 @@ final class ModuloLegalRequisitosGrid
     'comum.msg.exportacao_solicitada' => ['pt' => 'Exportação solicitada; acompanhe os alertas.', 'en' => 'Export requested; follow the alerts.', 'es' => 'Exportación solicitada; siga las alertas.'],
     'modulolegal_requisitoslegais.erro.solicitar_analise_ia' => ['pt' => 'Não foi possível solicitar a análise de IA.', 'en' => 'The AI analysis could not be requested.', 'es' => 'No fue posible solicitar el análisis de IA.'],
 ]) ?>
-<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script><script src="../assets/js/visualizador-pdf.js?v=6"></script><script src="../assets/js/requisitos-colunas-fix.js?v=3"></script><script src="../assets/js/modulo-legal-requisitos.js?v=20"></script><script src="../assets/js/requisitos-lote.js?v=1"></script><script src="../assets/js/legislacao-grupos.js?v=2"></script><script src="../assets/js/requisitos-relacionamentos-extra.js?v=3"></script><script src="../assets/js/associacoes-contagem.js?v=6"></script><script src="../assets/js/grid-sort.js?v=2"></script><script src="../assets/js/grid-pagination.js?v=26"></script><script src="../assets/js/grid-column-filters.js?v=4"></script><script src="../assets/js/grid-loading.js?v=5"></script><script src="../assets/js/requisitos-toolbar-grupos.js?v=1"></script>
+<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script><script src="../assets/js/visualizador-pdf.js?v=7"></script><script src="../assets/js/requisitos-colunas-fix.js?v=3"></script><script src="../assets/js/modulo-legal-requisitos.js?v=20"></script><script src="../assets/js/requisitos-lote.js?v=1"></script><script src="../assets/js/legislacao-grupos.js?v=2"></script><script src="../assets/js/requisitos-relacionamentos-extra.js?v=3"></script><?= $assocAttr !== '' ? GridAssociacoes::assets() : '' ?><script src="../assets/js/associacoes-contagem.js?v=6"></script><script src="../assets/js/grid-sort.js?v=2"></script><script src="../assets/js/grid-pagination.js?v=26"></script><script src="../assets/js/grid-column-filters.js?v=4"></script><script src="../assets/js/grid-loading.js?v=5"></script><script src="../assets/js/requisitos-toolbar-grupos.js?v=1"></script>
 <script>
 (function ($) {
     $(document).on('click', '.modulo-legal-requisitos-fragment [data-open-guide-requisitos]', function () {

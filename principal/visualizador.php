@@ -40,8 +40,10 @@ if (empty($permissao['pode_visualizar'])) { http_response_code(403); exit($h($t(
 $ext = strtolower(pathinfo($arquivo, PATHINFO_EXTENSION));
 $formato = VisualizadorPrevia::formato($ext);
 $alvo = VisualizadorPrevia::alvo($ext);
-// Este visualizador trata PDF e o que vira PDF; os demais formatos continuam no visualizador atual
-if (!($formato === 'pdf' || ($formato === 'previa' && $alvo === 'pdf'))) {
+// Este visualizador trata PDF, o que vira PDF e, desde a migração 442, as fotos (JPG, PNG, GIF, BMP, WEBP: embrulhadas em PDF
+// no servidor); os demais formatos continuam no visualizador atual
+$fotoPdf = $formato === 'imagem' && is_file(dirname(__DIR__) . '/classes/VisualizadorImagem.php') && (require_once dirname(__DIR__) . '/classes/VisualizadorImagem.php') && VisualizadorImagem::suportada($ext);
+if (!($formato === 'pdf' || ($formato === 'previa' && $alvo === 'pdf') || $fotoPdf)) {
     header('Location: visualizador_arquivo.php?' . http_build_query(['u' => $u, 'classico' => 1]), true, 302);
     exit;
 }
@@ -66,22 +68,55 @@ require_once dirname(__DIR__) . '/classes/VisualizadorComentarios.php';
 if (empty($_SESSION['visualizador_csrf'])) $_SESSION['visualizador_csrf'] = bin2hex(random_bytes(32));
 $csrfVisualizador = (string)$_SESSION['visualizador_csrf'];
 $permComentarios = VisualizadorComentarios::permissoes();
+// Carimbos e marcas d'água (migração 440): os que valem para a unidade do registro, o tipo do documento e o perfil
+$carimbosTela = []; $marcasTela = [];
+try {
+    if (isset($tenant)) {
+        require_once dirname(__DIR__) . '/classes/VisualizadorCarimbos.php';
+        require_once dirname(__DIR__) . '/classes/GedTipos.php';
+        $unidadeRegistro = GedTipos::unidade($tenant, $tipo, $valor);
+        $ctxMarca = ['usuario' => (string)($_SESSION['usuario']['nome'] ?? ''), 'login' => (string)($_SESSION['usuario']['login'] ?? $_SESSION['usuario']['userid'] ?? ''),
+            'perfil' => (string)($_SESSION['usuario']['codigo_perfil'] ?? ''), 'empresa' => (string)($_SESSION['tenant']['nome'] ?? $_SESSION['tenant']['empresa_nome'] ?? ''),
+            'unidade' => $unidadeRegistro > 0 ? (VisualizadorCarimbos::unidades($tenant)[$unidadeRegistro] ?? '') : '',
+            'documento' => (string)preg_replace('/^\d{8}_\d{6}_[0-9a-f]{8}_/', '', $arquivo), 'idioma' => IdiomaService::idioma()];
+        $marcasTela = VisualizadorCarimbos::marcasTela($tenant, $tipo, $unidadeRegistro, $ctxMarca);
+        if ($permComentarios['comentar']) $carimbosTela = VisualizadorCarimbos::carimbosTela($tenant, $tipo, $unidadeRegistro, $ctxMarca['perfil'], $ctxMarca['idioma']);
+    }
+} catch (Throwable) { /* sem a migração 440: sem carimbos e sem marca d'água */ }
+// Cópia controlada (migração 441): Baixar e Imprimir geram no servidor o PDF com marca d'água, carimbos, rodapé e QR
+$copiaLigada = false; $podeOriginal = true;
+try {
+    if ($podeBaixar && isset($tenant)) {
+        require_once dirname(__DIR__) . '/classes/VisualizadorCopia.php';
+        $copiaLigada = VisualizadorCopia::ligada($tenant) && GreenPortalDatabase::call($tenant, 'CALL sp_crud_select(:t,NULL,NULL,1,0)', ['t' => 'vw_doc_copias']) !== null;
+        // migração 442: com a cópia ligada, o original (sem marca d'água) só para os perfis de ORIGINAL_PERFIS ou quem enviou o arquivo
+        if ($copiaLigada) $podeOriginal = VisualizadorCopia::podeOriginal($tenant, (string)($_SESSION['usuario']['codigo_perfil'] ?? '')) || isset(GedPermissaoTipo::arquivosDoUsuario($tenant, $tipo, $valor)[$arquivo]);
+    }
+}
+catch (Throwable) { $copiaLigada = false; /* sem a migração 441 */ }
 session_write_close();
 
 $api = 'api/gestao_arquivos.php?';
 $urls = [
     'ver' => $formato === 'pdf' ? $api . http_build_query($q + ['action' => 'visualizar']) : '',
-    'estado_previa' => $formato === 'previa' ? $api . http_build_query($q + ['action' => 'previa_estado']) : '',
+    'estado_previa' => $formato !== 'pdf' ? $api . http_build_query($q + ['action' => 'previa_estado']) : '',
     'indice' => $api . http_build_query($q + ['action' => 'indice_estado']),
     'buscar' => $api . http_build_query($q + ['action' => 'buscar']),
     'miniatura' => $api . http_build_query($q + ['action' => 'miniatura']),
+    'ocr' => $api . http_build_query($q + ['action' => 'ocr_pagina']),
+    // entrega 6: comparar com outro arquivo do mesmo registro (lista dos arquivos, base da API e diferenças de texto)
+    'lista' => $api . http_build_query(array_diff_key($q, ['arquivo' => 1]) + ['action' => 'list']),
+    'api_base' => $api . http_build_query(array_diff_key($q, ['arquivo' => 1])),
+    'comparar' => $api . http_build_query($q + ['action' => 'comparar']),
     'baixar' => $podeBaixar ? $api . http_build_query($q + ['action' => 'download']) : '',
-    'classico' => 'visualizador_arquivo.php?' . http_build_query(['u' => $u, 'classico' => 1]),
+    'original' => $podeBaixar && $podeOriginal ? $api . http_build_query($q + ['action' => 'download', 'original' => 1]) : '',
+    'copia' => $podeBaixar ? $api . http_build_query($q + ['action' => 'copia']) : '',
+    'classico' => $copiaLigada && !$podeOriginal ? '' : 'visualizador_arquivo.php?' . http_build_query(['u' => $u, 'classico' => 1]),
     'proprio' => 'visualizador.php?' . http_build_query(['u' => $u]),
     'ajuda' => 'api/ajuda.php?action=transacao&chaves=VISUALIZADOR',
 ];
 $pagina = max(1, (int)($_GET['p'] ?? 1));
-$comentarios = ['api' => 'api/visualizador_comentarios.php', 'csrf' => $csrfVisualizador, 'tipo' => $tipo, 'valor' => $valor, 'arquivo' => $arquivo,
+$comentarios = ['api' => 'api/visualizador_comentarios.php', 'csrf' => $csrfVisualizador, 'tipo' => $tipo, 'valor' => $valor, 'arquivo' => $arquivo, 'carimbos' => $carimbosTela,
     'permissoes' => $permComentarios, 'cores' => VisualizadorComentarios::CORES, 'foco' => max(0, (int)($_GET['c'] ?? 0))];
 $zoom = max(0, min(400, (int)($_GET['zoom'] ?? 0)));
 $x = static fn(string $k, string $pt, string $en, string $es): string => $t($k, ['pt' => $pt, 'en' => $en, 'es' => $es]);
@@ -116,6 +151,37 @@ $T = [
     'busca_local' => $x('busca_local', 'O índice do documento ainda está sendo preparado; a busca está sendo feita aqui, página a página.', 'The document index is still being prepared; the search is running here, page by page.', 'El índice del documento aún se está preparando; la búsqueda se hace aquí, página por página.'),
     'sem_texto' => $x('sem_texto', 'Documento escaneado ({n} páginas sem texto): a busca encontra só o que tem texto.', 'Scanned document ({n} pages without text): search only finds text pages.', 'Documento escaneado ({n} páginas sin texto): la búsqueda solo encuentra lo que tiene texto.'),
     'preparando_indice' => $x('preparando_indice', 'Preparando o documento para busca rápida: {f} de {t} páginas.', 'Preparing the document for fast search: {f} of {t} pages.', 'Preparando el documento para búsqueda rápida: {f} de {t} páginas.'),
+    'ocr_lendo' => $x('ocr_lendo', 'Lendo o texto das páginas escaneadas (OCR): {f} de {t}. A busca já encontra o que foi lido.', 'Reading the scanned pages (OCR): {f} of {t}. Search already finds what has been read.', 'Leyendo las páginas escaneadas (OCR): {f} de {t}. La búsqueda ya encuentra lo leído.'),
+    'ocr_pronto' => $x('ocr_pronto', '{n} página(s) escaneada(s) lida(s) por OCR: a busca encontra o texto delas.', '{n} scanned page(s) read by OCR: search finds their text.', '{n} página(s) escaneada(s) leída(s) por OCR: la búsqueda encuentra su texto.'),
+    'cp_fila' => $x('cp_fila', '{n} pedido(s) na frente', '{n} request(s) ahead', '{n} pedido(s) adelante'),
+    'cp_parado' => $x('cp_parado', 'O serviço do servidor ainda não começou; se demorar, confira Administração › Serviços.', 'The server service has not started yet; if it takes long, check Administration › Services.', 'El servicio del servidor aún no empezó; si tarda, revise Administración › Servicios.'),
+    'cmp_botao' => $x('cmp_botao', 'Comparar com outra revisão', 'Compare with another revision', 'Comparar con otra revisión'),
+    'cmp_titulo' => $x('cmp_titulo', 'Comparação de revisões', 'Revision comparison', 'Comparación de revisiones'),
+    'cmp_escolher' => $x('cmp_escolher', 'Comparar com', 'Compare with', 'Comparar con'),
+    'cmp_explica' => $x('cmp_explica', 'Escolha outro arquivo deste registro (por exemplo, a revisão anterior).', 'Pick another file of this record (for example, the previous revision).', 'Elija otro archivo de este registro (por ejemplo, la revisión anterior).'),
+    'cmp_nenhum' => $x('cmp_nenhum', 'Não há outro arquivo deste registro que possa ser comparado.', 'There is no other file in this record that can be compared.', 'No hay otro archivo de este registro que pueda compararse.'),
+    'cmp_revisao' => $x('cmp_revisao', 'Revisão {v} (anterior)', 'Revision {v} (previous)', 'Revisión {v} (anterior)'),
+    'cmp_aberto' => $x('cmp_aberto', 'Aberto', 'Open', 'Abierto'),
+    'cmp_outro' => $x('cmp_outro', 'Comparado', 'Compared', 'Comparado'),
+    'cmp_trocar' => $x('cmp_trocar', 'Escolher outro arquivo', 'Pick another file', 'Elegir otro archivo'),
+    'cmp_lado' => $x('cmp_lado', 'Lado a lado', 'Side by side', 'Lado a lado'),
+    'cmp_sobrepor' => $x('cmp_sobrepor', 'Sobrepor', 'Overlay', 'Superponer'),
+    'cmp_diferencas' => $x('cmp_diferencas', 'Diferenças', 'Differences', 'Diferencias'),
+    'cmp_igual' => $x('cmp_igual', 'Igual nos dois', 'Same in both', 'Igual en ambos'),
+    'cmp_so_a' => $x('cmp_so_a', 'Só no aberto', 'Only in the open one', 'Solo en el abierto'),
+    'cmp_so_b' => $x('cmp_so_b', 'Só no comparado', 'Only in the compared one', 'Solo en el comparado'),
+    'cmp_so_no_aberto' => $x('cmp_so_no_aberto', 'Página só no aberto', 'Page only in the open one', 'Página solo en el abierto'),
+    'cmp_so_no_outro' => $x('cmp_so_no_outro', 'Página só no comparado', 'Page only in the compared one', 'Página solo en el comparado'),
+    'cmp_calculando' => $x('cmp_calculando', 'Comparando o texto...', 'Comparing the text...', 'Comparando el texto...'),
+    'cmp_preparando' => $x('cmp_preparando', 'Preparando os documentos para comparar o texto (serviço do orquestrador)...', 'Preparing the documents to compare the text (orchestrator service)...', 'Preparando los documentos para comparar el texto (servicio del orquestador)...'),
+    'cmp_resumo' => $x('cmp_resumo', '{n} página(s) com diferença de texto; {i} igual(is).', '{n} page(s) with text differences; {i} identical.', '{n} página(s) con diferencias de texto; {i} igual(es).'),
+    'cmp_sem_diferencas' => $x('cmp_sem_diferencas', 'O texto dos dois documentos é igual. Use "Sobrepor" para ver diferenças de desenho.', 'The text of both documents is the same. Use "Overlay" to see drawing differences.', 'El texto de ambos documentos es igual. Use "Superponer" para ver diferencias de dibujo.'),
+    'cmp_ocr_pendente' => $x('cmp_ocr_pendente', 'O texto das páginas escaneadas ainda está sendo lido (OCR); a lista se completa sozinha.', 'The scanned pages are still being read (OCR); the list completes itself.', 'Las páginas escaneadas aún se están leyendo (OCR); la lista se completa sola.'),
+    'cmp_pag_alterada' => $x('cmp_pag_alterada', 'Página {a} × {b}: {n} alteração(ões)', 'Page {a} × {b}: {n} change(s)', 'Página {a} × {b}: {n} cambio(s)'),
+    'cmp_pag_incluida' => $x('cmp_pag_incluida', 'Página {b} só no comparado', 'Page {b} only in the compared one', 'Página {b} solo en el comparado'),
+    'cmp_pag_retirada' => $x('cmp_pag_retirada', 'Página {a} só no aberto', 'Page {a} only in the open one', 'Página {a} solo en el abierto'),
+    'cmp_alteracoes' => $x('cmp_alteracoes', '{n} alteração(ões)', '{n} change(s)', '{n} cambio(s)'),
+    'cmp_erro' => $x('cmp_erro', 'Não foi possível comparar agora.', 'Could not compare right now.', 'No fue posible comparar ahora.'),
     'link' => $x('link', 'Copiar link desta página', 'Copy link to this page', 'Copiar enlace de esta página'),
     'link_copiado' => $x('link_copiado', 'Link da página {n} copiado.', 'Link to page {n} copied.', 'Enlace de la página {n} copiado.'),
     'baixar' => $x('baixar', 'Baixar', 'Download', 'Descargar'),
@@ -142,6 +208,15 @@ $T = [
     'c_responsavel' => $x('c_responsavel', 'Responsável', 'Assigned to', 'Responsable'),
     'c_sem_responsavel' => $x('c_sem_responsavel', '— ninguém —', '— nobody —', '— nadie —'),
     'c_prazo' => $x('c_prazo', 'Prazo', 'Due', 'Plazo'),
+    'c_textos' => $x('c_textos', 'Mostrar os textos na página', 'Show the texts on the page', 'Mostrar los textos en la página'),
+    'c_rotulo' => $x('c_rotulo', 'Texto na página', 'Text on the page', 'Texto en la página'),
+    'c_rot_AUTO' => $x('c_rot_auto', 'Automático', 'Automatic', 'Automático'),
+    'c_rot_DENTRO' => $x('c_rot_dentro', 'Dentro da marcação', 'Inside the markup', 'Dentro de la marcación'),
+    'c_rot_DIREITA' => $x('c_rot_direita', 'À direita', 'On the right', 'A la derecha'),
+    'c_rot_ESQUERDA' => $x('c_rot_esquerda', 'À esquerda', 'On the left', 'A la izquierda'),
+    'c_rot_ACIMA' => $x('c_rot_acima', 'Acima', 'Above', 'Arriba'),
+    'c_rot_ABAIXO' => $x('c_rot_abaixo', 'Abaixo', 'Below', 'Abajo'),
+    'c_rot_OCULTO' => $x('c_rot_oculto', 'Não mostrar', 'Do not show', 'No mostrar'),
     'c_digite_nome' => $x('c_digite_nome', 'Digite o nome e escolha', 'Type the name and pick', 'Escriba el nombre y elija'),
     'c_escolha_resp' => $x('c_escolha_resp', 'Escolha o responsável na lista (ou deixe em branco).', 'Pick the person from the list (or leave it blank).', 'Elija el responsable en la lista (o déjelo en blanco).'),
     'c_salvar' => $x('c_salvar', 'Salvar', 'Save', 'Guardar'),
@@ -183,6 +258,31 @@ $T = [
     'f_NUVEM' => $x('f_nuvem', 'Nuvem de revisão', 'Revision cloud', 'Nube de revisión'),
     'f_MAO_LIVRE' => $x('f_mao_livre', 'Mão livre', 'Freehand', 'Mano alzada'),
     'f_cor' => $x('f_cor', 'Cor', 'Color', 'Color'),
+    'f_CARIMBO' => $x('f_carimbo', 'Carimbo', 'Stamp', 'Sello'),
+    'cp_titulo_BAIXAR' => $x('cp_titulo_baixar', 'Baixar cópia controlada', 'Download controlled copy', 'Descargar copia controlada'),
+    'cp_titulo_IMPRIMIR' => $x('cp_titulo_imprimir', 'Imprimir cópia controlada', 'Print controlled copy', 'Imprimir copia controlada'),
+    'cp_explica' => $x('cp_explica', 'A cópia sai com a marca d\'água da empresa, os carimbos aplicados, um rodapé com o seu nome, a data e o código da cópia e o QR de verificação. Fica registrada.', 'The copy carries the company watermark, the stamps applied, a footer with your name, the date and the copy code, and the verification QR. It is logged.', 'La copia sale con la marca de agua de la empresa, los sellos aplicados, un pie con su nombre, la fecha y el código de la copia y el QR de verificación. Queda registrada.'),
+    'cp_original' => $x('cp_original', 'Baixar o arquivo original (sem marca d\'água)', 'Download the original file (no watermark)', 'Descargar el archivo original (sin marca de agua)'),
+    'cp_original_aviso' => $x('cp_original_aviso', 'O seu perfil pode baixar o original. O download fica registrado na auditoria.', 'Your profile can download the original. The download is logged.', 'Su perfil puede descargar el original. La descarga queda registrada.'),
+    'cp_marcacoes' => $x('cp_marcacoes', 'Incluir as marcações e, no fim, a lista dos comentários', 'Include the markups and, at the end, the list of comments', 'Incluir las marcaciones y, al final, la lista de comentarios'),
+    'cp_gerar_BAIXAR' => $x('cp_gerar_baixar', 'Baixar', 'Download', 'Descargar'),
+    'cp_gerar_IMPRIMIR' => $x('cp_gerar_imprimir', 'Imprimir', 'Print', 'Imprimir'),
+    'cp_gerando' => $x('cp_gerando', 'Gerando a cópia controlada…', 'Creating the controlled copy…', 'Generando la copia controlada…'),
+    'cp_pronta' => $x('cp_pronta', 'Cópia controlada gerada: código', 'Controlled copy created: code', 'Copia controlada generada: código'),
+    'cp_erro' => $x('cp_erro', 'Não foi possível gerar a cópia controlada agora.', 'Could not create the controlled copy right now.', 'No fue posible generar la copia controlada ahora.'),
+    'c_dica_CARIMBO' => $x('c_dica_carimbo', 'Escolha o carimbo e clique no lugar da página onde ele vai. Esc cancela.', 'Pick the stamp and click where it goes on the page. Esc cancels.', 'Elija el sello y haga clic donde va en la página. Esc cancela.'),
+    'c_aplicar_carimbo' => $x('c_aplicar_carimbo', 'Aplicar carimbo', 'Apply stamp', 'Aplicar sello'),
+    'c_carimbo_aviso' => $x('c_carimbo_aviso', 'Depois de aplicado, o carimbo não pode ser alterado; só cancelado, com motivo.', 'Once applied, the stamp cannot be changed; only cancelled, with a reason.', 'Una vez aplicado, el sello no puede modificarse; solo cancelarse, con motivo.'),
+    'c_obs_carimbo' => $x('c_obs_carimbo', 'Comentário (opcional)', 'Comment (optional)', 'Comentario (opcional)'),
+    'campo_USUARIO' => $x('campo_usuario', 'Por', 'By', 'Por'),
+    'campo_LOGIN' => $x('campo_login', 'Login', 'Login', 'Usuario'),
+    'campo_PERFIL' => $x('campo_perfil', 'Perfil', 'Profile', 'Perfil'),
+    'campo_DATA' => $x('campo_data', 'Data', 'Date', 'Fecha'),
+    'campo_HORA' => $x('campo_hora', 'Hora', 'Time', 'Hora'),
+    'campo_EMPRESA' => $x('campo_empresa', 'Empresa', 'Company', 'Empresa'),
+    'campo_UNIDADE' => $x('campo_unidade', 'Unidade', 'Unit', 'Unidad'),
+    'campo_DOCUMENTO' => $x('campo_documento', 'Documento', 'Document', 'Documento'),
+    'campo_PAGINA' => $x('campo_pagina', 'Página', 'Page', 'Página'),
 ];
 $idioma = IdiomaService::idioma();
 ?><!doctype html>
@@ -192,7 +292,7 @@ $idioma = IdiomaService::idioma();
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $h($arquivo) ?></title>
 <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2">
-<link rel="stylesheet" href="../assets/css/visualizador.css?v=4">
+<link rel="stylesheet" href="../assets/css/visualizador.css?v=8">
 </head>
 <body class="vz<?= $podeBaixar ? '' : ' vz-protegido' ?>">
 <header class="vz-barra" role="toolbar">
@@ -225,13 +325,14 @@ $idioma = IdiomaService::idioma();
         <button type="button" class="vz-btn" data-vz="marcar" aria-pressed="false" title="<?= $h($T['c_marcar']) ?>"><i class="bi bi-pencil-square" aria-hidden="true"></i> <span class="vz-rotulo"><?= $h($T['c_marcar']) ?></span></button>
         <?php endif; ?>
         <button type="button" class="vz-btn" data-vz="comentarios" title="<?= $h($T['c_titulo']) ?>" aria-label="<?= $h($T['c_titulo']) ?>"><i class="bi bi-chat-square-text"></i><span class="vz-contador" data-vz-com-contador hidden></span></button>
+        <button type="button" class="vz-btn" data-vz="comparar" title="<?= $h($T['cmp_botao']) ?>" aria-label="<?= $h($T['cmp_botao']) ?>"><i class="bi bi-layout-split"></i></button>
         <button type="button" class="vz-btn" data-vz="link" title="<?= $h($T['link']) ?>" aria-label="<?= $h($T['link']) ?>"><i class="bi bi-link-45deg"></i></button>
         <button type="button" class="vz-btn" data-vz="tela-cheia" title="<?= $h($T['tela_cheia']) ?>" aria-label="<?= $h($T['tela_cheia']) ?>"><i class="bi bi-arrows-fullscreen"></i></button>
         <?php if ($podeBaixar): ?>
         <a class="vz-btn vz-primario" data-vz-baixar href="<?= $h($urls['baixar']) ?>" download="<?= $h($arquivo) ?>" title="<?= $h($T['baixar']) ?>"><i class="bi bi-download" aria-hidden="true"></i> <span class="vz-rotulo"><?= $h($T['baixar']) ?></span></a>
         <button type="button" class="vz-btn" data-vz="imprimir" title="<?= $h($T['imprimir']) ?>" aria-label="<?= $h($T['imprimir']) ?>"><i class="bi bi-printer"></i></button>
         <?php endif; ?>
-        <a class="vz-btn" href="<?= $h($urls['classico']) ?>" title="<?= $h($T['classico']) ?>" aria-label="<?= $h($T['classico']) ?>"><i class="bi bi-window-stack"></i></a>
+        <?php if ($urls['classico'] !== ''): ?><a class="vz-btn" href="<?= $h($urls['classico']) ?>" title="<?= $h($T['classico']) ?>" aria-label="<?= $h($T['classico']) ?>"><i class="bi bi-window-stack"></i></a><?php endif; ?>
         <button type="button" class="vz-btn" data-vz="ajuda" title="<?= $h($T['ajuda']) ?>" aria-label="<?= $h($T['ajuda']) ?>"><i class="bi bi-question-circle"></i></button>
     </div>
 </header>
@@ -240,6 +341,10 @@ $idioma = IdiomaService::idioma();
     <?php foreach (['NOTA' => 'bi-pin-angle', 'DESTAQUE' => 'bi-highlighter', 'RETANGULO' => 'bi-square', 'ELIPSE' => 'bi-circle', 'LINHA' => 'bi-slash-lg', 'SETA' => 'bi-arrow-up-right', 'POLIGONO' => 'bi-pentagon', 'NUVEM' => 'bi-cloud', 'MAO_LIVRE' => 'bi-pencil'] as $f => $ic): ?>
     <button type="button" class="vz-btn" data-ferr="<?= $f ?>" aria-pressed="false" title="<?= $h($T['f_' . $f]) ?>"><i class="bi <?= $ic ?>" aria-hidden="true"></i> <span class="vz-rotulo"><?= $h($T['f_' . $f]) ?></span></button>
     <?php endforeach; ?>
+    <?php if ($carimbosTela): ?>
+    <span class="vz-carimbo-escolha"><button type="button" class="vz-btn" data-ferr="CARIMBO" aria-pressed="false" title="<?= $h($T['f_CARIMBO']) ?>"><i class="bi bi-patch-check" aria-hidden="true"></i> <span class="vz-rotulo"><?= $h($T['f_CARIMBO']) ?></span></button>
+        <select class="vz-filtro" data-vz-carimbo aria-label="<?= $h($T['f_CARIMBO']) ?>"><?php foreach ($carimbosTela as $cb): ?><option value="<?= (int)$cb['codcarimbo'] ?>"><?= $h($cb['titulo']) ?></option><?php endforeach; ?></select></span>
+    <?php endif; ?>
     <span class="vz-sep"></span>
     <span class="vz-cores" aria-label="<?= $h($T['f_cor']) ?>"><?php foreach (VisualizadorComentarios::CORES as $i => $c): ?><button type="button" class="vz-cor" data-cor="<?= $h($c) ?>" style="background:<?= $h($c) ?>" aria-pressed="<?= $i === 0 ? 'true' : 'false' ?>" aria-label="<?= $h($T['f_cor'] . ' ' . $c) ?>"></button><?php endforeach; ?></span>
 </div>
@@ -262,6 +367,7 @@ $idioma = IdiomaService::idioma();
         <div class="vz-resultados-topo"><b><?= $h($T['c_titulo']) ?></b>
             <select class="vz-filtro" data-vz-com-filtro aria-label="<?= $h($T['c_titulo']) ?>"><option value="ABERTO"><?= $h($T['c_abertos']) ?></option><option value="TODOS"><?= $h($T['c_todos']) ?></option></select>
             <button type="button" class="vz-btn vz-btn-sm" data-vz="fechar-comentarios" aria-label="<?= $h($T['fechar']) ?>"><i class="bi bi-x-lg"></i></button></div>
+        <label class="vz-com-opcoes"><input type="checkbox" data-vz-com-textos checked> <?= $h($T['c_textos']) ?></label>
         <div class="vz-resultados-info" data-vz-com-info></div>
         <ol class="vz-com-lista" data-vz-com-lista></ol>
     </aside>
@@ -271,9 +377,12 @@ $idioma = IdiomaService::idioma();
     </aside>
 </div>
 <div class="vz-impressao-bloqueada"><?= $h($T['bloqueado']) ?></div>
-<script>window.VZ = <?= json_encode(['urls' => $urls, 'formato' => $formato, 'arquivo' => $arquivo, 'baixar' => $podeBaixar, 'pagina' => $pagina, 'zoom' => $zoom, 'idioma' => $idioma, 'comentarios' => $comentarios, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
+<script>window.VZ = <?= json_encode(['urls' => $urls, 'formato' => $formato, 'arquivo' => $arquivo, 'baixar' => $podeBaixar, 'pagina' => $pagina, 'zoom' => $zoom, 'idioma' => $idioma, 'marcas' => $marcasTela, 'comparaveis' => array_values(array_merge(['pdf', 'jpg', 'jpeg', 'jfif', 'pjpeg', 'png', 'gif', 'bmp', 'webp'], VisualizadorPrevia::OFFICE_PDF, VisualizadorPrevia::CAD)), 'copia' => $copiaLigada, 'comentarios' => $comentarios, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <script src="../assets/vendor/pdfjs/pdf.min.js?v=2"></script>
-<script src="../assets/js/visualizador/visualizador.js?v=5"></script>
-<script src="../assets/js/visualizador/comentarios.js?v=2"></script>
+<script src="../assets/js/visualizador/visualizador.js?v=7"></script>
+<script src="../assets/js/visualizador/comentarios.js?v=5"></script>
+<script src="../assets/js/visualizador/marcas.js?v=1"></script>
+<script src="../assets/js/visualizador/copias.js?v=3"></script>
+<script src="../assets/js/visualizador/comparar.js?v=1"></script>
 </body>
 </html>

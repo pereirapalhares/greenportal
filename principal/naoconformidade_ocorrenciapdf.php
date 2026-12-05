@@ -41,20 +41,9 @@ if (($_GET['formato'] ?? '') === 'html') {
 
 $composerAutoload = dirname(__DIR__) . '/vendor/autoload.php';
 if (is_file($composerAutoload)) {
-    require_once $composerAutoload;
-    $pdfOptions = new Dompdf\Options();
-    $pdfOptions->set('isRemoteEnabled', false);
-    $pdfOptions->set('defaultFont', 'Arial');
-    $dompdf = new Dompdf\Dompdf($pdfOptions);
-    $dompdf->loadHtml($templateHtml, 'UTF-8');
-    $dompdf->setPaper('A4', 'portrait');
-    $dompdf->render();
-    $pdf = $dompdf->output();
-    header('Content-Type: application/pdf');
-    header('Content-Disposition: inline; filename="nao_conformidade_' . (int)$codigo . '.pdf"');
-    header('Content-Length: ' . strlen($pdf));
-    echo $pdf;
-    exit;
+    // 05/12/2026: o PDF (Dompdf) é gerado pelo serviço da trilha 1 (FilaServico), não na requisição
+    require_once dirname(__DIR__) . '/classes/FilaServico.php';
+    FilaServico::responderPdf($templateHtml, 'nao_conformidade_' . (int)$codigo . '.pdf', 'A4', 'portrait', 'Arial');
 }
 
 // Sem o Dompdf: o mesmo relatório em HTML, já abrindo a impressão (salvar como PDF)
