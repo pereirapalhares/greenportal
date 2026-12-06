@@ -162,7 +162,7 @@ $columns = [
 <script src="../assets/js/menu-duplicate.js?v=1"></script>
 <script src="../assets/js/grid-sort.js?v=1"></script>
 
-<script src="../assets/js/grid-column-filters.js?v=5"></script><script src="../assets/js/grid-pagination.js?v=26"></script>
+<script src="../assets/js/grid-column-filters.js?v=5"></script><script src="../assets/js/grid-pagination.js?v=27"></script>
 <script src="../assets/js/grid-loading.js?v=4"></script>
 <script src="../assets/js/grid-ajax.js?v=2"></script>
 <script src="../assets/js/grid-context-fields.js?v=3"></script>

@@ -397,6 +397,6 @@ $columns = ['codpermissao' => adm_t('Código'), 'codperfil' => adm_t('Perfil'), 
 <script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script><script src="../assets/js/seguranca-permissoes.js?v=7-i3"></script><script src="../assets/js/grid-sort.js?v=1"></script><script src="../assets/js/grid-loading.js?v=3"></script>
 <script src="../assets/js/grid-column-filters.js?v=4"></script>
 <script src="../assets/js/grid-ajax.js?v=2"></script>
-<script src="../assets/js/grid-pagination.js?v=26"></script>
+<script src="../assets/js/grid-pagination.js?v=27"></script>
 <script src="../assets/js/grid-column-filters.js?v=4"></script>
 <?php require_once dirname(__DIR__) . '/components/toolbar_grupos.php'; greenPortalToolbarGruposAuto(); ?>

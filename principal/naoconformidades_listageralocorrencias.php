@@ -14,11 +14,10 @@ $escopoProprio = $isMyOccurrences || !$listaTotal;
 
 $gridConfig = [
     'menu' => $isMyOccurrences ? 'NAO_CONFORMIDADES_MINHAS_OCORRENCIAS' : 'NAO_CONFORMIDADES_LISTA_OCORRENCIAS',
-    'title' => [
-        'pt' => 'Lista geral de ocorrências',
-        'en' => 'General occurrence list',
-        'es' => 'Lista general de ocurrencias',
-    ],
+    // 06/12/2026: título de cada tela (Minhas não conformidades usa o mesmo grid)
+    'title' => $isMyOccurrences
+        ? ['pt' => 'Minhas não conformidades', 'en' => 'My nonconformities', 'es' => 'Mis no conformidades']
+        : ['pt' => 'Lista geral de ocorrências', 'en' => 'General occurrence list', 'es' => 'Lista general de ocurrencias'],
     'transaction' => $isMyOccurrences ? 'naoconformidades_minhasocorrencias' : 'naoconformidades_listageralocorrencias',
     'questionnaire_context' => 'QUALITY',
     'questionnaire_origin_fields' => ['CODOCORRENCIA'],
@@ -38,16 +37,19 @@ $gridConfig = [
     'context_or_fields' => $escopoProprio ? ['CODUSUARIO_ENVOLVIDO'] : [],
     'legacy_fixed' => true,
     'legacy_order' => [
-        'DSCUNIDADE', 'NRANO', 'DESCRICAO', 'ARQUIVO', 'ETAPA',
+        'DSCUNIDADE', 'NRANO', 'DESCRICAO', 'ETAPA',
         'NOME_GESTOR', 'NOME_RESPONSAVEL', 'NOME_EMISSOR', 'SITUACAO',
         'DSCAREA', 'DSCTIPOOCORRENCIA', 'DSCTIPONAOCONFORMIDADE',
         'SUMARIO_DA_OCORRENCIA', 'DSCLISTA', 'PROVIDENCIA',
         'DATA_OCORRENCIA', 'ANALISE_DA_PROVIDENCIA', 'DSCTIPOACAO',
         'DSCORIGEMACAO', 'DSCSIGLAGESTAO', 'POSSIBILIDADE', 'RISCO',
         'DATA_DE_CONCLUSAO_PREVISTA', 'ANALISE_DA_CAUSA',
-        'VERIFICACAO_DA_EFICACIA', 'RECUSA_DO_GESTOR', 'NOME_DO_GESTOR',
-        'NOME_DO_RESPONSAVEL', 'CODOCORRENCIA', 'PRAZO_ANALISE', 'ENCERRADO',
+        'VERIFICACAO_DA_EFICACIA', 'RECUSA_DO_GESTOR',
+        'CODOCORRENCIA', 'PRAZO_ANALISE', 'ENCERRADO',
     ],
+    // 06/12/2026: sai a coluna Arquivo (texto do legado, sem link); Nome do Gestor / Nome do Responsável repetiam Gestor e
+    // Responsável e ficam só em "Colunas". A versão faz as preferências antigas de visibilidade valerem de novo uma vez.
+    'columns_version' => 2,
     'button_options' => [
         'save' => false,
         'new' => false,
@@ -58,12 +60,13 @@ $gridConfig = [
         'columns' => true,
     ],
     'fragment_class' => 'nao-conformidades-grid-fragment',
+    // 06/12/2026: seta ▸ à esquerda — anexos e ligações da NC por contexto (ocorrência, análise, plano de ação, fornecedor)
+    'associacoes' => ['tipo' => 'naoconformidade', 'campo' => 'CODOCORRENCIA', 'endpoint' => 'api/nc_associacoes.php', 'extras' => []],
     'extras' => '<button class="btn btn-sm btn-outline-danger grid-crud-button" type="button" data-open-nc-pdf disabled title="Gerar PDF da ocorrência" aria-label="Gerar PDF da ocorrência"><i class="bi bi-file-earmark-pdf"></i></button>',
     'fields' => [
         'DSCUNIDADE' => ['label' => ['pt' => 'Unidade', 'en' => 'Unit', 'es' => 'Unidad'], 'width' => 170, 'readonly' => true, 'filter' => 'select'],
         'NRANO' => ['label' => ['pt' => 'Número/Ano', 'en' => 'Number/Year', 'es' => 'Número/Año'], 'width' => 100, 'readonly' => true],
         'DESCRICAO' => ['label' => ['pt' => 'Descrição', 'en' => 'Description', 'es' => 'Descripción'], 'width' => 300, 'readonly' => true, 'type' => 'textarea'],
-        'ARQUIVO' => ['label' => ['pt' => 'Arquivo', 'en' => 'File', 'es' => 'Archivo'], 'width' => 120, 'readonly' => true],
         'ETAPA' => ['label' => ['pt' => 'Etapa', 'en' => 'Stage', 'es' => 'Etapa'], 'width' => 200, 'readonly' => true, 'filter' => 'select'],
         'NOME_GESTOR' => ['label' => ['pt' => 'Gestor', 'en' => 'Manager', 'es' => 'Gestor'], 'width' => 180, 'readonly' => true, 'filter' => 'select'],
         'NOME_RESPONSAVEL' => ['label' => ['pt' => 'Responsável', 'en' => 'Responsible', 'es' => 'Responsable'], 'width' => 200, 'readonly' => true, 'filter' => 'select'],
@@ -86,8 +89,8 @@ $gridConfig = [
         'ANALISE_DA_CAUSA' => ['label' => ['pt' => 'Análise da Causa', 'en' => 'Cause Analysis', 'es' => 'Análisis de la Causa'], 'width' => 100, 'readonly' => true, 'type' => 'textarea'],
         'VERIFICACAO_DA_EFICACIA' => ['label' => ['pt' => 'Verificação de Eficácia', 'en' => 'Effectiveness Verification', 'es' => 'Verificación de Eficacia'], 'width' => 100, 'readonly' => true, 'type' => 'textarea'],
         'RECUSA_DO_GESTOR' => ['label' => ['pt' => 'Motivo da Recusa', 'en' => 'Reason for Refusal', 'es' => 'Motivo del Rechazo'], 'width' => 200, 'readonly' => true],
-        'NOME_DO_GESTOR' => ['label' => ['pt' => 'Nome do Gestor', 'en' => 'Manager Name', 'es' => 'Nombre del Gestor'], 'width' => 150, 'readonly' => true],
-        'NOME_DO_RESPONSAVEL' => ['label' => ['pt' => 'Nome do Responsável', 'en' => 'Responsible Name', 'es' => 'Nombre del Responsable'], 'width' => 100, 'readonly' => true],
+        'NOME_DO_GESTOR' => ['label' => ['pt' => 'Nome do Gestor', 'en' => 'Manager Name', 'es' => 'Nombre del Gestor'], 'width' => 150, 'readonly' => true, 'default_hidden' => true],
+        'NOME_DO_RESPONSAVEL' => ['label' => ['pt' => 'Nome do Responsável', 'en' => 'Responsible Name', 'es' => 'Nombre del Responsable'], 'width' => 100, 'readonly' => true, 'default_hidden' => true],
         'CODOCORRENCIA' => ['label' => ['pt' => 'Código da Ocorrência', 'en' => 'Occurrence Code', 'es' => 'Código de la Ocurrencia'], 'width' => 0, 'readonly' => true, 'hidden' => true],
         'PRAZO_ANALISE' => ['label' => ['pt' => 'Prazo', 'en' => 'Deadline', 'es' => 'Plazo'], 'width' => 150, 'readonly' => true],
         'ENCERRADO' => ['label' => ['pt' => 'Plano de Ação Encerrado?', 'en' => 'Action Plan Closed?', 'es' => '¿Plan de Acción Cerrado?'], 'width' => 100, 'readonly' => true, 'filter' => 'select'],
@@ -115,5 +118,52 @@ foreach (['NOME_GESTOR', 'NOME_RESPONSAVEL', 'NOME_EMISSOR'] as $campoNome) {
     if ($escopoProprio) $gridConfig['fields'][$campoNome]['options_from_view_context'] = true;
 }
 $gridConfig['fields']['ENCERRADO']['options'] = ['Sim' => 'Sim', 'Não' => 'Não'];
+// 06/12/2026: o que a tela mostra em cada linha (só a exibição; nada é gravado):
+//   Descrição vazia → o Sumário da ocorrência; datas "00/00/0000" → vazio;
+//   avisos: análise / plano de ação sem responsável (ninguém consegue andar com a NC), gestor que é usuário de fornecedor,
+//   data da ocorrência no futuro e rascunho ("Em criação") parado há mais de 30 dias;
+//   NC finalizada do legado: Situação vazia → "Finalizada" e "Plano de ação encerrado?" = Não → vazio.
+$gridConfig['row_enricher'] = static function (array $rows, PDO $pdo): array {
+    $x = static fn(string $k, string $pt, string $en, string $es): string => IdiomaService::t('nc.lista.' . $k, ['pt' => $pt, 'en' => $en, 'es' => $es]);
+    $cods = array_values(array_filter(array_map(static fn($r) => (int)($r['CODOCORRENCIA'] ?? 0), $rows)));
+    $fluxo = []; $fornecedores = [];
+    if ($cods) {
+        try {
+            $q = $pdo->query('SELECT CODOCORRENCIA, CODTIPONAOCONFORMIDADE, CODUSUARIO_GESTOR, CODUSUARIO_RESPONSAVEL FROM vw_nc_ocorrencia WHERE CODOCORRENCIA IN (' . implode(',', $cods) . ')');
+            foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $f) $fluxo[(int)$f['CODOCORRENCIA']] = $f;
+            $q->closeCursor();
+            $gestores = array_values(array_unique(array_filter(array_map(static fn($f) => (int)$f['CODUSUARIO_GESTOR'], $fluxo))));
+            if ($gestores) {
+                $q = $pdo->query('SELECT codusuario, perfil_codigo FROM vw_usuarios_grid WHERE codusuario IN (' . implode(',', $gestores) . ')');
+                foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $u) if (str_starts_with(strtoupper((string)$u['perfil_codigo']), 'FORNECEDOR')) $fornecedores[(int)$u['codusuario']] = true;
+                $q->closeCursor();
+            }
+        } catch (Throwable $e) { error_log('nc lista avisos: ' . $e->getMessage()); }
+    }
+    $hoje = new DateTimeImmutable('today');
+    $data = static function ($v): ?DateTimeImmutable {
+        $v = trim((string)$v);
+        if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})/', $v, $m)) $v = $m[3] . '-' . $m[2] . '-' . $m[1];
+        return preg_match('/^\d{4}-\d{2}-\d{2}/', $v) && !str_starts_with($v, '0000') ? (new DateTimeImmutable(substr($v, 0, 10))) : null;
+    };
+    foreach ($rows as &$r) {
+        foreach ($r as $k => $v) if (is_string($v) && (str_starts_with($v, '00/00/0000') || str_starts_with($v, '0000-00-00'))) $r[$k] = '';
+        if (trim((string)($r['DESCRICAO'] ?? '')) === '' && trim((string)($r['SUMARIO_DA_OCORRENCIA'] ?? '')) !== '') $r['DESCRICAO'] = (string)$r['SUMARIO_DA_OCORRENCIA'];
+        $etapa = trim((string)($r['ETAPA'] ?? ''));
+        $f = $fluxo[(int)($r['CODOCORRENCIA'] ?? 0)] ?? null;
+        $naAnalise = in_array($etapa, ['Em Analise da Causa Raiz', 'Recusado pela Avaliacao da Eficacia'], true) || str_starts_with($etapa, 'Plano de A');
+        if ($naAnalise && $f !== null && !in_array((int)$f['CODTIPONAOCONFORMIDADE'], [5, 6], true) && (int)$f['CODUSUARIO_RESPONSAVEL'] < 1) $r['NOME_RESPONSAVEL'] = '⚠ ' . $x('sem_resp', 'Sem responsável: a NC não anda', 'No one responsible: the NC is stuck', 'Sin responsable: la NC no avanza');
+        if ($f !== null && isset($fornecedores[(int)$f['CODUSUARIO_GESTOR']])) $r['NOME_GESTOR'] = trim((string)($r['NOME_GESTOR'] ?? '')) . ' ⚠ ' . $x('gestor_forn', 'usuário de fornecedor', 'supplier user', 'usuario de proveedor');
+        $dOc = $data($r['DATA_OCORRENCIA'] ?? '');
+        if ($dOc !== null && $dOc > $hoje) $r['DATA_OCORRENCIA'] = (string)$r['DATA_OCORRENCIA'] . ' ⚠ ' . $x('futura', 'data futura', 'future date', 'fecha futura');
+        if ($etapa === 'Em criação' && $dOc !== null && $dOc < $hoje->modify('-30 days')) $r['SITUACAO'] = '⚠ ' . str_replace('{n}', (string)$dOc->diff($hoje)->days, $x('rascunho', 'Rascunho parado há {n} dias', 'Draft idle for {n} days', 'Borrador detenido hace {n} días'));
+        if ($etapa === 'Finalizado') {
+            if (trim((string)($r['SITUACAO'] ?? '')) === '') $r['SITUACAO'] = $x('finalizada', 'Finalizada', 'Closed', 'Finalizada');
+            if (trim((string)($r['ENCERRADO'] ?? '')) === 'Não') $r['ENCERRADO'] = '';
+        }
+    }
+    unset($r);
+    return $rows;
+};
 ManutencaoLegalCadastroGrid::render($gridConfig);
 ?><script src="../assets/js/naoconformidades-workflow-popup.js?v=2"></script><?php

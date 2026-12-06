@@ -15,6 +15,7 @@ declare(strict_types=1);
  *   trilha1: copia (cópia controlada, scripts/visualizador_copia.py), pdf_html (relatório HTML → PDF, scripts/fila-pdf-html.php)
  *   trilha2: comparar (scripts/visualizador_comparar.py), texto (extração de texto/OCR/Office, scripts/fila-texto.php)
  * Os arquivos de entrada e saída ficam dentro de storage/; o resultado é apagado depois de 1 dia.
+ * Pedido com extra.retorno = 'assinatura' (migração 444): ao terminar, o serviço chama VisualizadorAssinatura::retornoFila().
  */
 final class FilaServico
 {
@@ -218,6 +219,11 @@ final class FilaServico
             self::gravar($arq, $p);
             @unlink($pegou);
             $log(sprintf('FILA %s %s %s %.1fs%s', $p['tipo'], $id, $p['status'], $p['segundos'], $p['erro'] ? ' | ' . $p['erro'] : ''));
+            // Migração 444: o PDF de emissão / assinado da assinatura interna é gravado no banco da empresa assim que fica pronto
+            if (($p['extra']['retorno'] ?? '') === 'assinatura' && is_file(__DIR__ . '/VisualizadorAssinatura.php')) {
+                try { require_once __DIR__ . '/VisualizadorAssinatura.php'; VisualizadorAssinatura::retornoFila($p); }
+                catch (Throwable $e) { $log('FILA assinatura ' . $id . ' retorno: ' . $e->getMessage()); }
+            }
             $feitos++;
         }
         return $feitos;

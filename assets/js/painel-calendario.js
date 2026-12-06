@@ -132,6 +132,7 @@
         if (b && !ev.target.closest('[data-abrir]')) { estado.data = b.getAttribute('data-dia'); estado.visao = 'dia'; render(); }
     });
     filtro.addEventListener('change', function () { estado.filtro = filtro.value; render(); });
+    if (pessoa) estado.pessoa = pessoa.value;
     if (pessoa) pessoa.addEventListener('change', function () { estado.pessoa = pessoa.value; render(); });
     document.addEventListener('keydown', function (ev) {
         if (ev.target.closest('input,select,textarea')) return;

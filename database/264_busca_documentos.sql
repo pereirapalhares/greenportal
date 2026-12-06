@@ -656,6 +656,9 @@ BEGIN
     DECLARE v_unidades JSON DEFAULT JSON_EXTRACT(COALESCE(p_filtros, JSON_OBJECT()), '$.unidades');
     DECLARE v_item VARCHAR(10) CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT JSON_UNQUOTE(JSON_EXTRACT(COALESCE(p_filtros, JSON_OBJECT()), '$.item'));
     DECLARE v_validade_ate DATE DEFAULT NULL;
+    -- Migração 445: {"assinatura": "ASSINADO" | "EM_ASSINATURA" | "SEM_ASSINATURA"} — só arquivos com pedido de assinatura interna concluído,
+    -- em andamento (preparando, aguardando assinaturas ou gerando o PDF assinado) ou sem nenhum dos dois (doc_assinatura_envelopes, migração 444)
+    DECLARE v_assin VARCHAR(20) CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT JSON_UNQUOTE(JSON_EXTRACT(COALESCE(p_filtros, JSON_OBJECT()), '$.assinatura'));
     DECLARE v_termo VARCHAR(1000) CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT TRIM(COALESCE(p_termo, ''));
     DECLARE v_qtd_termos INT DEFAULT 0;
     DECLARE v_match VARCHAR(4000) CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT '';
@@ -687,6 +690,15 @@ BEGIN
     CREATE TEMPORARY TABLE tmp_busca_unid (codunidade INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;
     INSERT IGNORE INTO tmp_busca_unid SELECT CODUNIDADE FROM `vw_portaria_usuario_unidades` WHERE CODUSUARIO = p_usuario AND CODUNIDADE IS NOT NULL;
 
+    IF v_assin NOT IN ('ASSINADO', 'EM_ASSINATURA', 'SEM_ASSINATURA') THEN SET v_assin = NULL; END IF;
+    DROP TEMPORARY TABLE IF EXISTS tmp_busca_assin;
+    CREATE TEMPORARY TABLE tmp_busca_assin (ged_tipo VARCHAR(40) NOT NULL, ged_valor BIGINT NOT NULL, arquivo VARCHAR(255) NOT NULL, assinado TINYINT NOT NULL DEFAULT 0,
+        andamento TINYINT NOT NULL DEFAULT 0, PRIMARY KEY (ged_tipo, ged_valor, arquivo)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    IF v_assin IS NOT NULL THEN
+        INSERT INTO tmp_busca_assin (ged_tipo, ged_valor, arquivo, assinado, andamento)
+        SELECT e.`tipo`, e.`valor`, e.`arquivo`, MAX(e.`situacao` = 'CONCLUIDO'), MAX(e.`situacao` IN ('PREPARANDO', 'EM_ANDAMENTO', 'FINALIZANDO'))
+          FROM `doc_assinatura_envelopes` e WHERE e.`situacao` IN ('CONCLUIDO', 'PREPARANDO', 'EM_ANDAMENTO', 'FINALIZANDO') GROUP BY e.`tipo`, e.`valor`, e.`arquivo`;
+    END IF;
     DROP TEMPORARY TABLE IF EXISTS tmp_busca_res;
     CREATE TEMPORARY TABLE tmp_busca_res (codbusca BIGINT UNSIGNED NOT NULL PRIMARY KEY, relevancia DOUBLE NOT NULL DEFAULT 0,
         ordem VARCHAR(300) CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL) ENGINE=InnoDB;
@@ -714,7 +726,11 @@ BEGIN
        AND (v_situacoes IS NULL OR JSON_LENGTH(v_situacoes) = 0 OR JSON_CONTAINS(v_situacoes, JSON_QUOTE(COALESCE(i.situacao, ''))))
        AND (v_unidades IS NULL OR JSON_LENGTH(v_unidades) = 0 OR JSON_CONTAINS(v_unidades, JSON_QUOTE(COALESCE(i.unidade, ''))))
        AND (v_item IS NULL OR i.item = v_item)
-       AND (v_validade_ate IS NULL OR (i.validade IS NOT NULL AND i.validade <= v_validade_ate));
+       AND (v_validade_ate IS NULL OR (i.validade IS NOT NULL AND i.validade <= v_validade_ate))
+       -- assinatura interna (migração 445): o arquivo do GED do item (licenças: pela pasta ou pela licença)
+       AND (v_assin IS NULL OR (i.item = 'ARQUIVO' AND ((v_assin = 'SEM_ASSINATURA') XOR EXISTS (SELECT 1 FROM tmp_busca_assin sa
+              WHERE sa.ged_tipo = i.ged_tipo AND sa.arquivo = i.arquivo AND sa.ged_valor IN (i.ged_valor, COALESCE(i.pasta, -1))
+                AND CASE v_assin WHEN 'ASSINADO' THEN sa.assinado WHEN 'EM_ASSINATURA' THEN sa.andamento ELSE sa.assinado + sa.andamento END > 0))));
 
     -- Chave de ordenação da coluna escolhida no grid (texto; datas como AAAA-MM-DD; tipo pelo nome exibido)
     IF v_col IS NOT NULL THEN
@@ -789,6 +805,9 @@ BEGIN
     DECLARE v_unidades JSON DEFAULT JSON_EXTRACT(COALESCE(p_filtros, JSON_OBJECT()), '$.unidades');
     DECLARE v_item VARCHAR(10) CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT JSON_UNQUOTE(JSON_EXTRACT(COALESCE(p_filtros, JSON_OBJECT()), '$.item'));
     DECLARE v_validade_ate DATE DEFAULT NULL;
+    -- Migração 445: {"assinatura": "ASSINADO" | "EM_ASSINATURA" | "SEM_ASSINATURA"} — só arquivos com pedido de assinatura interna concluído,
+    -- em andamento (preparando, aguardando assinaturas ou gerando o PDF assinado) ou sem nenhum dos dois (doc_assinatura_envelopes, migração 444)
+    DECLARE v_assin VARCHAR(20) CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT JSON_UNQUOTE(JSON_EXTRACT(COALESCE(p_filtros, JSON_OBJECT()), '$.assinatura'));
     DECLARE v_termo VARCHAR(1000) CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT TRIM(COALESCE(p_termo, ''));
     DECLARE v_qtd_termos INT DEFAULT 0;
     DECLARE v_match VARCHAR(4000) CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT '';
@@ -836,6 +855,15 @@ BEGIN
     END IF;
 
     -- 1. Itens encontrados (texto + filtros + permissões)
+    IF v_assin NOT IN ('ASSINADO', 'EM_ASSINATURA', 'SEM_ASSINATURA') THEN SET v_assin = NULL; END IF;
+    DROP TEMPORARY TABLE IF EXISTS tmp_busca_assin;
+    CREATE TEMPORARY TABLE tmp_busca_assin (ged_tipo VARCHAR(40) NOT NULL, ged_valor BIGINT NOT NULL, arquivo VARCHAR(255) NOT NULL, assinado TINYINT NOT NULL DEFAULT 0,
+        andamento TINYINT NOT NULL DEFAULT 0, PRIMARY KEY (ged_tipo, ged_valor, arquivo)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    IF v_assin IS NOT NULL THEN
+        INSERT INTO tmp_busca_assin (ged_tipo, ged_valor, arquivo, assinado, andamento)
+        SELECT e.`tipo`, e.`valor`, e.`arquivo`, MAX(e.`situacao` = 'CONCLUIDO'), MAX(e.`situacao` IN ('PREPARANDO', 'EM_ANDAMENTO', 'FINALIZANDO'))
+          FROM `doc_assinatura_envelopes` e WHERE e.`situacao` IN ('CONCLUIDO', 'PREPARANDO', 'EM_ANDAMENTO', 'FINALIZANDO') GROUP BY e.`tipo`, e.`valor`, e.`arquivo`;
+    END IF;
     DROP TEMPORARY TABLE IF EXISTS tmp_busca_res;
     CREATE TEMPORARY TABLE tmp_busca_res (codbusca BIGINT UNSIGNED NOT NULL PRIMARY KEY, relevancia DOUBLE NOT NULL DEFAULT 0,
         grupo_tipo VARCHAR(40) NOT NULL, grupo_chave VARCHAR(100) NOT NULL, KEY (grupo_tipo, grupo_chave)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -867,6 +895,10 @@ BEGIN
        AND (v_unidades IS NULL OR JSON_LENGTH(v_unidades) = 0 OR JSON_CONTAINS(v_unidades, JSON_QUOTE(COALESCE(i.unidade, ''))))
        AND (v_item IS NULL OR i.item = v_item)
        AND (v_validade_ate IS NULL OR (i.validade IS NOT NULL AND i.validade <= v_validade_ate))
+       -- assinatura interna (migração 445): o arquivo do GED do item (licenças: pela pasta ou pela licença)
+       AND (v_assin IS NULL OR (i.item = 'ARQUIVO' AND ((v_assin = 'SEM_ASSINATURA') XOR EXISTS (SELECT 1 FROM tmp_busca_assin sa
+              WHERE sa.ged_tipo = i.ged_tipo AND sa.arquivo = i.arquivo AND sa.ged_valor IN (i.ged_valor, COALESCE(i.pasta, -1))
+                AND CASE v_assin WHEN 'ASSINADO' THEN sa.assinado WHEN 'EM_ASSINATURA' THEN sa.andamento ELSE sa.assinado + sa.andamento END > 0))))
        AND (v_grupo_tipo IS NULL OR (COALESCE(i.grupo_tipo, i.tipo) = v_grupo_tipo AND COALESCE(i.grupo_chave, i.chave) = v_grupo_chave));
 
     -- 2. Grupos (negócios) dos itens encontrados

@@ -36,11 +36,20 @@ final class VisualizadorComentarios
         return GreenPortalDatabase::call($this->pdo, $sql, $p);
     }
 
-    private function selecionar(string $view, array $filtros, int $limite = 2000): array
+    /** sp_crud_select devolve no máximo 1.000 linhas por chamada: lê em páginas até o limite pedido (05/12/2026). */
+    private function selecionar(string $view, array $filtros, int $limite = 5000): array
     {
         $f = [];
         foreach ($filtros as $k => $v) $f[$k] = ['value' => (string)$v, 'exact' => true];
-        return $this->call('CALL sp_crud_select(:tabela,:filtros,NULL,:limite,0)', ['tabela' => $view, 'filtros' => json_encode($f, JSON_UNESCAPED_UNICODE), 'limite' => $limite]);
+        $json = json_encode($f ?: new stdClass(), JSON_UNESCAPED_UNICODE);
+        $out = [];
+        for ($offset = 0; $offset < $limite; $offset += 1000) {
+            $n = min(1000, $limite - $offset);
+            $lote = $this->call('CALL sp_crud_select(:tabela,:filtros,NULL,:limite,:offset)', ['tabela' => $view, 'filtros' => $json, 'limite' => $n, 'offset' => $offset]);
+            array_push($out, ...$lote);
+            if (count($lote) < $n) break;
+        }
+        return $out;
     }
 
     public function obter(int $cod): ?array
@@ -105,6 +114,8 @@ final class VisualizadorComentarios
             'codusuario_responsavel' => (int)($r['codusuario_responsavel'] ?? 0), 'responsavel' => (string)($r['nome_responsavel'] ?? ''),
             'prazo' => (string)($r['prazo'] ?? ''), 'resolvido_por' => (string)($r['nome_resolvido_por'] ?? ''), 'resolvido_em' => (string)($r['resolvido_em'] ?? ''),
             'motivo' => (string)($r['motivo'] ?? ''), 'criado_em' => (string)$r['criado_em'], 'respostas' => (int)($r['respostas'] ?? 0),
+            // migração 443 (busca nos comentários, VIS-14): texto das respostas, para a busca do painel achar também o que foi respondido
+            'textoRespostas' => mb_substr((string)($r['texto_respostas'] ?? ''), 0, 4000),
             'acoes' => $this->acoes($r, $perm),
         ];
     }

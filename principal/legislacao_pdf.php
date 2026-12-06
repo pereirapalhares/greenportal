@@ -13,6 +13,9 @@ $pdo = new PDO('mysql:host=' . ($config['GPT_DB_HOST'] ?? '127.0.0.1') . ';port=
 if (!UsuarioSessao::atualizar($pdo, $_SESSION) || !PermissaoTransacao::obter('LEGISLACAO')['pode_visualizar']) { http_response_code(403); exit('Seu perfil não tem permissão para visualizar esta legislação.'); }
 $codigo = trim((string)($_GET['codigo'] ?? ''));
 if (!preg_match('/^[A-Za-z0-9_-]+$/', $codigo)) { http_response_code(400); exit('Código de legislação inválido.'); }
+// Migração 443: aberto como página (iframe/navegação) numa empresa com o visualizador novo → visualizador único (tipo legislacao)
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'LegislacaoVisualizador.php';
+LegislacaoVisualizador::redirecionar($codigo);
 $base = 'E:' . DIRECTORY_SEPARATOR . 'projetoGreen' . DIRECTORY_SEPARATOR . 'GED' . DIRECTORY_SEPARATOR . 'legislacao';
 $codigoArquivo = preg_match('/[A-Za-z]$/', $codigo) ? substr($codigo, 0, -1) : $codigo;
 $root = realpath($base); $file = $root === false ? false : realpath($root . DIRECTORY_SEPARATOR . $codigoArquivo . '.pdf');

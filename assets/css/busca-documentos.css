@@ -111,3 +111,18 @@ body.busca-redimensionando, body.busca-redimensionando * { cursor: col-resize !i
 .busca-sentido-chave .bi{color:#6f42c1}
 .busca-sentido-titulo td{background:#f6f1fd;color:#5a3a9a;font-weight:600;font-size:11px;border-top:2px solid #e3d7f7}
 .busca-sentido-selo{display:inline-flex;align-items:center;gap:3px;margin-right:6px;padding:0 6px;border-radius:9px;background:#efe7fb;color:#5a3a9a;font-size:10px;font-weight:600;white-space:nowrap}
+/* Selo da assinatura interna do arquivo (migração 445) */
+.busca-assin { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; padding: 0 5px; border-radius: 3px; text-decoration: none; white-space: nowrap; vertical-align: 1px; }
+.busca-assin:hover { text-decoration: underline; }
+.busca-assin-ok { color: #1b5e20; background: #e8f5e9; border: 1px solid #a5d6a7; }
+.busca-assin-andamento { color: #8a5a00; background: #fff8e1; border: 1px solid #ffe082; }
+/* Abas Pesquisar | Comentários | Confirmações de leitura | Assinaturas (migração 446) */
+.busca-abas { display: flex; gap: 2px; height: 36px; padding: 6px 12px 0; box-sizing: border-box; border-bottom: 1px solid var(--gp-border, #dee2e6); background: #fff; }
+.busca-aba { border: 1px solid transparent; border-bottom: 0; background: none; padding: 3px 12px; font-size: 13px; color: var(--gp-muted, #6c757d); border-radius: 6px 6px 0 0; white-space: nowrap; }
+.busca-aba:hover { color: #1d3a2f; background: #f4f7f6; }
+.busca-aba.ativa { color: #1d3a2f; font-weight: 600; background: #fff; border-color: var(--gp-border, #dee2e6); margin-bottom: -1px; }
+body.busca-com-abas .busca { height: calc(100vh - 36px); }
+.busca[hidden], .busca-quadro[hidden] { display: none !important; }
+.busca-quadro { height: calc(100vh - 36px); }
+.busca-quadro iframe { width: 100%; height: 100%; border: 0; display: block; }
+@media (max-width: 700px) { .busca-abas { overflow-x: auto; } .busca-aba .bi { display: none; } }

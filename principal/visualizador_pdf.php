@@ -22,6 +22,11 @@ if (!isset(GERADORES_PDF[$arquivo])) { http_response_code(400); exit($e(adm_t('D
 $q = array_intersect_key($q, array_flip(GERADORES_PDF[$arquivo]));
 foreach ($q as $k => $v) if (!is_string($v) || !preg_match('/^[A-Za-z0-9_-]{1,60}$/', $v)) { http_response_code(400); exit($e(adm_t('Documento inválido.'))); }
 $src = $arquivo . ($q ? '?' . http_build_query($q) : '');
+// Migração 443: a norma (texto íntegro) abre no visualizador único quando a empresa usa o visualizador novo
+if (in_array($arquivo, ['visualizadopdf.php', 'legislacao_pdf.php'], true) && isset($q['codigo'])) {
+    require_once dirname(__DIR__) . '/classes/LegislacaoVisualizador.php';
+    LegislacaoVisualizador::redirecionar((string)$q['codigo'], true);
+}
 $nome = preg_replace('/[^A-Za-z0-9_.-]+/', '_', (string)($_GET['nome'] ?? ($q['codigo'] ?? 'documento'))) ?: 'documento';
 $idioma = IdiomaService::idioma();
 $T = [

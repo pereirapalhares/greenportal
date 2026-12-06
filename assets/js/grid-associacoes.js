@@ -10,7 +10,8 @@
     var host = (function () { try { return window.top || window; } catch (e) { return window; } })();
     var ICONE_TIPO = { licencas: 'bi-patch-check', controles: 'bi-file-earmark-text', requisitos: 'bi-journal-bookmark', treinamentos: 'bi-mortarboard',
         infraestrutura: 'bi-building', fornecedor: 'bi-truck', funcionario: 'bi-person-badge', fornecedorcriterios: 'bi-card-checklist',
-        funcionariocriterios: 'bi-card-checklist', funcionariotreinamentos: 'bi-mortarboard' };
+        funcionariocriterios: 'bi-card-checklist', funcionariotreinamentos: 'bi-mortarboard',
+        naoconformidade: 'bi-exclamation-octagon', ncocorrencia: 'bi-folder2-open', ncanalise: 'bi-folder2-open', ncplano: 'bi-list-check' };
     var ICONE_ARQ = { pdf: 'bi-file-earmark-pdf text-danger', jpg: 'bi-file-earmark-image', jpeg: 'bi-file-earmark-image', png: 'bi-file-earmark-image', gif: 'bi-file-earmark-image',
         doc: 'bi-file-earmark-word text-primary', docx: 'bi-file-earmark-word text-primary', xls: 'bi-file-earmark-excel text-success', xlsx: 'bi-file-earmark-excel text-success',
         csv: 'bi-filetype-csv', txt: 'bi-file-earmark-text', zip: 'bi-file-earmark-zip', rar: 'bi-file-earmark-zip', dwg: 'bi-rulers', tif: 'bi-file-earmark-image', tiff: 'bi-file-earmark-image' };
@@ -71,7 +72,9 @@
         function buscar(tipo, chave) {
             var k = tipo + ':' + chave;
             if (cache[k]) return cache[k];
-            var u = 'api/busca_documentos.php?' + new URLSearchParams({ grupo_tipo: tipo, grupo_chave: chave, grid_menu: cfg.menu || '', por_pagina: 10, sentido: 0 }).toString();
+            // 06/12/2026: cfg.endpoint = fonte própria do grid (ex.: não conformidades: api/nc_associacoes.php), no mesmo formato da Pesquisa
+            var u = cfg.endpoint && tipo === cfg.tipo ? cfg.endpoint + (cfg.endpoint.indexOf('?') >= 0 ? '&' : '?') + new URLSearchParams({ tipo: tipo, chave: chave }).toString()
+                : 'api/busca_documentos.php?' + new URLSearchParams({ grupo_tipo: tipo, grupo_chave: chave, grid_menu: cfg.menu || '', por_pagina: 10, sentido: 0 }).toString();
             cache[k] = fetch(u, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
                 if (!j || j.ok === false) throw new Error((j && j.message) || T.erro);
                 return (j.grupos || [])[0] || null;
@@ -154,6 +157,14 @@
                 if (extras.length && !caixa.querySelector('tr.ga-item')) abrirExtra(extras[0]);
             }).catch(function (e) { caixa.innerHTML = '<div class="ga-vazio text-danger">' + esc(e.message || T.erro) + '</div>'; });
         }
+        // 06/12/2026: a seta também seleciona a linha (como o clique na linha): a barra de etapas do fluxo, o PDF e os demais
+        // botões que dependem da linha selecionada acompanham
+        function selecionar(tr) {
+            if (!tr || tr.classList.contains('selected')) return;
+            try { if (window.jQuery) { window.jQuery(tr).trigger('click'); return; } } catch (x) { /* */ }
+            Array.prototype.forEach.call(tabela.querySelectorAll('tbody > tr.selected'), function (o) { o.classList.remove('selected'); });
+            tr.classList.add('selected');
+        }
         function abrirExtra(linha) {
             var bt = linha.querySelector('.ga-seta-extra'), aberto = bt.getAttribute('aria-expanded') === 'true';
             var filhos = []; var p = linha.nextElementSibling;
@@ -203,7 +214,7 @@
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharMenu(); });
 
         tabela.addEventListener('click', function (e) {
-            var s = e.target.closest('td.ga-col .ga-seta'); if (s) { e.preventDefault(); e.stopPropagation(); abrirLinha(s.closest('tr')); return; }
+            var s = e.target.closest('td.ga-col .ga-seta'); if (s) { e.preventDefault(); e.stopPropagation(); var trS = s.closest('tr'); abrirLinha(trS); selecionar(trS); return; }
             var t = e.target.closest('.ga-todos');
             if (t) {
                 e.preventDefault(); e.stopPropagation();

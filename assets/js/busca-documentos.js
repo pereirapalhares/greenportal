@@ -12,8 +12,8 @@
     // Migração 346: chave "Também pelo sentido" (lembrada no navegador)
     var sentidoLigado = true;
     try { sentidoLigado = window.localStorage.getItem('busca_sentido') !== '0'; } catch (e) { sentidoLigado = true; }
-    var estado = { q: String(window.BUSCA_Q_INICIAL || ''), tipos: [], formatos: [], situacoes: [], unidades: [], item: '', validade_ate: '', ordem: 'relevancia', pagina: 1 };
-    var vazio = function () { return { q: '', tipos: [], formatos: [], situacoes: [], unidades: [], item: '', validade_ate: '', ordem: 'relevancia', pagina: 1, grupo: null, literal: false }; };
+    var estado = { q: String(window.BUSCA_Q_INICIAL || ''), tipos: [], formatos: [], situacoes: [], unidades: [], item: '', assinatura: '', validade_ate: '', ordem: 'relevancia', pagina: 1 };
+    var vazio = function () { return { q: '', tipos: [], formatos: [], situacoes: [], unidades: [], item: '', assinatura: '', validade_ate: '', ordem: 'relevancia', pagina: 1, grupo: null, literal: false }; };
     var ultimo = null, requisicao = null, itens = [];
     var $b = $('[data-busca]');
     var esc = function (v) { return $('<div>').text(String(v == null ? '' : v)).html(); };
@@ -76,7 +76,7 @@
     }
 
     if (!estado.grupo) estado.grupo = null;
-    var temCriterio = function () { return !!(estado.grupo || estado.q || estado.item || estado.validade_ate || estado.tipos.length || estado.formatos.length || estado.situacoes.length || estado.unidades.length); };
+    var temCriterio = function () { return !!(estado.grupo || estado.q || estado.item || estado.assinatura || estado.validade_ate || estado.tipos.length || estado.formatos.length || estado.situacoes.length || estado.unidades.length); };
 
     // Estado inicial: grid vazio com a orientação, sem facetas, sem paginação
     function telaInicial(mensagem) {
@@ -130,7 +130,7 @@
         if (estado.pagina === 1 && !estado.grupo) abertos = {};
         if (!temCriterio()) { telaInicial(T.sem_criterio); return; }
         if (requisicao) requisicao.abort();
-        var p = { q: estado.q, item: estado.item, validade_ate: estado.validade_ate, ordem: estado.ordem, pagina: estado.pagina, por_pagina: 25 };
+        var p = { q: estado.q, item: estado.item, assinatura: estado.assinatura, validade_ate: estado.validade_ate, ordem: estado.ordem, pagina: estado.pagina, por_pagina: 25 };
         ['tipos', 'formatos', 'situacoes', 'unidades'].forEach(function (k) { p[k] = estado[k]; });
         if (estado.grupo) { p.grupo_tipo = estado.grupo.tipo; p.grupo_chave = estado.grupo.chave; }
         if (estado.literal) p.literal = 1;
@@ -155,6 +155,12 @@
     };
     var botaoMenu = function (i) { return '<td class="busca-col-acoes"><button type="button" class="btn btn-sm btn-link" data-busca-menu-abrir data-i="' + i + '" title="' + esc(T.mais_acoes) + '" aria-label="' + esc(T.mais_acoes) + '"><i class="bi bi-three-dots-vertical"></i></button></td>'; };
 
+    // Selo da assinatura interna do arquivo (migração 445): Assinado (abre a verificação pelo código) ou Em assinatura
+    function seloAssinatura(it) {
+        var a = it.assinatura; if (!a || !a.situacao) return '';
+        var rot = T['assin_' + a.situacao] || a.situacao, dica = String(T.assin_dica || '').replace('{c}', a.codigo || '');
+        return ' <a class="busca-assin busca-assin-' + (a.situacao === 'ASSINADO' ? 'ok' : 'andamento') + '" href="verificar_assinatura.php?c=' + encodeURIComponent(a.codigo || '') + '" target="_blank" rel="noopener" title="' + esc(dica) + '"><i class="bi ' + (a.situacao === 'ASSINADO' ? 'bi-patch-check-fill' : 'bi-pen') + '" aria-hidden="true"></i> ' + esc(rot) + '</a>';
+    }
     // Linha de item (registro, arquivo ou vínculo) dentro do grupo
     function linhaItem(it, i, grupoId, nivel, classe) {
         var titulo = it.item === 'ARQUIVO' ? it.titulo : (it.descricao || '');
@@ -163,7 +169,7 @@
             + '<td class="busca-col-nome" title="' + esc(it.nome) + '"><i class="bi ' + iconeItem(it) + ' busca-icone" aria-hidden="true"></i><a href="#" data-busca-acao="abrir" data-i="' + i + '">' + destacar(it.nome) + '</a>'
             + (it.negocio ? '<button type="button" class="busca-pivo" data-busca-acao="ver-pesquisa" data-i="' + i + '" title="' + esc(T.m_ver_pesquisa) + '" aria-label="' + esc(T.m_ver_pesquisa) + '"><i class="bi bi-diagram-3" aria-hidden="true"></i></button>' : '') + '</td>'
             + '<td class="busca-col-titulo" title="' + esc(it.trecho ? T.encontrado_em + ': ' + it.trecho : [it.titulo, it.descricao].filter(Boolean).join(' — ')) + '">' + tituloHtml + '</td>'
-            + '<td class="busca-col-tipo"><span class="busca-tipo">' + esc(tipoNome(it.tipo)) + '</span>' + (it.item === 'ARQUIVO' ? ' <span class="busca-formato">' + esc(String(it.formato || '').toUpperCase()) + '</span>' : '') + '</td>'
+            + '<td class="busca-col-tipo"><span class="busca-tipo">' + esc(tipoNome(it.tipo)) + '</span>' + (it.item === 'ARQUIVO' ? ' <span class="busca-formato">' + esc(String(it.formato || '').toUpperCase()) + '</span>' : '') + seloAssinatura(it) + '</td>'
             + '<td>' + situacaoHtml(it.situacao, it.cor) + '</td>'
             + '<td class="busca-col-unidade" title="' + esc(it.unidade || '') + '">' + esc(it.unidade || '') + '</td>'
             + '<td class="busca-col-responsavel" title="' + esc(it.responsavel || '') + '">' + esc(it.responsavel || '') + '</td>'
@@ -302,6 +308,7 @@
             });
         });
         if (estado.item) chip(T.a_item + ': ' + (estado.item === 'ARQUIVO' ? T.a_arquivos : T.a_registros), function () { estado.item = ''; $b.find('[data-busca-item]').val(''); });
+        if (estado.assinatura) chip(T.a_assin + ': ' + (T['assin_' + estado.assinatura] || estado.assinatura), function () { estado.assinatura = ''; $b.find('[data-busca-assinatura]').val(''); });
         if (estado.grupo) chip(T.chip_negocio + ': ' + (estado.grupo.nome || estado.grupo.chave), function () { estado.grupo = null; });
         if (estado.validade_ate) chip(T.a_validade + ': ' + data(estado.validade_ate), function () { estado.validade_ate = ''; $b.find('[data-busca-validade]').val(''); });
         $b.find('[data-busca-chips]').prop('hidden', !tem);
@@ -363,7 +370,7 @@
     function verNaPesquisa(n) {
         estado = vazio();
         estado.grupo = { tipo: n.tipo, chave: n.chave, nome: n.nome || '' };
-        $b.find('[data-busca-q]').val(''); $b.find('[data-busca-item]').val(''); $b.find('[data-busca-validade]').val(''); $b.find('[data-busca-ordem]').val('relevancia');
+        $b.find('[data-busca-q]').val(''); $b.find('[data-busca-item]').val(''); $b.find('[data-busca-assinatura]').val(''); $b.find('[data-busca-validade]').val(''); $b.find('[data-busca-ordem]').val('relevancia');
         abertos = {}; abertos[n.tipo + ':' + n.chave] = true;
         pesquisar();
     }
@@ -396,11 +403,11 @@
     // Limpar: apaga texto, filtros do Refinar por e da Avançada e volta à tela inicial (sem pesquisar)
     $b.on('click', '[data-busca-limpar]', function () {
         estado = vazio();
-        $b.find('[data-busca-q]').val(''); $b.find('[data-busca-item]').val(''); $b.find('[data-busca-validade]').val(''); $b.find('[data-busca-ordem]').val('relevancia');
+        $b.find('[data-busca-q]').val(''); $b.find('[data-busca-item]').val(''); $b.find('[data-busca-assinatura]').val(''); $b.find('[data-busca-validade]').val(''); $b.find('[data-busca-ordem]').val('relevancia');
         telaInicial(); $b.find('[data-busca-q]').trigger('focus');
     });
     $b.on('click', '[data-busca-avancada]', function () { var $p = $b.find('[data-busca-painel]'), abrirPainel = $p.prop('hidden'); $p.prop('hidden', !abrirPainel); $(this).attr('aria-expanded', abrirPainel ? 'true' : 'false'); });
-    $b.on('click', '[data-busca-aplicar]', function () { estado.item = String($b.find('[data-busca-item]').val() || ''); estado.validade_ate = String($b.find('[data-busca-validade]').val() || ''); estado.ordem = String($b.find('[data-busca-ordem]').val() || 'relevancia'); estado.pagina = 1; pesquisar(); });
+    $b.on('click', '[data-busca-aplicar]', function () { estado.item = String($b.find('[data-busca-item]').val() || ''); estado.assinatura = String($b.find('[data-busca-assinatura]').val() || ''); estado.validade_ate = String($b.find('[data-busca-validade]').val() || ''); estado.ordem = String($b.find('[data-busca-ordem]').val() || 'relevancia'); estado.pagina = 1; pesquisar(); });
     $b.on('change', '[data-faceta]', function () {
         var k = String($(this).data('faceta')), v = String($(this).val());
         estado[k] = $(this).prop('checked') ? estado[k].concat([v]) : estado[k].filter(function (x) { return x !== v; });
@@ -452,7 +459,7 @@
     }
     $b.on('click', '[data-busca-exportar]', function () {
         if (!temCriterio()) return;
-        var $btn = $(this), p = { action: 'exportar', q: estado.q, item: estado.item, validade_ate: estado.validade_ate, ordem: estado.ordem };
+        var $btn = $(this), p = { action: 'exportar', q: estado.q, item: estado.item, assinatura: estado.assinatura, validade_ate: estado.validade_ate, ordem: estado.ordem };
         ['tipos', 'formatos', 'situacoes', 'unidades'].forEach(function (k) { p[k] = estado[k]; });
         if (estado.literal) p.literal = 1;
         $btn.prop('disabled', true);

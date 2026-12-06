@@ -11,6 +11,7 @@ require_once __DIR__ . '/GreenPortalDatabase.php';
  *   - com "Notificar alteração?" = Sim, avisa (Home › Alertas) quem responde pelo documento: Responsável, atribuições e regras
  *     de Responsáveis e avisos (vw_resp_acesso, área CONTROLES), menos quem enviou;
  *   - com "Necessita treinamento?" = Sim, o aviso pede o novo treinamento na versão e a versão fica marcada para treinamento.
+ *   - migração 443: com LEITURA_NOVA_VERSAO = 1 (Configurações › Visualizador), os avisados recebem também o pedido de leitura do arquivo novo.
  * Leitura por sp_crud_select; gravação por sp_crud_insert e sp_alerta_criar. Sem as tabelas (migração 421) não faz nada.
  */
 final class ControleVersaoDistribuicao
@@ -81,6 +82,18 @@ final class ControleVersaoDistribuicao
                     $res['avisados']++;
                 } catch (Throwable $e) { error_log('ControleVersaoDistribuicao aviso: ' . $e->getMessage()); }
             }
+        }
+        // Migração 443 (visualizador, VIS-12): com LEITURA_NOVA_VERSAO = 1 em Configurações › Visualizador, quem é avisado da nova
+        // versão também recebe o pedido de leitura do arquivo novo (Minhas pendências; confirma "Li e entendi" no visualizador).
+        if ($usuarios) {
+            try {
+                require_once __DIR__ . '/VisualizadorConfig.php';
+                if (VisualizadorConfig::valor($pdo, 'LEITURA_NOVA_VERSAO') === '1') {
+                    require_once __DIR__ . '/VisualizadorLeitura.php';
+                    $nomeQuem = (string)($_SESSION['usuario']['nome'] ?? '');
+                    $res['leituras'] = (new VisualizadorLeitura($pdo, $uid, $nomeQuem))->pedir('controles', $coddoc, basename($arquivoNovo), array_keys($usuarios), null, 'NOVA_VERSAO')['pedidos'];
+                }
+            } catch (Throwable $e) { error_log('ControleVersaoDistribuicao leitura: ' . $e->getMessage()); }
         }
         self::ins($pdo, 'ctrl_documento_versao', ['CODDOCUMENTO' => $coddoc, 'VERSAO' => mb_substr($versaoNova, 0, 30), 'VERSAO_ANTERIOR' => mb_substr($versaoAnterior, 0, 30),
             'ARQUIVO' => mb_substr(basename($arquivoNovo), 0, 255), 'CODUSUARIO' => $uid ?: null, 'AVISADOS' => $res['avisados'], 'NECESSITA_TREINAMENTO' => $res['treinamento'] ? 'S' : 'N']);

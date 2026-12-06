@@ -19,7 +19,7 @@
     // ------------------------------------------------------------------ geral
     function geral() {
         var pode = D.permissoes.editar, g = D.geral;
-        $('[data-sv-geral]').innerHTML = [['NOVO_VISUALIZADOR', T.g_novo, T.g_novo_d], ['ALERTA_COMENTARIO', T.g_alerta, T.g_alerta_d], ['COPIA_CONTROLADA', T.g_copia, T.g_copia_d], ['COPIA_QR', T.g_qr, T.g_qr_d]].map(function (x) {
+        $('[data-sv-geral]').innerHTML = [['NOVO_VISUALIZADOR', T.g_novo, T.g_novo_d], ['ALERTA_COMENTARIO', T.g_alerta, T.g_alerta_d], ['COPIA_CONTROLADA', T.g_copia, T.g_copia_d], ['COPIA_QR', T.g_qr, T.g_qr_d], ['LEITURA_EXIGE_FIM', T.g_leitura_fim, T.g_leitura_fim_d], ['LEITURA_NOVA_VERSAO', T.g_leitura_versao, T.g_leitura_versao_d], ['ASSINATURA_EXIGE_LEITURA', T.g_assin_leitura, T.g_assin_leitura_d]].map(function (x) {
             return '<label class="sv-chave"><span class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" data-sv-chave="' + x[0] + '"' + (g[x[0]] === '1' ? ' checked' : '') + (pode ? '' : ' disabled') + '></span>'
                 + '<span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></span></label>';
         }).join('')
@@ -183,11 +183,13 @@
         b.addEventListener('click', function () {
             aba = b.getAttribute('data-sv-aba'); atual = null; msg('');
             document.querySelectorAll('[data-sv-aba]').forEach(function (x) { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', String(x === b)); });
-            $('[data-sv-painel="geral"]').hidden = aba !== 'geral'; $('[data-sv-painel="itens"]').hidden = aba === 'geral' || aba === 'COPIAS';
+            $('[data-sv-painel="geral"]').hidden = aba !== 'geral'; $('[data-sv-painel="itens"]').hidden = aba === 'geral' || aba === 'COPIAS' || aba === 'POLITICA';
             $('[data-sv-painel="copias"]').hidden = aba !== 'COPIAS';
+            var pol = $('[data-sv-painel="politica"]');   // migração 447: Política de documentos (só administradores; a tela abre no quadro)
+            if (pol) { pol.hidden = aba !== 'POLITICA'; var fr = pol.querySelector('iframe'); if (aba === 'POLITICA' && fr && !fr.getAttribute('src')) fr.setAttribute('src', 'politica_documentos.php?aba=1'); }
             $('[data-sv-busca]').value = '';
             if (aba === 'COPIAS') copias();
-            else if (D && aba !== 'geral') { lista(); editor(); }
+            else if (D && aba !== 'geral' && aba !== 'POLITICA') { lista(); editor(); }
         });
     });
     api('dados').then(function (j) {

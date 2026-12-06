@@ -36,7 +36,7 @@ $gridPage=max(1,(int)($_GET['pagina']??1));$gridSize=25;$gridOffset=($gridPage-1
 <script src="../assets/js/crud-grid-confirm.js?v=1"></script>
 <script src="../assets/js/grid-sort.js?v=1"></script>
 <script src="../assets/js/grid-column-filters.js?v=3"></script>
-<script src="../assets/js/grid-pagination.js?v=26"></script>
+<script src="../assets/js/grid-pagination.js?v=27"></script>
 <script src="../assets/js/grid-loading.js?v=4"></script>
 <script src="../assets/js/grid-ajax.js?v=2"></script>
 <?php require_once dirname(__DIR__) . '/components/toolbar_grupos.php'; greenPortalToolbarGruposAuto(); ?>

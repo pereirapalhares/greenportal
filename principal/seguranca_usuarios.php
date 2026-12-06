@@ -118,7 +118,7 @@ $genericSuperiorOptions=('<option value="">' . adm_t('Selecione') . '</option>')
 <script src="../assets/js/crud-grid-confirm.js?v=2"></script>
 <script src="../assets/js/grid-sort.js?v=1"></script>
 <script src="../assets/js/grid-column-filters.js?v=3"></script>
-<script src="../assets/js/grid-pagination.js?v=26"></script>
+<script src="../assets/js/grid-pagination.js?v=27"></script>
 <script src="../assets/js/users-columns.js?v=9"></script>
 <script src="../assets/js/users-normalize.js?v=1"></script>
 <script src="../assets/js/grid-loading.js?v=4"></script>

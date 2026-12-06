@@ -83,6 +83,25 @@ try {
         if ($permComentarios['comentar']) $carimbosTela = VisualizadorCarimbos::carimbosTela($tenant, $tipo, $unidadeRegistro, $ctxMarca['perfil'], $ctxMarca['idioma']);
     }
 } catch (Throwable) { /* sem a migração 440: sem carimbos e sem marca d'água */ }
+// Migração 447 (política de documentos): classificação do documento do Controle. RESTRITA: só os autorizados abrem; CONFIDENCIAL e
+// RESTRITA: marca d'água com o nome de quem abre, original só para ver (salvo ADMINISTRADOR / ADM DA EMPRESA e quem enviou)
+$classeDoc = 'INTERNA';
+try {
+    if (isset($tenant) && in_array($tipo, ['controles', 'documentos'], true) && is_file(dirname(__DIR__) . '/classes/DocumentoPolitica.php')) {
+        require_once dirname(__DIR__) . '/classes/DocumentoPolitica.php';
+        $classeDoc = DocumentoPolitica::classificacao($tenant, $tipo, $valor);
+        if ($classeDoc === 'RESTRITA' && !DocumentoPolitica::podeVerRestrito($tenant, $valor, (int)($_SESSION['usuario']['codusuario'] ?? 0), (string)($_SESSION['usuario']['nome'] ?? ''))) {
+            http_response_code(403);
+            exit($h($t('restrito', ['pt' => 'Documento RESTRITO (contém dados pessoais): só os responsáveis pelo documento, os signatários e a administração da empresa podem abrir.', 'en' => 'RESTRICTED document (contains personal data): only the document owners, signers and company administrators can open it.', 'es' => 'Documento RESTRINGIDO (contiene datos personales): solo los responsables del documento, los firmantes y la administración de la empresa pueden abrirlo.'])));
+        }
+        if (DocumentoPolitica::sigilosa($classeDoc)) {
+            $rotuloClasse = $classeDoc === 'RESTRITA' ? $t('classe_restrita', ['pt' => 'RESTRITO', 'en' => 'RESTRICTED', 'es' => 'RESTRINGIDO']) : $t('classe_confidencial', ['pt' => 'CONFIDENCIAL', 'en' => 'CONFIDENTIAL', 'es' => 'CONFIDENCIAL']);
+            $marcasTela[] = ['codigo' => 'POLITICA_' . $classeDoc, 'texto' => $rotuloClasse . ' · ' . (string)($_SESSION['usuario']['nome'] ?? '') . ' · ' . date('d/m/Y H:i'),
+                'cor' => '#b42318', 'opacidade' => 0.14, 'tamanho' => 26, 'rotacao' => 30, 'posicao' => 'CENTRO'];
+            if (!VisualizadorAssinatura::administrador() && !isset(GedPermissaoTipo::arquivosDoUsuario($tenant, $tipo, $valor)[$arquivo])) $podeBaixar = false;
+        }
+    }
+} catch (Throwable) { $classeDoc = 'INTERNA'; }
 // Cópia controlada (migração 441): Baixar e Imprimir geram no servidor o PDF com marca d'água, carimbos, rodapé e QR
 $copiaLigada = false; $podeOriginal = true;
 try {
@@ -283,7 +302,140 @@ $T = [
     'campo_UNIDADE' => $x('campo_unidade', 'Unidade', 'Unit', 'Unidad'),
     'campo_DOCUMENTO' => $x('campo_documento', 'Documento', 'Document', 'Documento'),
     'campo_PAGINA' => $x('campo_pagina', 'Página', 'Page', 'Página'),
+    // entrega 7 (migração 443): sumário e links do PDF (VIS-11), busca nos comentários (VIS-14) e confirmação de leitura (VIS-12)
+    'sum_botao' => $x('sum_botao', 'Sumário do documento', 'Document outline', 'Índice del documento'),
+    'sum_titulo' => $x('sum_titulo', 'Sumário', 'Outline', 'Índice'),
+    'sum_total' => $x('sum_total', '{n} item(ns) nos marcadores do PDF', '{n} item(s) in the PDF bookmarks', '{n} elemento(s) en los marcadores del PDF'),
+    'sum_link_interno' => $x('sum_link_interno', 'Ir para o destino deste link no documento', 'Go to this link\'s target in the document', 'Ir al destino de este enlace en el documento'),
+    'c_buscar' => $x('c_buscar', 'Buscar nos comentários', 'Search the comments', 'Buscar en los comentarios'),
+    'c_busca_total' => $x('c_busca_total', '{n} comentário(s) encontrados', '{n} comment(s) found', '{n} comentario(s) encontrados'),
+    'c_busca_nada' => $x('c_busca_nada', 'Nenhum comentário com esse texto.', 'No comment with that text.', 'Ningún comentario con ese texto.'),
+    'l_botao' => $x('l_botao', 'Confirmação de leitura', 'Read confirmation', 'Confirmación de lectura'),
+    'l_titulo' => $x('l_titulo', 'Confirmação de leitura', 'Read confirmation', 'Confirmación de lectura'),
+    'l_solicitada' => $x('l_solicitada', 'Leitura solicitada por {n} em {d}. Percorra o documento e confirme no fim.', 'Reading requested by {n} on {d}. Go through the document and confirm at the end.', 'Lectura solicitada por {n} el {d}. Recorra el documento y confirme al final.'),
+    'l_prazo' => $x('l_prazo', 'Prazo: {d}.', 'Due: {d}.', 'Plazo: {d}.'),
+    'l_prazo_vencido' => $x('l_prazo_vencido', 'Prazo vencido em {d}.', 'Overdue since {d}.', 'Plazo vencido el {d}.'),
+    'l_sem_prazo' => $x('l_sem_prazo', 'Sem prazo', 'No due date', 'Sin plazo'),
+    'l_progresso' => $x('l_progresso', 'Páginas percorridas: {n} de {t}. O botão libera na última página.', 'Pages viewed: {n} of {t}. The button unlocks on the last page.', 'Páginas recorridas: {n} de {t}. El botón se habilita en la última página.'),
+    'l_pode_confirmar' => $x('l_pode_confirmar', 'Você chegou ao fim do documento.', 'You reached the end of the document.', 'Llegó al final del documento.'),
+    'l_confirmar' => $x('l_confirmar', 'Li e entendi', 'I have read and understood', 'Leí y entendí'),
+    'l_ir_fim' => $x('l_ir_fim', 'Percorra o documento até a última página para confirmar.', 'Go through the document to the last page to confirm.', 'Recorra el documento hasta la última página para confirmar.'),
+    'l_confirmada' => $x('l_confirmada', 'Leitura confirmada em {d}. Obrigado!', 'Reading confirmed on {d}. Thank you!', 'Lectura confirmada el {d}. ¡Gracias!'),
+    'l_ja_lido' => $x('l_ja_lido', 'Você confirmou a leitura desta revisão em {d}.', 'You confirmed reading this revision on {d}.', 'Usted confirmó la lectura de esta revisión el {d}.'),
+    'l_so_minha' => $x('l_so_minha', 'Há uma leitura pedida a você neste documento: confirme na faixa acima, no fim do documento.', 'Someone asked you to read this document: confirm in the bar above, at the end of the document.', 'Le pidieron leer este documento: confirme en la franja de arriba, al final del documento.'),
+    'l_resumo' => $x('l_resumo', '{l} de {t} leram ({p}%)', '{l} of {t} have read ({p}%)', '{l} de {t} leyeron ({p}%)'),
+    'l_vencidos' => $x('l_vencidos', '{n} com prazo vencido', '{n} overdue', '{n} con plazo vencido'),
+    'l_vazio' => $x('l_vazio', 'Nenhuma leitura pedida para este arquivo.', 'No reading requested for this file.', 'Ninguna lectura pedida para este archivo.'),
+    'l_vazio_pode' => $x('l_vazio_pode', 'Nenhuma leitura pedida para este arquivo. Use "Pedir leitura" para escolher quem deve ler esta revisão.', 'No reading requested for this file. Use "Request reading" to choose who must read this revision.', 'Ninguna lectura pedida para este archivo. Use "Pedir lectura" para elegir quién debe leer esta revisión.'),
+    'l_pedir' => $x('l_pedir', 'Pedir leitura', 'Request reading', 'Pedir lectura'),
+    'l_csv' => $x('l_csv', 'Exportar a lista (CSV)', 'Export the list (CSV)', 'Exportar la lista (CSV)'),
+    'l_sit_PENDENTE' => $x('l_sit_pendente', 'Falta ler', 'Not read yet', 'Falta leer'),
+    'l_sit_LIDO' => $x('l_sit_lido', 'Leu', 'Read', 'Leyó'),
+    'l_sit_CANCELADO' => $x('l_sit_cancelado', 'Cancelado', 'Cancelled', 'Cancelado'),
+    'l_atrasado' => $x('l_atrasado', 'Atrasado', 'Overdue', 'Atrasado'),
+    'l_lido_em' => $x('l_lido_em', 'Leu em {d}', 'Read on {d}', 'Leyó el {d}'),
+    'l_paginas' => $x('l_paginas', '{n} de {t} páginas percorridas', '{n} of {t} pages viewed', '{n} de {t} páginas recorridas'),
+    'l_pedido_por' => $x('l_pedido_por', 'Pedido por {n} em {d}', 'Requested by {n} on {d}', 'Pedido por {n} el {d}'),
+    'l_pedido_versao' => $x('l_pedido_versao', 'Pedido pela nova versão do documento ({n}, {d})', 'Requested by the new document version ({n}, {d})', 'Pedido por la nueva versión del documento ({n}, {d})'),
+    'l_cancelado_por' => $x('l_cancelado_por', 'Cancelado por {n} em {d}', 'Cancelled by {n} on {d}', 'Cancelado por {n} el {d}'),
+    'l_cancelar' => $x('l_cancelar', 'Cancelar pedido', 'Cancel request', 'Cancelar pedido'),
+    'l_cancelado' => $x('l_cancelado', 'Pedido cancelado.', 'Request cancelled.', 'Pedido cancelado.'),
+    'l_pessoa' => $x('l_pessoa', 'Pessoa', 'Person', 'Persona'),
+    'l_incluir' => $x('l_incluir', 'Incluir', 'Add', 'Incluir'),
+    'l_tirar' => $x('l_tirar', 'Tirar da lista', 'Remove from the list', 'Quitar de la lista'),
+    'l_por_perfil' => $x('l_por_perfil', 'Todos de um perfil', 'Everyone in a profile', 'Todos de un perfil'),
+    'l_por_grupo' => $x('l_por_grupo', 'Todos de um grupo', 'Everyone in a group', 'Todos de un grupo'),
+    'l_ninguem' => $x('l_ninguem', 'Escolha ao menos uma pessoa.', 'Pick at least one person.', 'Elija al menos una persona.'),
+    'l_qtd' => $x('l_qtd', '{n} pessoa(s) na lista', '{n} person(s) in the list', '{n} persona(s) en la lista'),
+    'l_prazo_campo' => $x('l_prazo_campo', 'Prazo (opcional)', 'Due date (optional)', 'Plazo (opcional)'),
+    'l_explica' => $x('l_explica', 'O pedido vale para este arquivo (esta revisão) e aparece em Minhas pendências de cada pessoa. Nenhum e-mail é enviado.', 'The request applies to this file (this revision) and shows up in each person\'s My pending items. No e-mail is sent.', 'El pedido vale para este archivo (esta revisión) y aparece en Mis pendientes de cada persona. No se envía ningún correo.'),
+    'l_enviar' => $x('l_enviar', 'Pedir a leitura', 'Request the reading', 'Pedir la lectura'),
+    'l_escolha_lista' => $x('l_escolha_lista', 'Escolha a pessoa na lista.', 'Pick the person from the list.', 'Elija la persona en la lista.'),
+    'l_pedidos_ok' => $x('l_pedidos_ok', 'Leitura pedida a {n} pessoa(s).', 'Reading requested from {n} person(s).', 'Lectura pedida a {n} persona(s).'),
+    'l_ja_lidos' => $x('l_ja_lidos', '{n} já tinha(m) lido esta revisão.', '{n} had already read this revision.', '{n} ya había(n) leído esta revisión.'),
+    'l_ja_pendentes' => $x('l_ja_pendentes', '{n} já tinha(m) o pedido (prazo atualizado).', '{n} already had the request (due date updated).', '{n} ya tenía(n) el pedido (plazo actualizado).'),
+    'l_erro' => $x('l_erro', 'Não foi possível concluir agora.', 'Could not complete right now.', 'No fue posible concluir ahora.'),
+    'l_col_pessoa' => $x('l_col_pessoa', 'Pessoa', 'Person', 'Persona'),
+    'l_col_situacao' => $x('l_col_situacao', 'Situação', 'Status', 'Situación'),
+    'l_col_pedido_por' => $x('l_col_pedido_por', 'Pedido por', 'Requested by', 'Pedido por'),
+    'l_col_pedido_em' => $x('l_col_pedido_em', 'Pedido em', 'Requested on', 'Pedido el'),
+    'l_col_prazo' => $x('l_col_prazo', 'Prazo', 'Due', 'Plazo'),
+    'l_col_lido_em' => $x('l_col_lido_em', 'Lido em', 'Read on', 'Leído el'),
+    'l_col_paginas' => $x('l_col_paginas', 'Páginas percorridas', 'Pages viewed', 'Páginas recorridas'),
+    // entrega 8 (migração 444): assinatura eletrônica interna
+    'a_botao' => $x('a_botao', 'Assinaturas', 'Signatures', 'Firmas'),
+    'a_titulo' => $x('a_titulo', 'Assinaturas', 'Signatures', 'Firmas'),
+    'a_solicitada' => $x('a_solicitada', 'Assinatura solicitada por {n} em {d}, como "{p}".', 'Signature requested by {n} on {d}, as "{p}".', 'Firma solicitada por {n} el {d}, como "{p}".'),
+    'a_progresso' => $x('a_progresso', 'Páginas percorridas: {n} de {t}. Assinar libera na última página.', 'Pages viewed: {n} of {t}. Sign unlocks on the last page.', 'Páginas recorridas: {n} de {t}. Firmar se habilita en la última página.'),
+    'a_pode_assinar' => $x('a_pode_assinar', 'Você chegou ao fim do documento.', 'You reached the end of the document.', 'Llegó al final del documento.'),
+    'a_ir_fim' => $x('a_ir_fim', 'Percorra o documento até a última página para assinar.', 'Go through the document to the last page to sign.', 'Recorra el documento hasta la última página para firmar.'),
+    'a_assinar' => $x('a_assinar', 'Assinar', 'Sign', 'Firmar'),
+    'a_recusar' => $x('a_recusar', 'Recusar', 'Decline', 'Rechazar'),
+    'a_motivo_recusa' => $x('a_motivo_recusa', 'Motivo da recusa', 'Reason for declining', 'Motivo del rechazo'),
+    'a_motivo_obrig' => $x('a_motivo_obrig', 'Informe o motivo.', 'Enter the reason.', 'Informe el motivo.'),
+    'a_recusado_ok' => $x('a_recusado_ok', 'Assinatura recusada. O pedido foi encerrado.', 'Signature declined. The request was closed.', 'Firma rechazada. El pedido fue cerrado.'),
+    'a_confirmar_tit' => $x('a_confirmar_tit', 'Assinar o documento', 'Sign the document', 'Firmar el documento'),
+    'a_documento' => $x('a_documento', 'Documento', 'Document', 'Documento'),
+    'a_codigo' => $x('a_codigo', 'Código', 'Code', 'Código'),
+    'a_papel' => $x('a_papel', 'Papel', 'Role', 'Rol'),
+    'a_declaracao' => $x('a_declaracao', 'Li o documento e o assino eletronicamente: {p}.', 'I have read the document and sign it electronically: {p}.', 'Leí el documento y lo firmo electrónicamente: {p}.'),
+    'a_senha' => $x('a_senha', 'Sua senha do portal', 'Your portal password', 'Su contraseña del portal'),
+    'a_senha_dica' => $x('a_senha_dica', 'A senha confirma que é você quem assina. Ficam registrados a data e a hora, o IP e o navegador.', 'The password confirms it is you signing. The date and time, IP and browser are recorded.', 'La contraseña confirma que es usted quien firma. Quedan registrados la fecha y hora, la IP y el navegador.'),
+    'a_marque_decl' => $x('a_marque_decl', 'Marque a declaração para assinar.', 'Tick the statement to sign.', 'Marque la declaración para firmar.'),
+    'a_informe_senha' => $x('a_informe_senha', 'Informe a sua senha.', 'Enter your password.', 'Informe su contraseña.'),
+    'a_assinado_ok' => $x('a_assinado_ok', 'Documento assinado em {d}. Hash da assinatura: {h}', 'Document signed on {d}. Signature hash: {h}', 'Documento firmado el {d}. Hash de la firma: {h}'),
+    'a_papel_ELABOROU' => $x('a_papel_elaborou', 'Elaborou', 'Prepared', 'Elaboró'),
+    'a_papel_REVISOU' => $x('a_papel_revisou', 'Revisou', 'Reviewed', 'Revisó'),
+    'a_papel_APROVOU' => $x('a_papel_aprovou', 'Aprovou', 'Approved', 'Aprobó'),
+    'a_papel_CIENTE' => $x('a_papel_ciente', 'Ciente', 'Acknowledged', 'Enterado'),
+    'a_sit_PREPARANDO' => $x('a_sit_preparando', 'Preparando', 'Preparing', 'Preparando'),
+    'a_sit_EM_ANDAMENTO' => $x('a_sit_em_andamento', 'Em andamento', 'In progress', 'En curso'),
+    'a_sit_FINALIZANDO' => $x('a_sit_finalizando', 'Finalizando', 'Finishing', 'Finalizando'),
+    'a_sit_CONCLUIDO' => $x('a_sit_concluido', 'Assinado', 'Signed', 'Firmado'),
+    'a_sit_RECUSADO' => $x('a_sit_recusado', 'Recusado', 'Declined', 'Rechazado'),
+    'a_sit_CANCELADO' => $x('a_sit_cancelado', 'Cancelado', 'Cancelled', 'Cancelado'),
+    'a_sit_ERRO' => $x('a_sit_erro', 'Erro', 'Error', 'Error'),
+    'a_sit_AGUARDANDO' => $x('a_sit_aguardando', 'Aguardando a vez', 'Waiting for turn', 'Esperando su turno'),
+    'a_sit_PENDENTE' => $x('a_sit_pendente', 'Falta assinar', 'To sign', 'Falta firmar'),
+    'a_sit_ASSINADO' => $x('a_sit_assinado', 'Assinou', 'Signed', 'Firmó'),
+    'a_assinou_em' => $x('a_assinou_em', 'Assinou em {d}', 'Signed on {d}', 'Firmó el {d}'),
+    'a_recusou' => $x('a_recusou', 'Recusou: {m}', 'Declined: {m}', 'Rechazó: {m}'),
+    'a_sequencial' => $x('a_sequencial', 'Em sequência (um de cada vez, na ordem)', 'In sequence (one at a time, in order)', 'En secuencia (uno a la vez, en orden)'),
+    'a_paralelo' => $x('a_paralelo', 'Em paralelo (todos ao mesmo tempo)', 'In parallel (all at once)', 'En paralelo (todos a la vez)'),
+    'a_exige_leitura' => $x('a_exige_leitura', 'Só assinar depois de chegar à última página', 'Sign only after reaching the last page', 'Firmar solo después de llegar a la última página'),
+    'a_exige_leitura_curto' => $x('a_exige_leitura_curto', 'leitura até o fim', 'read to the end', 'lectura hasta el final'),
+    'a_pedido_por' => $x('a_pedido_por', 'Pedido por {n} em {d}', 'Requested by {n} on {d}', 'Pedido por {n} el {d}'),
+    'a_carimbos' => $x('a_carimbos', '{n} carimbo(s) gravados no PDF', '{n} stamp(s) burned into the PDF', '{n} sello(s) grabados en el PDF'),
+    'a_progresso_env' => $x('a_progresso_env', '{a} de {t} assinaram', '{a} of {t} signed', '{a} de {t} firmaron'),
+    'a_preparando' => $x('a_preparando', 'O serviço está gerando o PDF de emissão (o arquivo com os carimbos, que será assinado)...', 'The service is generating the issue PDF (the file with the stamps, which will be signed)...', 'El servicio está generando el PDF de emisión (el archivo con los sellos, que será firmado)...'),
+    'a_finalizando' => $x('a_finalizando', 'Todos assinaram. O serviço está gerando o PDF assinado, com o manifesto...', 'Everyone signed. The service is generating the signed PDF, with the manifest...', 'Todos firmaron. El servicio está generando el PDF firmado, con el manifiesto...'),
+    'a_erro_servico' => $x('a_erro_servico', 'O serviço não conseguiu gerar o PDF. Cancele e peça de novo; se repetir, confira Administração › Serviços.', 'The service could not generate the PDF. Cancel and request again; if it repeats, check Administration › Services.', 'El servicio no pudo generar el PDF. Cancele y pida de nuevo; si se repite, revise Administración › Servicios.'),
+    'a_cancelado_por' => $x('a_cancelado_por', 'Cancelado por {n} em {d}', 'Cancelled by {n} on {d}', 'Cancelado por {n} el {d}'),
+    'a_baixar_assinado' => $x('a_baixar_assinado', 'Baixar o PDF assinado', 'Download the signed PDF', 'Descargar el PDF firmado'),
+    'a_baixar_emissao' => $x('a_baixar_emissao', 'Baixar o PDF de emissão', 'Download the issue PDF', 'Descargar el PDF de emisión'),
+    'a_verificar' => $x('a_verificar', 'Verificar', 'Verify', 'Verificar'),
+    'a_cancelar' => $x('a_cancelar', 'Cancelar pedido', 'Cancel request', 'Cancelar pedido'),
+    'a_cancelado_ok' => $x('a_cancelado_ok', 'Pedido de assinatura cancelado.', 'Signature request cancelled.', 'Pedido de firma cancelado.'),
+    'a_congelado' => $x('a_congelado', 'Os carimbos deste arquivo estão congelados: há pedido de assinatura em andamento ou concluído.', 'This file\'s stamps are frozen: there is a signature request in progress or completed.', 'Los sellos de este archivo están congelados: hay un pedido de firma en curso o concluido.'),
+    'a_solicitar' => $x('a_solicitar', 'Solicitar assinaturas', 'Request signatures', 'Solicitar firmas'),
+    'a_vazio' => $x('a_vazio', 'Nenhum pedido de assinatura para este arquivo.', 'No signature request for this file.', 'Ningún pedido de firma para este archivo.'),
+    'a_vazio_pode' => $x('a_vazio_pode', 'Nenhum pedido de assinatura para este arquivo. Use "Solicitar assinaturas" para escolher quem assina esta revisão.', 'No signature request for this file. Use "Request signatures" to choose who signs this revision.', 'Ningún pedido de firma para este archivo. Use "Solicitar firmas" para elegir quién firma esta revisión.'),
+    'a_titulo_campo' => $x('a_titulo_campo', 'Título', 'Title', 'Título'),
+    'a_ordem_dica' => $x('a_ordem_dica', 'Signatários na ordem de assinatura, com o papel de cada um.', 'Signers in signing order, with each one\'s role.', 'Firmantes en el orden de firma, con el rol de cada uno.'),
+    'a_ninguem' => $x('a_ninguem', 'Inclua ao menos um signatário.', 'Add at least one signer.', 'Incluya al menos un firmante.'),
+    'a_ja_na_lista' => $x('a_ja_na_lista', 'Esta pessoa já está na lista.', 'This person is already in the list.', 'Esta persona ya está en la lista.'),
+    'a_max' => $x('a_max', 'No máximo 30 signatários.', 'At most 30 signers.', 'Como máximo 30 firmantes.'),
+    'a_subir' => $x('a_subir', 'Subir na ordem', 'Move up', 'Subir en el orden'),
+    'a_mensagem' => $x('a_mensagem', 'Mensagem aos signatários (opcional)', 'Message to signers (optional)', 'Mensaje a los firmantes (opcional)'),
+    'a_explica' => $x('a_explica', 'O serviço grava os carimbos no PDF de emissão, que é o que se assina; depois disso os carimbos deste arquivo ficam congelados. O pedido aparece em Minhas pendências de cada signatário; nenhum e-mail é enviado.', 'The service burns the stamps into the issue PDF, which is what gets signed; after that this file\'s stamps are frozen. The request shows up in each signer\'s My pending items; no e-mail is sent.', 'El servicio graba los sellos en el PDF de emisión, que es lo que se firma; después los sellos de este archivo quedan congelados. El pedido aparece en Mis pendientes de cada firmante; no se envía ningún correo.'),
+    'a_enviar' => $x('a_enviar', 'Enviar para assinatura', 'Send for signature', 'Enviar para firma'),
+    'a_criado_ok' => $x('a_criado_ok', 'Pedido {c} criado. O PDF de emissão está sendo gerado.', 'Request {c} created. The issue PDF is being generated.', 'Pedido {c} creado. El PDF de emisión se está generando.'),
+    'a_erro' => $x('a_erro', 'Não foi possível concluir agora.', 'Could not complete right now.', 'No fue posible concluir ahora.'),
 ];
+// Confirmação de leitura (migração 443): o módulo pede o estado à API; sem a migração ele não aparece
+$leitura = ['api' => 'api/visualizador_leitura.php', 'csrf' => $csrfVisualizador, 'tipo' => $tipo, 'valor' => $valor, 'arquivo' => $arquivo];
+// Assinatura interna (migração 444)
+$assinatura = ['api' => 'api/visualizador_assinatura.php', 'verificar' => 'verificar_assinatura.php', 'csrf' => $csrfVisualizador, 'tipo' => $tipo, 'valor' => $valor, 'arquivo' => $arquivo];
 $idioma = IdiomaService::idioma();
 ?><!doctype html>
 <html lang="<?= $idioma === 'pt' ? 'pt-BR' : $h($idioma) ?>">
@@ -292,7 +444,7 @@ $idioma = IdiomaService::idioma();
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $h($arquivo) ?></title>
 <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2">
-<link rel="stylesheet" href="../assets/css/visualizador.css?v=8">
+<link rel="stylesheet" href="../assets/css/visualizador.css?v=10">
 </head>
 <body class="vz<?= $podeBaixar ? '' : ' vz-protegido' ?>">
 <header class="vz-barra" role="toolbar">
@@ -326,6 +478,9 @@ $idioma = IdiomaService::idioma();
         <?php endif; ?>
         <button type="button" class="vz-btn" data-vz="comentarios" title="<?= $h($T['c_titulo']) ?>" aria-label="<?= $h($T['c_titulo']) ?>"><i class="bi bi-chat-square-text"></i><span class="vz-contador" data-vz-com-contador hidden></span></button>
         <button type="button" class="vz-btn" data-vz="comparar" title="<?= $h($T['cmp_botao']) ?>" aria-label="<?= $h($T['cmp_botao']) ?>"><i class="bi bi-layout-split"></i></button>
+        <button type="button" class="vz-btn" data-vz="sumario" aria-pressed="false" title="<?= $h($T['sum_botao']) ?>" aria-label="<?= $h($T['sum_botao']) ?>" hidden><i class="bi bi-list-nested"></i></button>
+        <button type="button" class="vz-btn" data-vz="assinatura" aria-pressed="false" title="<?= $h($T['a_botao']) ?>" aria-label="<?= $h($T['a_botao']) ?>" hidden><i class="bi bi-pen"></i><span class="vz-contador" data-vz-assin-contador hidden></span></button>
+        <button type="button" class="vz-btn" data-vz="leitura" aria-pressed="false" title="<?= $h($T['l_botao']) ?>" aria-label="<?= $h($T['l_botao']) ?>" hidden><i class="bi bi-person-check"></i><span class="vz-contador" data-vz-leitura-contador hidden></span></button>
         <button type="button" class="vz-btn" data-vz="link" title="<?= $h($T['link']) ?>" aria-label="<?= $h($T['link']) ?>"><i class="bi bi-link-45deg"></i></button>
         <button type="button" class="vz-btn" data-vz="tela-cheia" title="<?= $h($T['tela_cheia']) ?>" aria-label="<?= $h($T['tela_cheia']) ?>"><i class="bi bi-arrows-fullscreen"></i></button>
         <?php if ($podeBaixar): ?>
@@ -350,6 +505,8 @@ $idioma = IdiomaService::idioma();
 </div>
 <?php endif; ?>
 <div class="vz-faixa" data-vz-faixa<?= $obsoleto === null ? ' hidden' : '' ?>><?= $obsoleto === null ? '' : $h(str_replace('{v}', $obsoleto, $T['obsoleto'])) ?></div>
+<div class="vz-assin-faixa" data-vz-assin-faixa role="region" aria-label="<?= $h($T['a_titulo']) ?>" hidden></div>
+<div class="vz-leitura-faixa" data-vz-leitura-faixa role="region" aria-label="<?= $h($T['l_titulo']) ?>" hidden></div>
 <div class="vz-aviso" data-vz-aviso role="status" hidden></div>
 <div class="vz-corpo">
     <aside class="vz-lateral" data-vz-lateral hidden aria-label="<?= $h($T['miniaturas']) ?>"><div class="vz-miniaturas" data-vz-miniaturas></div></aside>
@@ -367,9 +524,23 @@ $idioma = IdiomaService::idioma();
         <div class="vz-resultados-topo"><b><?= $h($T['c_titulo']) ?></b>
             <select class="vz-filtro" data-vz-com-filtro aria-label="<?= $h($T['c_titulo']) ?>"><option value="ABERTO"><?= $h($T['c_abertos']) ?></option><option value="TODOS"><?= $h($T['c_todos']) ?></option></select>
             <button type="button" class="vz-btn vz-btn-sm" data-vz="fechar-comentarios" aria-label="<?= $h($T['fechar']) ?>"><i class="bi bi-x-lg"></i></button></div>
+        <div class="vz-com-busca"><i class="bi bi-search" aria-hidden="true"></i><input type="search" data-vz-com-busca placeholder="<?= $h($T['c_buscar']) ?>" aria-label="<?= $h($T['c_buscar']) ?>" maxlength="120"></div>
         <label class="vz-com-opcoes"><input type="checkbox" data-vz-com-textos checked> <?= $h($T['c_textos']) ?></label>
         <div class="vz-resultados-info" data-vz-com-info></div>
         <ol class="vz-com-lista" data-vz-com-lista></ol>
+    </aside>
+    <aside class="vz-painel vz-sumario" data-vz-sumario hidden aria-label="<?= $h($T['sum_titulo']) ?>">
+        <div class="vz-resultados-topo"><b><?= $h($T['sum_titulo']) ?></b> <button type="button" class="vz-btn vz-btn-sm" data-vz="fechar-sumario" aria-label="<?= $h($T['fechar']) ?>"><i class="bi bi-x-lg"></i></button></div>
+        <div class="vz-resultados-info" data-vz-sumario-info></div>
+        <div class="vz-sum-arvore" data-vz-sumario-lista></div>
+    </aside>
+    <aside class="vz-painel vz-assinatura" data-vz-assinatura hidden aria-label="<?= $h($T['a_titulo']) ?>">
+        <div class="vz-resultados-topo"><b><?= $h($T['a_titulo']) ?></b> <button type="button" class="vz-btn vz-btn-sm" data-a="fechar" aria-label="<?= $h($T['fechar']) ?>"><i class="bi bi-x-lg"></i></button></div>
+        <div data-vz-assin-corpo></div>
+    </aside>
+    <aside class="vz-painel vz-leitura" data-vz-leitura hidden aria-label="<?= $h($T['l_titulo']) ?>">
+        <div class="vz-resultados-topo"><b><?= $h($T['l_titulo']) ?></b> <button type="button" class="vz-btn vz-btn-sm" data-l="fechar" aria-label="<?= $h($T['fechar']) ?>"><i class="bi bi-x-lg"></i></button></div>
+        <div data-vz-leitura-corpo></div>
     </aside>
     <aside class="vz-ajuda" data-vz-ajuda hidden aria-label="<?= $h($T['ajuda']) ?>">
         <div class="vz-resultados-topo"><b data-vz-ajuda-titulo><?= $h($T['ajuda']) ?></b> <button type="button" class="vz-btn vz-btn-sm" data-vz="fechar-ajuda" aria-label="<?= $h($T['fechar']) ?>"><i class="bi bi-x-lg"></i></button></div>
@@ -377,10 +548,13 @@ $idioma = IdiomaService::idioma();
     </aside>
 </div>
 <div class="vz-impressao-bloqueada"><?= $h($T['bloqueado']) ?></div>
-<script>window.VZ = <?= json_encode(['urls' => $urls, 'formato' => $formato, 'arquivo' => $arquivo, 'baixar' => $podeBaixar, 'pagina' => $pagina, 'zoom' => $zoom, 'idioma' => $idioma, 'marcas' => $marcasTela, 'comparaveis' => array_values(array_merge(['pdf', 'jpg', 'jpeg', 'jfif', 'pjpeg', 'png', 'gif', 'bmp', 'webp'], VisualizadorPrevia::OFFICE_PDF, VisualizadorPrevia::CAD)), 'copia' => $copiaLigada, 'comentarios' => $comentarios, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
+<script>window.VZ = <?= json_encode(['urls' => $urls, 'formato' => $formato, 'arquivo' => $arquivo, 'baixar' => $podeBaixar, 'pagina' => $pagina, 'zoom' => $zoom, 'idioma' => $idioma, 'marcas' => $marcasTela, 'comparaveis' => array_values(array_merge(['pdf', 'jpg', 'jpeg', 'jfif', 'pjpeg', 'png', 'gif', 'bmp', 'webp'], VisualizadorPrevia::OFFICE_PDF, VisualizadorPrevia::CAD)), 'copia' => $copiaLigada, 'comentarios' => $comentarios, 'leitura' => $leitura, 'assinatura' => $assinatura, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <script src="../assets/vendor/pdfjs/pdf.min.js?v=2"></script>
-<script src="../assets/js/visualizador/visualizador.js?v=7"></script>
-<script src="../assets/js/visualizador/comentarios.js?v=5"></script>
+<script src="../assets/js/visualizador/visualizador.js?v=8"></script>
+<script src="../assets/js/visualizador/comentarios.js?v=6"></script>
+<script src="../assets/js/visualizador/sumario.js?v=2"></script>
+<script src="../assets/js/visualizador/leitura.js?v=2"></script>
+<script src="../assets/js/visualizador/assinatura.js?v=2"></script>
 <script src="../assets/js/visualizador/marcas.js?v=1"></script>
 <script src="../assets/js/visualizador/copias.js?v=3"></script>
 <script src="../assets/js/visualizador/comparar.js?v=1"></script>

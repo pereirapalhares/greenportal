@@ -167,6 +167,15 @@ if (isset($_GET['acao'])) {
         switch ($acao) {
             case 'ocorrencia':
                 $exigir('ocorrencia');
+                // 06/12/2026: a data da ocorrência não pode ser no futuro; o gestor não pode ser usuário de fornecedor (menos na
+                // Assistência Técnica, em que o fornecedor age como gestor)
+                $dOc = trim((string)($dados['DATA_OCORRENCIA'] ?? ''));
+                if ($dOc !== '' && preg_match('/^\d{4}-\d{2}-\d{2}/', $dOc) && substr($dOc, 0, 10) > date('Y-m-d')) throw new RuntimeException(IdiomaService::t('nc.valida.data_futura', ['pt' => 'A data da ocorrência não pode ser no futuro.', 'en' => 'The occurrence date cannot be in the future.', 'es' => 'La fecha de la ocurrencia no puede ser futura.']));
+                $gNovo = (int)($dados['CODUSUARIO_GESTOR'] ?? 0);
+                if ($gNovo > 0 && $tipo !== 6) {
+                    $qg = $pdo->prepare('SELECT perfil_codigo FROM vw_usuarios_grid WHERE codusuario = ?'); $qg->execute([$gNovo]); $pg = strtoupper((string)$qg->fetchColumn()); $qg->closeCursor();
+                    if (str_starts_with($pg, 'FORNECEDOR')) throw new RuntimeException(IdiomaService::t('nc.valida.gestor_fornecedor', ['pt' => 'O gestor não pode ser um usuário de fornecedor. Escolha uma pessoa da empresa.', 'en' => 'The manager cannot be a supplier user. Choose a company person.', 'es' => 'El gestor no puede ser un usuario de proveedor. Elija una persona de la empresa.']));
+                }
                 // Migração 339: no envio, os campos que a Configuração do módulo exige para o tipo (mesma transação: falta algo, nada é gravado)
                 $validarConfig = $sub === 'enviar' && (bool)$pdo->query("SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME = 'sp_nc_config_validar_envio'")->fetchColumn();
                 if ($validarConfig) $pdo->beginTransaction();
@@ -302,7 +311,7 @@ $campoHtml = static function (string $nome, array $def, string $atual, bool $edi
     $h = '<div class="' . $largura . '"><label class="form-label" for="' . $id . '">' . $e($rotulo) . '</label>';
     if ($tipoCampo === 'select') $h .= '<select class="form-select form-select-sm" id="' . $id . '" name="' . $nome . '"' . $dis . '>' . $opcoesHtml((array)$lista, $atual) . '</select>';
     elseif ($tipoCampo === 'textarea') $h .= '<textarea class="form-control form-control-sm" rows="4" id="' . $id . '" name="' . $nome . '"' . $dis . '>' . $e($atual) . '</textarea>';
-    elseif ($tipoCampo === 'datetime') $h .= '<input type="datetime-local" class="form-control form-control-sm" id="' . $id . '" name="' . $nome . '" value="' . $e($atual) . '"' . $dis . '>';
+    elseif ($tipoCampo === 'datetime') $h .= '<input type="datetime-local" class="form-control form-control-sm" id="' . $id . '" name="' . $nome . '" value="' . $e($atual) . '"' . ($nome === 'DATA_OCORRENCIA' ? ' max="' . date('Y-m-d') . 'T23:59"' : '') . $dis . '>';
     elseif ($tipoCampo === 'short') $h .= '<input type="text" maxlength="100" class="form-control form-control-sm" id="' . $id . '" name="' . $nome . '" value="' . $e($atual) . '"' . $dis . '>';
     elseif ($tipoCampo === 'date') $h .= '<input type="date" class="form-control form-control-sm" id="' . $id . '" name="' . $nome . '" value="' . $e($atual) . '"' . $dis . '>';
     else $h .= '<input type="text" maxlength="500" class="form-control form-control-sm" id="' . $id . '" name="' . $nome . '" value="' . $e($atual) . '"' . $dis . '>';

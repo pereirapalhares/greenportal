@@ -7,16 +7,23 @@
     var linhas = $('[data-cd-linhas]'), busca = $('[data-cd-busca]'), total = $('[data-cd-total]');
     var filtro = 'PARA_MIM', dados = [];
     function esc(s) { var d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
+    // Contexto do documento (06/12/2026): o cadastro da empresa em que ele está; lei: os requisitos legais da empresa
+    function ctxTexto(c) { var x = c && c.contexto; return x ? [x.rotulo, x.texto, x.detalhe].filter(Boolean).join(' — ') : ''; }
+    function ctxHtml(c) {
+        var x = c && c.contexto; if (!x) return '';
+        return '<div class="cd-ctx' + (x.alerta ? ' cd-ctx-alerta' : '') + '"><span class="cd-ctx-rot">' + (x.alerta ? '<i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ' : '') + esc(x.rotulo) + ':</span> ' + esc(x.texto)
+            + (x.detalhe ? '<br><small>' + esc(x.detalhe) + '</small>' : '') + '</div>';
+    }
     function data(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? (CD.idioma === 'en' ? m[2] + '/' + m[3] + '/' + m[1] : m[3] + '/' + m[2] + '/' + m[1]) : ''; }
     function dobrar(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
     function pintar() {
         var q = dobrar(busca.value.trim()), hoje = new Date().toISOString().slice(0, 10);
-        var vis = dados.filter(function (c) { return !q || dobrar([c.documento, c.texto, c.autor, c.responsavel].join(' ')).indexOf(q) >= 0; });
+        var vis = dados.filter(function (c) { return !q || dobrar([c.documento, ctxTexto(c), c.texto, c.autor, c.responsavel].join(' ')).indexOf(q) >= 0; });
         total.textContent = String(T.total || '').replace('{n}', vis.length);
         if (!vis.length) { linhas.innerHTML = '<tr><td colspan="7" class="cd-msg">' + esc(T.vazio) + '</td></tr>'; return; }
         linhas.innerHTML = vis.map(function (c, i) {
             var vencido = c.prazo && c.situacao === 'ABERTO' && c.prazo < hoje;
-            return '<tr tabindex="0" data-i="' + dados.indexOf(c) + '"><td class="cd-doc"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> ' + esc(c.documento) + '</td>'
+            return '<tr tabindex="0" data-i="' + dados.indexOf(c) + '"><td class="cd-doc"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> ' + esc(c.documento) + ctxHtml(c) + '</td>'
                 + '<td class="cd-num">' + c.pagina + '</td>'
                 + '<td><span class="cd-cat">' + esc(T[c.categoria] || c.categoria) + '</span> ' + esc(c.texto) + (c.respostas ? ' <span class="cd-resp"><i class="bi bi-chat"></i> ' + c.respostas + '</span>' : '') + '</td>'
                 + '<td>' + esc(c.autor) + '</td><td>' + esc(c.responsavel) + '</td>'
@@ -33,7 +40,7 @@
     }
     function abrir(c) {
         var host = window.top || window, url = new URL(c.url, window.location.href).toString();
-        var area = null; try { area = window.frameElement ? window.frameElement.getBoundingClientRect() : null; } catch (e) { /* */ }
+        var area = null; try { var wq = window; while (wq.parent && wq.parent !== wq.top && wq.parent !== wq) wq = wq.parent; area = wq.frameElement ? wq.frameElement.getBoundingClientRect() : null; } catch (e) { /* */ }  /* dentro da aba da Pesquisa: o quadro do portal */
         if (host.GreenPortalPopups && typeof host.GreenPortalPopups.transacao90 === 'function') { host.GreenPortalPopups.transacao90({ titulo: c.documento, url: url, area: area }); return; }
         window.location.href = url;
     }

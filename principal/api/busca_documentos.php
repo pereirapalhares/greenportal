@@ -70,6 +70,9 @@ $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 500);
 $filtros = ['tipos' => $lista('tipos'), 'formatos' => $lista('formatos'), 'situacoes' => $lista('situacoes'), 'unidades' => $lista('unidades')];
 $item = strtoupper((string)($_GET['item'] ?? ''));
 if (in_array($item, ['REGISTRO', 'ARQUIVO'], true)) $filtros['item'] = $item;
+// Assinatura interna (migração 445): só arquivos assinados, em assinatura ou sem assinatura
+$assinatura = strtoupper((string)($_GET['assinatura'] ?? ''));
+if (in_array($assinatura, ['ASSINADO', 'EM_ASSINATURA', 'SEM_ASSINATURA'], true)) $filtros['assinatura'] = $assinatura;
 $grupoTipo = (string)($_GET['grupo_tipo'] ?? ''); $grupoChave = mb_substr((string)($_GET['grupo_chave'] ?? ''), 0, 100);
 if (preg_match('/^[a-z0-9_]{1,40}$/', $grupoTipo) && $grupoChave !== '') $filtros['grupo'] = ['t' => $grupoTipo, 'c' => $grupoChave];
 if (!empty($_GET['literal'])) $filtros['literal'] = 1;   // "Pesquisar só o texto": sem o dicionário
@@ -160,6 +163,7 @@ $item = static function (array $i) use ($link, $janelaArquivos, $podeBaixarTipo)
         'modificado' => $i['modificado_em'] ?? null, 'indexado' => $i['indexado_em'] ?? null, 'transacao' => $i['transacao'],
         'encontrado' => !empty($i['encontrado']), 'responsavel' => $i['responsavel'] ?? null, 'trecho' => $i['trecho'] ?? null,
         'abrir' => $link((string)$i['pagina'], (string)($i['filtros'] ?? '')), 'arquivos' => $arquivos, 'ver' => $ver, 'baixar' => $baixar,
+        '_ged' => $ehArquivo ? [(string)$i['ged_tipo'], (int)($i['ged_valor'] ?? 0), (int)($i['pasta'] ?? 0)] : null,
     ];
 };
 // Negócio da Portaria: abre a tela já filtrada pelo fornecedor / funcionário
@@ -264,6 +268,47 @@ if ($querSentido && $q !== '' && $pagina === 1 && !isset($filtros['grupo']) && e
         }
     } catch (Throwable $e) { error_log('busca_documentos semântica: ' . $e->getMessage()); $semanticaAviso = 'indisponivel'; }
 }
+// Selo da assinatura interna nos arquivos (migração 444/445): "Assinado" (com o código para verificar) ou "Em assinatura"
+$selos = static function (array &$grupos) use ($pdo): void {
+    $refs = [];
+    $visitar = static function (array &$grupos, callable $f): void {
+        foreach ($grupos as &$g) { foreach ($g['itens'] as &$it) $f($it); unset($it); foreach ($g['secoes'] as &$sc) { foreach ($sc['itens'] as &$it) $f($it); unset($it); } unset($sc); }
+        unset($g);
+    };
+    $visitar($grupos, static function (array &$it) use (&$refs): void { if (!empty($it['_ged'])) { [$t, $v, $p] = $it['_ged']; $refs[$t . '|' . $v] = [$t, $v]; if ($p > 0) $refs[$t . '|' . $p] = [$t, $p]; } });
+    $mapa = [];
+    if ($refs) {
+        try {
+            require_once dirname(__DIR__, 2) . '/classes/VisualizadorAssinatura.php';
+            if (VisualizadorAssinatura::disponivel($pdo)) $mapa = (new VisualizadorAssinatura($pdo, (string)($_SESSION['tenant']['banco_dados'] ?? '')))->situacaoArquivos(array_values($refs));
+        } catch (Throwable $e) { error_log('busca_documentos assinatura: ' . $e->getMessage()); }
+    }
+    $visitar($grupos, static function (array &$it) use ($mapa): void {
+        if (!empty($it['_ged'])) {
+            [$t, $v, $p] = $it['_ged']; $t = VisualizadorAssinatura::tipo($t);
+            $it['assinatura'] = $mapa[$t . '|' . $v . '|' . $it['arquivo']] ?? ($p > 0 ? ($mapa[$t . '|' . $p . '|' . $it['arquivo']] ?? null) : null);
+        }
+        unset($it['_ged']);
+    });
+};
+// Migração 447 (política de documentos, LGPD): documento do Controle RESTRITO — os arquivos só aparecem para quem pode abri-los, e o
+// conteúdo deles não serve para a pesquisa pelo sentido (os negócios achados pelo sentido que são RESTRITOS saem)
+if (is_file(dirname(__DIR__, 2) . '/classes/DocumentoPolitica.php')) {
+    try {
+        require_once dirname(__DIR__, 2) . '/classes/DocumentoPolitica.php';
+        if (DocumentoPolitica::disponivel($pdo) && DocumentoPolitica::regras($pdo)) {
+            $restrito = static fn(array $g): bool => $g['tipo'] === 'controles' && (int)$g['chave'] > 0 && DocumentoPolitica::classificacao($pdo, 'controles', (int)$g['chave']) === 'RESTRITA';
+            $nomeUsuario = (string)($_SESSION['usuario']['nome'] ?? '');
+            foreach ($grupos as &$g) if ($restrito($g) && !DocumentoPolitica::podeVerRestrito($pdo, (int)$g['chave'], $usuario, $nomeUsuario)) {
+                $g['itens'] = array_values(array_filter($g['itens'], static fn($it) => ($it['item'] ?? '') !== 'ARQUIVO'));
+                $g['restrito'] = true;
+            }
+            unset($g);
+            $semanticos = array_values(array_filter($semanticos, static fn($g) => !$restrito($g)));
+        }
+    } catch (Throwable $e) { error_log('busca_documentos politica: ' . $e->getMessage()); }
+}
+$selos($grupos); $selos($semanticos);
 $ultima = null;
 foreach ($resumo as $x) if ($x['ultima_execucao'] && ($ultima === null || $x['ultima_execucao'] > $ultima)) $ultima = $x['ultima_execucao'];
 $json([

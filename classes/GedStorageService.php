@@ -17,14 +17,20 @@ final class GedStorageService
         'nc_indicacao_ocorrencia', 'nc_analise_ocorrencia', 'nc_planodeacao'];
     public function usaGedLegado(string $logical): bool { return in_array(strtolower(trim($logical)), self::PASTAS_GED_LEGADO, true); }
     /** Licencas, anexos de funcionarios (fo_funcionarios) evidências dos documentos de fornecedor (fo_fornecedorxcriterios) e dos critérios e treinamentos dos funcionários (fo_funcionarioxtiposxcriterios, fo_funcionarioxtiposxtreinamentos) usam E:\projetoGreen\GED\green_<empresa>\<pasta>\<codigo>. */
+    /** Migração 443: PDFs das normas (texto íntegro), comuns a todas as empresas: E:\projetoGreen\GED\legislacao\<código>.pdf (pasta única, só leitura). */
+    public function pastaLegislacao(): string { return $this->legacyRoot().DIRECTORY_SEPARATOR.'legislacao'; }
+    /** Nome do PDF da norma pelo código da legislação (código terminado em letra usa o PDF sem a letra, como em legislacao_pdf.php). */
+    public static function arquivoLegislacao(string $codigo): string { $codigo=trim($codigo);return (preg_match('/[A-Za-z]$/',$codigo)?substr($codigo,0,-1):$codigo).'.pdf'; }
     public function folder(string $logical,int $id,bool $legacy=false): string
     {
         $logical=trim($logical);
+        if(strtolower($logical)==='legislacao')return $this->pastaLegislacao();
         if($this->usaGedLegado($logical))return $this->legacyRoot().DIRECTORY_SEPARATOR.$this->legacyDatabase().DIRECTORY_SEPARATOR.strtolower($logical).DIRECTORY_SEPARATOR.$id;
         return ($legacy?$this->legacyRoot():$this->root()).DIRECTORY_SEPARATOR.$this->legacyDatabase().DIRECTORY_SEPARATOR.$logical.DIRECTORY_SEPARATOR.$id;
     }
     public function folders(string $logical,int $id): array
     {
+        if(strtolower(trim($logical))==='legislacao')return [$this->pastaLegislacao()];
         if($this->usaGedLegado($logical)){$canonical=$this->folder($logical,$id,true);$fallback=$this->root().DIRECTORY_SEPARATOR.$this->legacyDatabase().DIRECTORY_SEPARATOR.strtolower(trim($logical)).DIRECTORY_SEPARATOR.$id;return $canonical===$fallback?[$canonical]:[$canonical,$fallback];}
         return [$this->folder($logical,$id,false),$this->folder($logical,$id,true)];
     }

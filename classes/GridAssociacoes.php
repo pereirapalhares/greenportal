@@ -64,6 +64,7 @@ final class GridAssociacoes
         $textos = self::textos();
         $cfg = [
             'tipo' => (string)($assoc['tipo'] ?? ''), 'campo' => (string)($assoc['campo'] ?? ''), 'primario' => $primaria, 'menu' => $menu,
+            'endpoint' => (string)($assoc['endpoint'] ?? ''),   // 06/12/2026: fonte própria (ex.: NC); vazio = Pesquisa de documentos
             'extras' => array_values(array_map(static fn($x) => [
                 'tipo' => (string)$x['tipo'], 'campo' => (string)$x['campo'],
                 'rotulo' => ($x['rotulo'] ?? '') !== '' ? $tr($x['rotulo']) : (string)($textos['tipo.' . $x['tipo']] ?? $x['tipo']),
@@ -76,7 +77,7 @@ final class GridAssociacoes
 
     public static function assets(): string
     {
-        return '<link href="../assets/css/grid-associacoes.css?v=2" rel="stylesheet"><script src="../assets/js/grid-associacoes.js?v=6"></script>';
+        return '<link href="../assets/css/grid-associacoes.css?v=2" rel="stylesheet"><script src="../assets/js/grid-associacoes.js?v=8"></script>';
     }
 
     private static function textos(): array
@@ -106,6 +107,9 @@ final class GridAssociacoes
             'tipo.funcionario' => $g('tipo_funcionario', 'Funcionário', 'Employee', 'Empleado'), 'tipo.fornecedorcriterios' => $g('tipo_fornecedorcriterios', 'Documento de fornecedor', 'Supplier document', 'Documento de proveedor'),
             'tipo.funcionariocriterios' => $g('tipo_funcionariocriterios', 'Documento de funcionário', 'Employee document', 'Documento de empleado'),
             'tipo.funcionariotreinamentos' => $g('tipo_funcionariotreinamentos', 'Treinamento de funcionário', 'Employee training', 'Capacitación de empleado'),
+            'tipo.naoconformidade' => $g('tipo_naoconformidade', 'Não conformidade', 'Nonconformity', 'No conformidad'),
+            'tipo.ncocorrencia' => $g('tipo_ncocorrencia', 'Ocorrência', 'Occurrence', 'Ocurrencia'), 'tipo.ncanalise' => $g('tipo_ncanalise', 'Análise', 'Analysis', 'Análisis'),
+            'tipo.ncplano' => $g('tipo_ncplano', 'Plano de ação', 'Action plan', 'Plan de acción'),
         ];
     }
 }

@@ -255,6 +255,8 @@ final class MinhasPendencias
         $this->eficacia();
         $this->auditorias();
         $this->comentariosDocumentos();
+        $this->leiturasDocumentos();
+        $this->assinaturasDocumentos();
         if (self::$lote === null) $this->usuariosValidade();
         usort($this->itens, static fn(array $a, array $b): int => [$a['prazo'] === null, $a['prazo']?->format('Y-m-d') ?? '', $a['pilar'], $a['titulo']] <=> [$b['prazo'] === null, $b['prazo']?->format('Y-m-d') ?? '', $b['pilar'], $b['titulo']]);
         if (!$todas && is_file(__DIR__ . '/PendenciasGestao.php')) {
@@ -431,6 +433,40 @@ final class MinhasPendencias
                 ['{p}' => (string)(int)($r['PAGINA'] ?? 1), '{autor}' => (string)($r['NOME_AUTOR'] ?? ''), '{texto}' => $texto]);
             $this->add($pilar, $nome !== '' ? $nome : $arquivo, $motivo, self::data($r['PRAZO'] ?? ''),
                 VisualizadorComentarios::url((string)$r['TIPO'], (int)$r['VALOR'], $arquivo, (int)($r['PAGINA'] ?? 1), (int)$r['CODCOMENTARIO']));
+        }
+    }
+
+    /** Migração 443 (visualizador, VIS-12): leitura de documento pedida ao usuário e ainda não confirmada. */
+    private function leiturasDocumentos(): void
+    {
+        if ($this->fornecedorExterno) return;
+        if (!(self::$memo['view_leitura'] ??= self::viewExiste($this->pdo, 'vw_doc_leituras_pendentes'))) return;
+        require_once __DIR__ . '/VisualizadorLeitura.php';
+        $pilar = $this->t('home.pilar.documentos', ['pt' => 'Documentos', 'en' => 'Documents', 'es' => 'Documentos']);
+        foreach ($this->ler('vw_doc_leituras_pendentes', 300) as $r) {
+            $arquivo = (string)($r['ARQUIVO'] ?? '');
+            $nome = VisualizadorLeitura::nomeDocumento($arquivo);
+            $motivo = $this->t('home.motivo.leitura', ['pt' => 'Leitura pedida por {n}: abra, percorra o documento e confirme "Li e entendi"', 'en' => 'Reading requested by {n}: open it, go through the document and confirm "I have read and understood"', 'es' => 'Lectura pedida por {n}: abra, recorra el documento y confirme "Leí y entendí"'],
+                ['{n}' => (string)($r['NOME_PEDIDO_POR'] ?? '') ?: '—']);
+            $this->add($pilar, $nome !== '' ? $nome : $arquivo, $motivo, self::data($r['PRAZO'] ?? ''), VisualizadorLeitura::url((string)$r['TIPO'], (int)$r['VALOR'], $arquivo));
+        }
+    }
+
+    /** Migração 444 (visualizador, assinatura interna): assinatura liberada para o usuário (a vez dele, ou todos no paralelo). */
+    private function assinaturasDocumentos(): void
+    {
+        if ($this->fornecedorExterno) return;
+        if (!(self::$memo['view_assin'] ??= self::viewExiste($this->pdo, 'vw_doc_assinaturas_pendentes'))) return;
+        require_once __DIR__ . '/VisualizadorAssinatura.php';
+        $pilar = $this->t('home.pilar.documentos', ['pt' => 'Documentos', 'en' => 'Documents', 'es' => 'Documentos']);
+        $papeis = ['ELABOROU' => ['Elaborou', 'Prepared', 'Elaboró'], 'REVISOU' => ['Revisou', 'Reviewed', 'Revisó'], 'APROVOU' => ['Aprovou', 'Approved', 'Aprobó'], 'CIENTE' => ['Ciente', 'Acknowledged', 'Enterado']];
+        foreach ($this->ler('vw_doc_assinaturas_pendentes', 300) as $r) {
+            $arquivo = (string)($r['ARQUIVO'] ?? '');
+            $titulo = trim((string)($r['TITULO'] ?? '')) ?: (string)preg_replace('/^\d{8}_\d{6}_[0-9a-f]{8}_/', '', $arquivo);
+            $p = $papeis[(string)($r['PAPEL'] ?? '')] ?? [(string)($r['PAPEL'] ?? ''), (string)($r['PAPEL'] ?? ''), (string)($r['PAPEL'] ?? '')];
+            $motivo = $this->t('home.motivo.assinatura', ['pt' => 'Assinatura pedida por {n} ({c}), como "{p}": abra o documento e assine', 'en' => 'Signature requested by {n} ({c}), as "{p}": open the document and sign', 'es' => 'Firma pedida por {n} ({c}), como "{p}": abra el documento y firme'],
+                ['{n}' => (string)($r['NOME_CRIADO_POR'] ?? '') ?: '—', '{c}' => (string)($r['CODIGO'] ?? ''), '{p}' => $p[0]]);
+            $this->add($pilar, $titulo, $motivo, self::data($r['PRAZO'] ?? ''), VisualizadorAssinatura::url((string)$r['TIPO'], (int)$r['VALOR'], $arquivo));
         }
     }
 

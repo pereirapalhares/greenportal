@@ -30,20 +30,39 @@ if(in_array($action,['visualizar','download','previa','previa_estado','indice_es
 $faixaSeguinte=(bool)preg_match('/^bytes=(\d+)-/',(string)($_SERVER['HTTP_RANGE']??''),$mFaixa)&&(int)$mFaixa[1]>0;
 if($action==='upload'&&!$permission['pode_incluir'])$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.sem_permissao_enviar', ['pt' => 'Sem permissão para enviar arquivos.', 'en' => 'Not allowed to upload files.', 'es' => 'Sin permiso para enviar archivos.'])],403);
 $key=strtoupper(trim((string)($_POST['chave']??$_GET['chave']??''))); if($key!==''&&$key!==strtoupper($cfg['field']))$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.chave_incompativel', ['pt' => 'Chave incompatível com o tipo de arquivo.', 'en' => 'Key does not match the file type.', 'es' => 'Clave incompatible con el tipo de archivo.'])],400);
-$call=static fn(string $sql,array $params=[]):array=>GreenPortalDatabase::call($tenant,$sql,$params); $rows=$call('CALL sp_crud_select(:tabela,:filtros,NULL,1,0)',['tabela'=>$cfg['table'],'filtros'=>json_encode([$cfg['field']=>$id])]); if(!$rows)$json(['ok'=>false,'message'=>IdiomaService::t('api.registro_nao_localizado', ['pt' => IdiomaService::t('api.registro_nao_localizado', ['pt' => 'Registro não localizado.', 'en' => 'Record not found.', 'es' => 'Registro no encontrado.']), 'en' => 'Record not found.', 'es' => 'Registro no encontrado.'])],404);
+$call=static fn(string $sql,array $params=[]):array=>GreenPortalDatabase::call($tenant,$sql,$params); $rows=GreenPortalDatabase::call($type==='legislacao'?GedTipos::bancoLegislacao($env):$tenant,'CALL sp_crud_select(:tabela,:filtros,NULL,'.($type==='legislacao'?500:1).',0)',['tabela'=>$cfg['table'],'filtros'=>json_encode([$cfg['field']=>$id])]); /* migração 443: a legislação fica no banco comum (glegislacao_dbp), cujo sp_crud_select pode comparar com LIKE: fica só a linha exata */ if($type==='legislacao')$rows=array_values(array_filter($rows,static fn($r)=>(int)($r['CODLEGISLACAO']??$r['codlegislacao']??0)===$id)); if(!$rows)$json(['ok'=>false,'message'=>IdiomaService::t('api.registro_nao_localizado', ['pt' => IdiomaService::t('api.registro_nao_localizado', ['pt' => 'Registro não localizado.', 'en' => 'Record not found.', 'es' => 'Registro no encontrado.']), 'en' => 'Record not found.', 'es' => 'Registro no encontrado.'])],404);
 if(!GedPermissaoTipo::registroPermitido($tenant,$type,$id))$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.unidade_usuario', ['pt' => 'Registro de uma unidade sem acesso para o seu usuário.', 'en' => 'This record belongs to a unit your user cannot access.', 'es' => 'Registro de una unidad sin acceso para su usuario.'])],403);
 // Registro encerrado (ex.: não conformidade finalizada): os arquivos ficam só para consulta, como no legado.
 $editavel=GedPermissaoTipo::registroEditavel($tenant,$type,$id);
+// 06/12/2026: anexos de NC só na fase certa e por quem age nela (GedPermissaoTipo::anexoNcBloqueio); fora dela, só consulta com o motivo
+$avisoAnexo=null;if($editavel&&in_array($type,['ncocorrencia','ncanalise','ncplano'],true)){$avisoAnexo=GedPermissaoTipo::anexoNcBloqueio($tenant,$type,$id);if($avisoAnexo!==null){if(in_array($action,['upload','delete'],true))$json(['ok'=>false,'message'=>$avisoAnexo],403);$editavel=false;$permission['pode_incluir']=false;$permission['pode_excluir']=false;}}
 if(!$editavel){if(in_array($action,['upload','delete'],true))$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.somente_consulta', ['pt' => 'Registro encerrado: os arquivos ficam só para consulta.', 'en' => 'Closed record: files are read-only.', 'es' => 'Registro cerrado: los archivos son solo de consulta.'])],403);$permission['pode_incluir']=false;$permission['pode_excluir']=false;}
 $unit=max(0,(int)($_POST['CODUNIDADE']??$_GET['CODUNIDADE']??0)); $recordUnit=max(0,(int)($rows[0]['CODUNIDADE']??$rows[0]['codunidade']??0)); if($unit>0&&$recordUnit>0&&$unit!==$recordUnit)$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.unidade', ['pt' => 'O registro não pertence à unidade informada.', 'en' => 'The record does not belong to the given unit.', 'es' => 'El registro no pertenece a la unidad informada.'])],403);
 $folderId=$id; if($type==='licencas'){$folderId=max(1,(int)($rows[0]['CODLICENCA_BASE']??0)?:$id);$law=max(0,(int)($_POST['CODLEGISLACAO']??$_GET['CODLEGISLACAO']??0));if($law>0){$q=$tenant->prepare('CALL sp_ged_licenca_requisito_contar(:lei,:unidade,:id,:base)');$q->execute(['lei'=>$law,'unidade'=>$unit,'id'=>$id,'base'=>$folderId]);$vinculos=(int)$q->fetchColumn();$q->closeCursor();if($vinculos===0)$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.licenca_requisito', ['pt' => 'A licença não está associada ao requisito legal informado.', 'en' => 'The license is not linked to the given legal requirement.', 'es' => 'La licencia no está asociada al requisito legal informado.'])],403);}}
 $storage=new GedStorageService($tenant,$env,$_SESSION); $base='api/gestao_arquivos.php?tipo='.rawurlencode($type).'&valor='.$id;
+// Migração 443 (visualizador, entrega 7): o PDF da norma (texto íntegro) abre no visualizador único. O registro é a legislação
+// (CODLEGISLACAO) e tem um único arquivo, <código>.pdf, na pasta comum das normas; nenhum outro nome é aceito e nada é enviado ou excluído.
+if($type==='legislacao'){
+    $leiCaminho=$storage->resolve('legislacao',$id,GedStorageService::arquivoLegislacao((string)($rows[0]['CODIGO']??$rows[0]['codigo']??'')));
+    if(in_array($action,['upload','delete'],true))$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.somente_consulta', ['pt' => 'Registro encerrado: os arquivos ficam só para consulta.', 'en' => 'Closed record: files are read-only.', 'es' => 'Registro cerrado: los archivos son solo de consulta.'])],403);
+    $leiPedido=basename((string)($_POST['arquivo']??$_GET['arquivo']??''));
+    if($leiPedido!==''&&($leiCaminho===null||strcasecmp($leiPedido,basename($leiCaminho))!==0))$json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.nao_encontrado', ['pt' => 'Arquivo não encontrado.', 'en' => 'File not found.', 'es' => 'Archivo no encontrado.'])],404);
+    $leiLista=$leiCaminho===null?[]:[['name'=>basename($leiCaminho),'size'=>filesize($leiCaminho),'created_at'=>date('Y-m-d H:i:s',(int)filectime($leiCaminho)),'url'=>$base.'&action=download&arquivo='.rawurlencode(basename($leiCaminho))]];
+}
 $versionRows=[];if($type==='licencas'){$q=$tenant->prepare('CALL sp_ged_licenca_versoes(:base)');$q->execute(['base'=>$folderId]);$versionRows=$q->fetchAll(PDO::FETCH_ASSOC);$q->closeCursor();}
 // Dono do arquivo (quem enviou): acesso total ao arquivo — ver, baixar/imprimir e excluir —, mesmo sem a permissão no perfil.
 $donos=GedPermissaoTipo::arquivosDoUsuario($tenant,$type,$id);
 $ehDono=static function(string $nome)use(&$donos):bool{return isset($donos[basename($nome)]);};
 // Arquivos: url = visualização (action=visualizar, para o visualizador do sistema); download = só com "Baixar/imprimir arquivos" (migração 266).
 $podeBaixar=!empty($permission['pode_baixar_arquivos']);
+// Migração 447 (política de documentos): classificação do documento do Controle. CONFIDENCIAL e RESTRITA: o original fica só para ver
+// (o PDF assinado sai pelo painel de assinaturas), salvo ADMINISTRADOR / ADM DA EMPRESA e quem enviou o arquivo; RESTRITA (dados
+// pessoais): só abrem o conteúdo os responsáveis pelo documento, os signatários e ADMINISTRADOR / ADM DA EMPRESA.
+$classeDoc='INTERNA';
+if(in_array($type,['controles','documentos'],true)&&is_file(dirname(__DIR__,2).'/classes/DocumentoPolitica.php')){try{require_once dirname(__DIR__,2).'/classes/DocumentoPolitica.php';$classeDoc=DocumentoPolitica::classificacao($tenant,'controles',(int)$id);}catch(Throwable $e){$classeDoc='INTERNA';}}
+if($classeDoc==='RESTRITA'&&in_array($action,['visualizar','download','previa','previa_estado','indice_estado','buscar','miniatura','copia','ocr_pagina','comparar'],true)&&!DocumentoPolitica::podeVerRestrito($tenant,(int)$id,(int)($_SESSION['usuario']['codusuario']??0),(string)($_SESSION['usuario']['nome']??'')))
+    $json(['ok'=>false,'message'=>IdiomaService::t('api.arquivos.restrito',['pt'=>'Documento RESTRITO (contém dados pessoais): só os responsáveis pelo documento, os signatários e a administração da empresa podem abrir.','en'=>'RESTRICTED document (contains personal data): only the document owners, signers and company administrators can open it.','es'=>'Documento RESTRINGIDO (contiene datos personales): solo los responsables del documento, los firmantes y la administración de la empresa pueden abrirlo.'])],403);
+if(in_array($classeDoc,['CONFIDENCIAL','RESTRITA'],true)&&!VisualizadorAssinatura::administrador())$podeBaixar=false;
 // Migração 442 (visualizador, entrega 5): com a cópia controlada ligada, o ARQUIVO ORIGINAL só sai para os perfis de
 // Configurações › Visualizador › "Perfis que podem baixar o original" (ORIGINAL_PERFIS), pedindo &original=1, ou para quem
 // enviou o arquivo. Os demais (mesmo com "Baixar/imprimir arquivos") recebem a cópia controlada (PDF, fotos, Office/desenho
@@ -57,7 +76,9 @@ if($action==='analises'){$arquivoFiltro=basename((string)($_GET['arquivo']??$_PO
 $analisados=[];if($action==='list')try{$qs=$tenant->prepare('CALL sp_ged_analises_ia_situacao(?,?)');$qs->execute([$type,$id]);$situacoesIa=$qs->fetchAll(PDO::FETCH_ASSOC);$qs->closeCursor();foreach($situacoesIa as $l)$analisados[(string)$l['arquivo']]=(string)$l['status'];}catch(Throwable $e){$analisados=[];}
 // Revisão G item 88 (migração 421): arquivos de versões anteriores do documento do Controle aparecem como obsoletos
 $obsoletos=[];if($type==='controles'&&is_file(dirname(__DIR__,2).'/classes/ControleVersaoDistribuicao.php')){require_once dirname(__DIR__,2).'/classes/ControleVersaoDistribuicao.php';$obsoletos=ControleVersaoDistribuicao::obsoletos($tenant,(int)$id);}
-if($action==='list')$respond($storage->list($cfg['folder'],$folderId,$base),['analisados'=>$analisados,'obsoletos'=>(object)$obsoletos]);
+// Migração 447: arquivos do Controle com pedido de aprovação da política em andamento (nova versão ainda não vigente)
+$emAprovacao=[];if($type==='controles'&&is_file(dirname(__DIR__,2).'/classes/DocumentoPolitica.php')){try{require_once dirname(__DIR__,2).'/classes/DocumentoPolitica.php';$emAprovacao=DocumentoPolitica::emAprovacao($tenant,(int)$id);}catch(Throwable $e){$emAprovacao=[];}}
+if($action==='list')$respond($type==='legislacao'?$leiLista:$storage->list($cfg['folder'],$folderId,$base),['analisados'=>$analisados,'obsoletos'=>(object)$obsoletos,'em_aprovacao'=>(object)$emAprovacao,'aviso_anexo'=>$avisoAnexo]);
 $audit=static function(string $actionName,array $details=[])use($tenant,$type,$id):void{try{$q=$tenant->prepare('CALL sp_auditoria_registrar(:u,:t,:a,:e,:r,:s,:d)');$q->execute(['u'=>(int)($_SESSION['usuario']['codusuario']??0),'t'=>'GESTAO_ARQUIVOS','a'=>strtoupper($actionName),'e'=>'GED','r'=>(string)$id,'s'=>'SUCESSO','d'=>json_encode(array_merge(['tipo'=>$type],$details),JSON_UNESCAPED_UNICODE)]);$q->closeCursor();}catch(Throwable $e){error_log($e->getMessage());}};
 // Migração 349: análise de adulteração dos arquivos dos documentos da homologação (aba Adulteração da Gestão de Arquivos).
 // adulteracao = lista do registro; adulteracao_analisar = pede a análise de um arquivo; adulteracao_ciente = ciência com o motivo
@@ -279,6 +300,25 @@ if($type==='controles'&&(string)($_POST['nova_versao']??'')==='1'){
     $qv=$tenant->prepare('CALL sp_crud_select(:tabela,:filtros,NULL,1,0)');$qv->execute(['tabela'=>'documentos','filtros'=>json_encode(['CODDOCUMENTO'=>(int)$id])]);$docAtual=$qv->fetch(PDO::FETCH_ASSOC)?:[];$qv->closeCursor();
     $atualVersao=trim((string)($docAtual['VERSAO']??$docAtual['versao']??''));
     if(preg_match('/^(.*?)(\d+)\s*$/',$atualVersao,$mv))$versaoDocumento=$mv[1].str_pad((string)((int)$mv[2]+1),max(2,strlen($mv[2])),'0',STR_PAD_LEFT);else $versaoDocumento='01';
+    // Migração 447 (política de documentos, gatilho 1): com a regra do tipo de controle ligada, a nova versão só vale depois de
+    // assinada — cria o pedido de assinatura agora; a versão e a distribuição ficam para quando o pedido for concluído
+    $aprovacao=null;
+    if(is_file(dirname(__DIR__,2).'/classes/DocumentoPolitica.php')){try{require_once dirname(__DIR__,2).'/classes/DocumentoPolitica.php';
+        $https=!empty($_SERVER['HTTPS'])&&strtolower((string)$_SERVER['HTTPS'])!=='off';$raizPortal=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/principal/api/x.php'),3)),'/');
+        $caminhoNovo=$storage->resolve($cfg['folder'],$id,(string)$stored['name']);
+        if($caminhoNovo!==null)$aprovacao=DocumentoPolitica::novaVersao($tenant,(string)($_SESSION['tenant']['banco_dados']??''),(int)$id,['uid'=>(int)($_SESSION['usuario']['codusuario']??0),'nome'=>(string)($_SESSION['usuario']['nome']??''),
+            'arquivo'=>(string)$stored['name'],'caminho'=>$caminhoNovo,'versao_anterior'=>$atualVersao,'versao_nova'=>$versaoDocumento,
+            'antes'=>array_values(array_filter(array_map(static fn($f)=>(string)($f['name']??''),$storage->list($cfg['folder'],$id,$base)),static fn($n)=>$n!==(string)$stored['name'])),
+            'link'=>'/principal/gestao_arquivos.php?'.http_build_query(['tipo'=>'controles','chave'=>'CODDOCUMENTO','valor'=>(int)$id]),'ip'=>(string)($_SERVER['REMOTE_ADDR']??''),
+            'base_url'=>($https?'https':'http').'://'.(string)($_SERVER['HTTP_HOST']??'localhost').$raizPortal,
+            'rotulos'=>['USUARIO'=>'Por','LOGIN'=>'Login','PERFIL'=>'Perfil','DATA'=>'Data','HORA'=>'Hora','EMPRESA'=>'Empresa','UNIDADE'=>'Unidade','DOCUMENTO'=>'Documento','PAGINA'=>'Página']]);
+    }catch(Throwable $e){error_log('politica nova versao: '.$e->getMessage());$aprovacao=['erro'=>'falha','mensagem'=>$e->getMessage()];}}
+    if(isset($aprovacao['envelope'])){
+        $audit('NOVA_VERSAO_EM_APROVACAO',['arquivo'=>$stored['name'],'versao_anterior'=>$atualVersao,'versao'=>$versaoDocumento,'pedido'=>$aprovacao['envelope']['codigo']??null]);
+        $respond($storage->list($cfg['folder'],$id,$base),['versao_documento'=>$atualVersao,'aprovacao'=>['codigo'=>$aprovacao['envelope']['codigo']??'','versao'=>$versaoDocumento,'faltando'=>$aprovacao['faltando']??[],
+            'mensagem'=>strtr(IdiomaService::t('api.arquivos.em_aprovacao',['pt'=>'A versão {v} foi enviada para aprovação (pedido de assinatura {c}). Até ser assinada, a versão atual continua vigente.','en'=>'Version {v} was sent for approval (signature request {c}). Until it is signed, the current version stays in force.','es'=>'La versión {v} fue enviada para aprobación (pedido de firma {c}). Hasta que se firme, la versión actual sigue vigente.']),['{v}'=>$versaoDocumento,'{c}'=>$aprovacao['envelope']['codigo']??''])],
+            'obsoletos'=>(object)$obsoletos,'em_aprovacao'=>(object)DocumentoPolitica::emAprovacao($tenant,(int)$id)]);
+    }
     $uv=$tenant->prepare('CALL sp_crud_update(:tabela,:chave,:dados)');$uv->execute(['tabela'=>'documentos','chave'=>json_encode(['CODDOCUMENTO'=>(int)$id]),'dados'=>json_encode(['VERSAO'=>$versaoDocumento],JSON_UNESCAPED_UNICODE)]);$uv->closeCursor();
     $audit('NOVA_VERSAO',['arquivo'=>$stored['name'],'versao_anterior'=>$atualVersao,'versao'=>$versaoDocumento]);
     // Revisão G item 88: distribui a nova versão (obsoletos, aviso a quem responde pelo documento, pedido de treinamento)

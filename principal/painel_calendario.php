@@ -10,7 +10,8 @@ declare(strict_types=1);
  * ?dados=1&ano=AAAA devolve os itens do ano (JSON); a tela carrega cada ano uma vez.
  * Quem aparece: ADM DA EMPRESA vê todos os usuários da empresa; os demais veem as próprias pendências e as dos
  * subordinados em todos os níveis (usuarios.codusuario_superior) — PainelLateralService::equipe(). O número do ícone da
- * barra lateral continua contando só as do próprio usuário.
+ * barra lateral continua contando só as do próprio usuário. O filtro de responsável abre no próprio usuário; quem tem
+ * equipe (ou o ADM DA EMPRESA) escolhe outro usuário ou todos.
  * Parâmetros de abertura: ?visao=dia|mes|ano&data=AAAA-MM-DD (padrão: mês de hoje, com o dia de hoje selecionado).
  */
 
@@ -47,8 +48,8 @@ session_write_close();
 
 $L = static fn(string $pt, string $en, string $es): string => ['pt' => $pt, 'en' => $en, 'es' => $es][$idioma];
 $descricao = (count($equipe) <= 1 ? $L('O que está sob a sua responsabilidade, no dia em que vence.', 'What is under your responsibility, on its due date.', 'Lo que está bajo su responsabilidad, en el día en que vence.')
-    : (PainelLateralService::admEmpresa() ? $L('Pendências de todos os usuários da empresa, no dia em que vencem.', 'Pending items of all company users, on their due date.', 'Pendientes de todos los usuarios de la empresa, en el día en que vencen.')
-    : $L('As suas pendências e as da sua equipe, no dia em que vencem.', "Your pending items and your team's, on their due date.", 'Sus pendientes y los de su equipo, en el día en que vencen.')))
+    : (PainelLateralService::admEmpresa() ? $L('As suas pendências, no dia em que vencem. Como administrador da empresa, você pode escolher outro usuário ou todos no filtro de responsável.', 'Your pending items, on their due date. As a company administrator, you can choose another user or all of them in the responsible filter.', 'Sus pendientes, en el día en que vencen. Como administrador de la empresa, puede elegir otro usuario o todos en el filtro de responsable.')
+    : $L('As suas pendências, no dia em que vencem. No filtro de responsável você pode ver as da sua equipe.', "Your pending items, on their due date. Use the responsible filter to see your team's.", 'Sus pendientes, en el día en que vencen. En el filtro de responsable puede ver los de su equipo.')))
     . ' ' . $L('Clique numa pendência para abrir a transação.', 'Click an item to open its screen.', 'Haga clic en un pendiente para abrir la transacción.');
 $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 $visao = in_array((string)($_GET['visao'] ?? ''), ['dia', 'mes', 'ano'], true) ? (string)$_GET['visao'] : 'mes';
@@ -102,7 +103,7 @@ $T = [
   </select>
   <?php if (count($equipe) > 1): ?><select class="form-select form-select-sm cal-filtro" id="calPessoa" aria-label="<?= $e($L('Responsável', 'Responsible', 'Responsable')) ?>">
     <option value=""><?= $e(PainelLateralService::admEmpresa() ? $L('Todos os usuários', 'All users', 'Todos los usuarios') : $L('Eu e minha equipe', 'Me and my team', 'Yo y mi equipo')) ?> (<?= count($equipe) ?>)</option>
-    <option value="<?= $uid ?>"><?= $e($L('Só as minhas', 'Only mine', 'Solo las mías')) ?></option>
+    <option value="<?= $uid ?>" selected><?= $e($L('Só as minhas', 'Only mine', 'Solo las mías')) ?></option>
     <?php foreach ($equipe as $id => $nome): if ($id === $uid) continue; ?><option value="<?= (int)$id ?>"><?= $e($nome) ?></option><?php endforeach; ?>
   </select><?php endif; ?>
   <div class="btn-group btn-group-sm" role="group" aria-label="<?= $e($L('Visão', 'View', 'Vista')) ?>">
@@ -116,5 +117,5 @@ $T = [
 </section></main>
 <script>window.GP_CALENDARIO = <?= json_encode($T, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 <script src="../assets/js/painel-lateral.js?v=2"></script>
-<script src="../assets/js/painel-calendario.js?v=2"></script>
+<script src="../assets/js/painel-calendario.js?v=3"></script>
 </body></html>

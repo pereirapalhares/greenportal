@@ -16,6 +16,9 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 if (empty($_SESSION['autenticado'])) { header('Location: ../index.php?erro=sessao_expirada'); exit; }
 $perm = PermissaoTransacao::obter('SETUP_VISUALIZADOR');
+// Migração 447: aba Política de documentos — só ADMINISTRADOR e ADM DA EMPRESA
+$perfilSv = (string)preg_replace('/[\s\-]+/', '_', strtoupper(trim((string)($_SESSION['usuario']['codigo_perfil'] ?? ''))));
+$abaPolitica = in_array($perfilSv, ['ADMINISTRADOR', 'ADM_DA_EMPRESA'], true) && is_file(__DIR__ . '/politica_documentos.php');
 $idioma = IdiomaService::idioma();
 if (empty($_SESSION['setup_visualizador_csrf'])) $_SESSION['setup_visualizador_csrf'] = bin2hex(random_bytes(32));
 $csrf = (string)$_SESSION['setup_visualizador_csrf'];
@@ -38,6 +41,12 @@ $T = [
     'g_copia_d' => $x('g_copia_d', 'O PDF sai do servidor com a marca d\'água das cópias, os carimbos, um rodapé com quem emitiu, a data e o código, e fica registrado. Desligado, Baixar entrega o arquivo original.', 'The PDF comes from the server with the copy watermark, the stamps, a footer with who issued it, the date and the code, and is logged. When off, Download delivers the original file.', 'El PDF sale del servidor con la marca de agua de las copias, los sellos, un pie con quién la emitió, la fecha y el código, y queda registrado. Apagado, Descargar entrega el archivo original.'),
     'g_qr' => $x('g_qr', 'QR de verificação nas cópias', 'Verification QR on copies', 'QR de verificación en las copias'),
     'g_qr_d' => $x('g_qr_d', 'Quem lê o QR (com login na empresa) vê quem emitiu a cópia e se o arquivo de origem continua o mesmo ou ficou obsoleto.', 'Whoever scans the QR (signed in to the company) sees who issued the copy and whether the source file is unchanged or obsolete.', 'Quien lee el QR (con sesión en la empresa) ve quién emitió la copia y si el archivo de origen sigue igual o quedó obsoleto.'),
+    'g_leitura_fim' => $x('g_leitura_fim', 'Confirmar leitura só depois da última página', 'Confirm reading only after the last page', 'Confirmar lectura solo después de la última página'),
+    'g_leitura_fim_d' => $x('g_leitura_fim_d', 'O botão "Li e entendi" só libera quando a pessoa chega ao fim do documento. Desligado, libera ao abrir.', 'The "I have read and understood" button only unlocks when the person reaches the end of the document. When off, it unlocks on opening.', 'El botón "Leí y entendí" solo se habilita cuando la persona llega al final del documento. Desactivado, se habilita al abrir.'),
+    'g_leitura_versao' => $x('g_leitura_versao', 'Nova versão no Controle pede a leitura', 'A new version in Document control requests reading', 'Nueva versión en el Control pide la lectura'),
+    'g_leitura_versao_d' => $x('g_leitura_versao_d', 'Quando um documento do Controle ganha nova versão com "Notificar alteração", quem é avisado também recebe o pedido de leitura do arquivo novo (Minhas pendências, sem e-mail).', 'When a Document control document gets a new version with "Notify change", whoever is notified also gets a reading request for the new file (My pending items, no e-mail).', 'Cuando un documento del Control recibe nueva versión con "Notificar cambio", quien es avisado también recibe el pedido de lectura del archivo nuevo (Mis pendientes, sin correo).'),
+    'g_assin_leitura' => $x('g_assin_leitura', 'Assinatura: exigir chegar à última página (padrão dos pedidos novos)', 'Signature: require reaching the last page (default for new requests)', 'Firma: exigir llegar a la última página (estándar de los pedidos nuevos)'),
+    'g_assin_leitura_d' => $x('g_assin_leitura_d', 'Ao solicitar assinaturas, a opção "Só assinar depois de chegar à última página" já vem marcada. Quem solicita pode desmarcar em cada pedido.', 'When requesting signatures, the option "Sign only after reaching the last page" comes ticked. The requester can untick it per request.', 'Al solicitar firmas, la opción "Firmar solo después de llegar a la última página" ya viene marcada. Quien solicita puede desmarcarla en cada pedido.'),
     'g_original' => $x('g_original', 'Perfis que podem baixar o arquivo original', 'Profiles that can download the original file', 'Perfiles que pueden descargar el archivo original'),
     'g_original_d' => $x('g_original_d', 'Com a cópia controlada ligada, só estes perfis (e quem enviou o arquivo) baixam o original, sem marca d\'água; o download fica na auditoria. Os demais recebem a cópia controlada; planilhas, textos e mídia ficam só para ver na tela.', 'With controlled copies on, only these profiles (and whoever uploaded the file) download the original, with no watermark; the download is logged. Others get the controlled copy; spreadsheets, text and media are view-only.', 'Con la copia controlada activada, solo estos perfiles (y quien subió el archivo) descargan el original, sin marca de agua; la descarga queda en la auditoría. Los demás reciben la copia controlada; hojas de cálculo, textos y medios quedan solo para ver en pantalla.'),
     'g_original_salvar' => $x('g_original_salvar', 'Salvar perfis', 'Save profiles', 'Guardar perfiles'),
@@ -136,12 +145,14 @@ $T = [
         <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-sv-aba="CARIMBO"><i class="bi bi-patch-check"></i> <?= $h($T['aba_carimbos']) ?></button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-sv-aba="MARCA"><i class="bi bi-droplet-half"></i> <?= $h($T['aba_marcas']) ?></button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-sv-aba="COPIAS"><i class="bi bi-qr-code"></i> <?= $h($T['aba_copias']) ?></button></li>
+        <?php if ($abaPolitica): ?><li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-sv-aba="POLITICA"><i class="bi bi-shield-lock"></i> <?= $h($x('aba_politica', 'Política de documentos', 'Document policy', 'Política de documentos')) ?></button></li><?php endif; ?>
     </ul>
     <div class="sv-msg" data-sv-msg hidden></div>
     <section class="sv-painel" data-sv-painel="geral">
         <div class="sv-geral" data-sv-geral><?= $h($T['carregando']) ?></div>
     </section>
-    <section class="sv-painel" data-sv-painel="copias" hidden>
+<?php if ($abaPolitica): ?>    <section class="sv-painel" data-sv-painel="politica" hidden><iframe data-sv-politica title="<?= $h($x('aba_politica', 'Política de documentos', 'Document policy', 'Política de documentos')) ?>" style="width:100%;border:0;min-height:calc(100vh - 140px)"></iframe></section>
+<?php endif; ?>    <section class="sv-painel" data-sv-painel="copias" hidden>
         <div class="sv-lista">
             <div class="sv-lista-barra"><input type="search" class="form-control form-control-sm" data-sv-cp-busca placeholder="<?= $h($T['cp_buscar']) ?>" aria-label="<?= $h($T['cp_buscar']) ?>" style="max-width:340px"></div>
             <div class="sv-tabela-caixa"><table class="sv-tabela"><thead><tr><th><?= $h($T['codigo']) ?></th><th><?= $h($T['cp_quando']) ?></th><th><?= $h($T['cp_usuario']) ?></th><th><?= $h($T['cp_acao']) ?></th><th><?= $h($T['cp_documento']) ?></th><th><?= $h($T['cp_detalhes']) ?></th><th></th></tr></thead><tbody data-sv-cp-linhas></tbody></table></div>
@@ -161,7 +172,7 @@ $T = [
     </section>
 </div>
 <script>window.SV = <?= json_encode(['api' => 'api/setup_visualizador.php', 'csrf' => $csrf, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
-<script src="../assets/js/setup-visualizador.js?v=3"></script>
+<script src="../assets/js/setup-visualizador.js?v=6"></script>
 <script src="../assets/js/ajuda-transacao.js?v=2"></script>
 </body>
 </html>

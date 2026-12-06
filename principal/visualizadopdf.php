@@ -48,6 +48,10 @@ if (!preg_match('/^[A-Za-z0-9_-]+$/', $codigo)) {
     exit('Código de legislação inválido.');
 }
 
+// Migração 443: aberto como página (iframe/navegação) numa empresa com o visualizador novo → visualizador único (tipo legislacao)
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'LegislacaoVisualizador.php';
+LegislacaoVisualizador::redirecionar($codigo);
+
 $codigoArquivo = preg_match('/[A-Za-z]$/', $codigo) ? substr($codigo, 0, -1) : $codigo;
 $root = realpath('E:' . DIRECTORY_SEPARATOR . 'projetoGreen' . DIRECTORY_SEPARATOR . 'GED' . DIRECTORY_SEPARATOR . 'legislacao');
 $file = $root === false ? false : realpath($root . DIRECTORY_SEPARATOR . $codigoArquivo . '.pdf');

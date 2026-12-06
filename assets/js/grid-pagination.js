@@ -309,7 +309,7 @@
             setExportState(true);
         });
         $fragment.on('click', '[data-new-menu],[data-new-group],[data-new-user],[data-new-permission],[data-new-profile],[data-new-formulario],[data-new-lista],[data-new-legislacao],[data-new-legislacao-empresa],' + duplicateSelectors, function () { setSaveState(true); });
-        $table.on('click', 'tbody tr', function () { $table.find('tbody tr').removeClass('selected'); $(this).addClass('selected'); setDeleteState(true); setDuplicateState(true); });
+        $table.on('click', 'tbody tr', function () { if ($(this).hasClass('ga-linha') || $(this).closest('.ga-caixa').length) return; /* linhas das associações (seta) não são registros */ $table.find('tbody tr').removeClass('selected'); $(this).addClass('selected'); setDeleteState(true); setDuplicateState(true); });
 
         if (!$pagination.length) $pagination = $('<nav class="grid-pagination" aria-label="Paginação do grid"></nav>').insertAfter($form);
         $pagination.find('.grid-page-prev').attr('title', languageMessages().previous).attr('aria-label', languageMessages().previous);

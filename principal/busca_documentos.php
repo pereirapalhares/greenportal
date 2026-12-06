@@ -28,6 +28,15 @@ try {
     $falhar(401, IdiomaService::t('comum.erro.sessao', ['pt' => 'Sua sessão expirou. Entre novamente no portal.', 'en' => 'Your session has expired. Please sign in again.', 'es' => 'Su sesión expiró. Vuelva a entrar al portal.']));
 }
 if (empty(PermissaoTransacao::obter('BUSCA_DOCUMENTOS')['pode_visualizar'])) $falhar(403, IdiomaService::t('comum.erro.sem_permissao', ['pt' => 'Seu perfil não tem permissão para acessar esta transação.', 'en' => 'Your profile is not allowed to access this transaction.', 'es' => 'Su perfil no tiene permiso para acceder a esta transacción.']));
+// Migração 446 (06/12/2026): Comentários, Confirmações de leitura e Assinaturas de documentos saíram do menu e viraram abas desta tela
+// (as transações e permissões continuam; cada tela mostra a quem não tem Visualizar só o que é dele). ?aba= abre direto na aba.
+$abasDoc = [];
+foreach (['comentarios' => ['comentarios_documentos.php', 'bi-chat-left-text', ['pt' => 'Comentários', 'en' => 'Comments', 'es' => 'Comentarios']],
+          'leituras' => ['leituras_documentos.php', 'bi-person-check', ['pt' => 'Confirmações de leitura', 'en' => 'Read confirmations', 'es' => 'Confirmaciones de lectura']],
+          'assinaturas' => ['assinaturas_documentos.php', 'bi-pen', ['pt' => 'Assinaturas', 'en' => 'Signatures', 'es' => 'Firmas']]] as $k => [$arq, $ic, $rot])
+    if (is_file(__DIR__ . '/' . $arq)) $abasDoc[$k] = ['url' => $arq . '?aba=1', 'icone' => $ic, 'rotulo' => IdiomaService::t('busca_documentos.aba_' . $k, $rot)];
+$abaInicial = (string)($_GET['aba'] ?? '');
+if (!isset($abasDoc[$abaInicial])) $abaInicial = 'pesquisar';
 
 $podeDicionario = !empty(PermissaoTransacao::obter('BUSCA_DICIONARIO')['pode_visualizar']);
 $podeExportar = !empty(PermissaoTransacao::obter('BUSCA_DOCUMENTOS')['pode_exportar_excel']);   // permissão "Exportar Excel" do perfil
@@ -79,6 +88,13 @@ $T = [
     'm_copiar_nome' => $t('menu.copiar_nome', ['pt' => 'Copiar nome', 'en' => 'Copy name', 'es' => 'Copiar nombre']),
     'copiado' => $t('copiado', ['pt' => 'Copiado.', 'en' => 'Copied.', 'es' => 'Copiado.']),
     'a_item' => $t('avancada.item', ['pt' => 'Mostrar', 'en' => 'Show', 'es' => 'Mostrar']),
+    // Assinatura interna (migração 445)
+    'a_assin' => $t('avancada.assinatura', ['pt' => 'Assinatura', 'en' => 'Signature', 'es' => 'Firma']),
+    'a_assin_todos' => $t('avancada.assin_todos', ['pt' => 'Qualquer', 'en' => 'Any', 'es' => 'Cualquiera']),
+    'assin_ASSINADO' => $t('assin.assinado', ['pt' => 'Assinado', 'en' => 'Signed', 'es' => 'Firmado']),
+    'assin_EM_ASSINATURA' => $t('assin.em_assinatura', ['pt' => 'Em assinatura', 'en' => 'Being signed', 'es' => 'En firma']),
+    'assin_SEM_ASSINATURA' => $t('assin.sem_assinatura', ['pt' => 'Sem assinatura', 'en' => 'Not signed', 'es' => 'Sin firma']),
+    'assin_dica' => $t('assin.dica', ['pt' => 'Assinatura eletrônica interna · código {c}: clique para verificar', 'en' => 'Internal electronic signature · code {c}: click to verify', 'es' => 'Firma electrónica interna · código {c}: haga clic para verificar']),
     'a_todos' => $t('avancada.todos', ['pt' => 'Registros e arquivos', 'en' => 'Records and files', 'es' => 'Registros y archivos']),
     'a_registros' => $t('avancada.registros', ['pt' => 'Somente registros', 'en' => 'Records only', 'es' => 'Solo registros']),
     'a_arquivos' => $t('avancada.arquivos', ['pt' => 'Somente arquivos', 'en' => 'Files only', 'es' => 'Solo archivos']),
@@ -160,11 +176,18 @@ $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 500);
 <link rel="stylesheet" href="../assets/css/app.css?v=5">
 <link rel="stylesheet" href="../assets/css/main.css?v=18">
 <link rel="stylesheet" href="../assets/css/portaria-documentacao-fornecedor.css?v=5">
-<link rel="stylesheet" href="../assets/css/busca-documentos.css?v=11">
+<link rel="stylesheet" href="../assets/css/busca-documentos.css?v=12">
 <?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?>
 </head>
-<body class="busca-pagina">
-<main class="busca" data-busca>
+<body class="busca-pagina<?= $abasDoc ? ' busca-com-abas' : '' ?>">
+<?php if ($abasDoc): ?>
+<nav class="busca-abas" role="tablist" aria-label="<?= $h($T['titulo']) ?>">
+    <button type="button" role="tab" class="busca-aba<?= $abaInicial === 'pesquisar' ? ' ativa' : '' ?>" data-busca-aba="pesquisar" aria-selected="<?= $abaInicial === 'pesquisar' ? 'true' : 'false' ?>"><i class="bi bi-search" aria-hidden="true"></i> <?= $h($T['pesquisar']) ?></button>
+    <?php foreach ($abasDoc as $k => $a): ?><button type="button" role="tab" class="busca-aba<?= $abaInicial === $k ? ' ativa' : '' ?>" data-busca-aba="<?= $h($k) ?>" data-url="<?= $h($a['url']) ?>" aria-selected="<?= $abaInicial === $k ? 'true' : 'false' ?>"><i class="bi <?= $h($a['icone']) ?>" aria-hidden="true"></i> <?= $h($a['rotulo']) ?></button><?php endforeach; ?>
+</nav>
+<?php foreach ($abasDoc as $k => $a): ?><div class="busca-quadro" data-busca-quadro="<?= $h($k) ?>" role="tabpanel"<?= $abaInicial === $k ? '' : ' hidden' ?>></div><?php endforeach; ?>
+<?php endif; ?>
+<main class="busca" data-busca<?= $abaInicial === 'pesquisar' ? '' : ' hidden' ?>>
     <form class="busca-topo" data-busca-form role="search">
         <div class="busca-campo">
             <i class="bi bi-search" aria-hidden="true"></i>
@@ -183,6 +206,13 @@ $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 500);
                 <option value=""><?= $h($T['a_todos']) ?></option>
                 <option value="REGISTRO"><?= $h($T['a_registros']) ?></option>
                 <option value="ARQUIVO"><?= $h($T['a_arquivos']) ?></option>
+            </select></label>
+        <label><?= $h($T['a_assin']) ?>
+            <select class="form-select form-select-sm" data-busca-assinatura>
+                <option value=""><?= $h($T['a_assin_todos']) ?></option>
+                <option value="ASSINADO"><?= $h($T['assin_ASSINADO']) ?></option>
+                <option value="EM_ASSINATURA"><?= $h($T['assin_EM_ASSINATURA']) ?></option>
+                <option value="SEM_ASSINATURA"><?= $h($T['assin_SEM_ASSINATURA']) ?></option>
             </select></label>
         <label><?= $h($T['a_validade']) ?> <input type="date" class="form-control form-control-sm" data-busca-validade></label>
         <label><?= $h($T['a_ordem']) ?>
@@ -229,6 +259,25 @@ $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 500);
 <script>window.BUSCA_TEXTOS = <?= json_encode($T, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>; window.BUSCA_Q_INICIAL = <?= json_encode($q, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
 <script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script>
 <script src="../assets/js/ajuda-transacao.js?v=2"></script>
-<script src="../assets/js/busca-documentos.js?v=14"></script>
+<script src="../assets/js/busca-documentos.js?v=15"></script>
+<?php if ($abasDoc): ?>
+<script>
+/* Abas Comentários / Confirmações de leitura / Assinaturas (migração 446): cada tela abre num quadro só na primeira vez que a aba é escolhida */
+(function () {
+    var abas = document.querySelectorAll('[data-busca-aba]'), pesquisa = document.querySelector('[data-busca]');
+    function mostrar(id) {
+        abas.forEach(function (b) { var on = b.getAttribute('data-busca-aba') === id; b.classList.toggle('ativa', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+        pesquisa.hidden = id !== 'pesquisar';
+        document.querySelectorAll('[data-busca-quadro]').forEach(function (q) {
+            var on = q.getAttribute('data-busca-quadro') === id; q.hidden = !on;
+            if (on && !q.firstChild) { var b = document.querySelector('[data-busca-aba="' + id + '"]'), f = document.createElement('iframe'); f.src = b.getAttribute('data-url'); f.title = b.textContent.trim(); q.appendChild(f); }
+        });
+        try { var u = new URL(location.href); if (id === 'pesquisar') u.searchParams.delete('aba'); else u.searchParams.set('aba', id); history.replaceState(null, '', u.toString()); } catch (e) { /* */ }
+    }
+    abas.forEach(function (b) { b.addEventListener('click', function () { mostrar(b.getAttribute('data-busca-aba')); }); });
+    var ini = document.querySelector('.busca-aba.ativa'); if (ini && ini.getAttribute('data-busca-aba') !== 'pesquisar') mostrar(ini.getAttribute('data-busca-aba'));
+})();
+</script>
+<?php endif; ?>
 </body>
 </html>

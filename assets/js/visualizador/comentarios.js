@@ -192,7 +192,7 @@
     }
     var mostrarTextos = true;
     try { mostrarTextos = localStorage.getItem('vz.textos') !== '0'; } catch (e) { /* */ }
-    function visiveisNaPagina(p) { return lista.filter(function (c) { return c.pagina === p && (filtro === 'TODOS' || c.situacao === 'ABERTO'); }); }
+    function visiveisNaPagina(p) { return lista.filter(function (c) { return c.pagina === p && (filtro === 'TODOS' || c.situacao === 'ABERTO') && (typeof casaBusca !== 'function' || casaBusca(c)); }); }
     function pintarPagina(p) {
         var tem = visiveisNaPagina(p);
         var s = camada(p, tem.length > 0 || !!ferramenta);
@@ -423,12 +423,27 @@
             + '</div><div class="vz-com-extra" data-c-extra hidden></div>';
         return h;
     }
+    /* Busca nos comentários (requisito VIS-14, entrega 7): texto, autor, responsável, tipo, carimbo, página e respostas já abertas;
+       sem acento e sem diferença de maiúsculas. Vale para a lista e para as marcações na página. */
+    var campoBusca = $('[data-vz-com-busca]'), termoBusca = '';
+    function semAcento(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+    function casaBusca(c) {
+        if (!termoBusca) return true;
+        var cb = c.ferramenta === 'CARIMBO' && c.geometria && c.geometria.carimbo ? c.geometria.carimbo.titulo : '';
+        var alvo = semAcento([c.texto, c.autor, c.responsavel, T['c_cat_' + c.categoria] || c.categoria, cb, (T.pagina || '') + ' ' + c.pagina, c.motivo, c.textoRespostas].join(' '));
+        return termoBusca.split(/\s+/).every(function (p) { return alvo.indexOf(p) >= 0; });
+    }
+    if (campoBusca) {
+        var tBusca = 0;
+        campoBusca.addEventListener('input', function () { clearTimeout(tBusca); tBusca = setTimeout(function () { termoBusca = semAcento(campoBusca.value.trim()); pintarTudo(); montarLista(); }, 200); });
+        campoBusca.addEventListener('keydown', function (e) { if (e.key === 'Escape' && campoBusca.value) { e.stopPropagation(); campoBusca.value = ''; termoBusca = ''; pintarTudo(); montarLista(); } });
+    }
     function montarLista() {
-        var vis = lista.filter(function (c) { return filtro === 'TODOS' || c.situacao === 'ABERTO'; });
+        var vis = lista.filter(function (c) { return (filtro === 'TODOS' || c.situacao === 'ABERTO') && casaBusca(c); });
         var abertos = lista.filter(function (c) { return c.situacao === 'ABERTO'; }).length;
         contador.textContent = abertos ? String(abertos) : '';
         contador.hidden = !abertos;
-        $('[data-vz-com-info]').textContent = vis.length ? fmt(T.c_total, { n: vis.length }) : (perm.comentar ? T.c_vazio_pode : T.c_vazio);
+        $('[data-vz-com-info]').textContent = termoBusca ? (vis.length ? fmt(T.c_busca_total, { n: vis.length }) : T.c_busca_nada) : (vis.length ? fmt(T.c_total, { n: vis.length }) : (perm.comentar ? T.c_vazio_pode : T.c_vazio));
         listaEl.innerHTML = '';
         vis.forEach(function (c) {
             var li = document.createElement('li');
@@ -494,6 +509,7 @@
         if (!extra.hidden && extra.getAttribute('data-modo') === 'respostas') { extra.hidden = true; return; }
         extra.hidden = false; extra.setAttribute('data-modo', 'respostas'); extra.innerHTML = '<span class="vz-girando"></span>';
         api('respostas', null, { cod: c.codcomentario }).then(function (r) {
+            c.textoRespostas = (r.respostas || []).map(function (x) { return x.nome + ' ' + x.texto; }).join(' ');
             var h = '<ul class="vz-respostas">' + (r.respostas || []).map(function (x) { return '<li><b>' + esc(x.nome) + '</b> <span class="vz-com-data">' + esc(data(x.criado_em, true)) + '</span><div>' + esc(x.texto).replace(/\n/g, '<br>') + '</div></li>'; }).join('') + '</ul>';
             if ((c.acoes || {}).responder) h += '<textarea data-f="resp" rows="2" maxlength="4000" placeholder="' + esc(T.c_responder_ph) + '"></textarea><div class="vz-form-msg" data-f="msg" hidden></div><div class="vz-form-botoes"><button type="button" class="vz-btn vz-primario" data-f="enviar">' + esc(T.c_responder) + '</button></div>';
             extra.innerHTML = h;

@@ -15,6 +15,11 @@ require_once dirname(__DIR__) . '/classes/VisualizadorComentarios.php';
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 if (empty($_SESSION['autenticado'])) { header('Location: ../index.php?erro=sessao_expirada'); exit; }
+// Migração 446: a tela é uma aba da Pesquisa de documentos (?aba=1 = dentro da aba, sem o título). Aberta direto, vai para a aba
+// (só quem tem a Pesquisa de documentos; os demais continuam vendo a tela sozinha).
+require_once dirname(__DIR__) . '/classes/PermissaoTransacao.php';
+$embutida = (string)($_GET['aba'] ?? '') === '1';
+if (!$embutida && !empty(PermissaoTransacao::obter('BUSCA_DOCUMENTOS')['pode_visualizar'])) { header('Location: busca_documentos.php?aba=comentarios'); exit; }
 $perm = VisualizadorComentarios::permissoes();
 $idioma = IdiomaService::idioma();
 session_write_close();
@@ -29,6 +34,7 @@ $T = [
     'RESOLVIDOS' => $x('resolvidos', 'Resolvidos', 'Resolved', 'Resueltos'),
     'buscar' => $x('buscar', 'Filtrar por documento, texto ou pessoa…', 'Filter by document, text or person…', 'Filtrar por documento, texto o persona…'),
     'documento' => $x('documento', 'Documento', 'Document', 'Documento'),
+    'contexto' => $x('contexto', 'Contexto', 'Context', 'Contexto'),
     'pagina' => $x('pagina', 'Pág.', 'Page', 'Pág.'),
     'comentario' => $x('comentario', 'Comentário', 'Comment', 'Comentario'),
     'autor' => $x('autor', 'Autor', 'Author', 'Autor'),
@@ -60,11 +66,11 @@ if ($perm['ver_equipe']) array_splice($filtros, 2, 0, ['EQUIPE']);
 <link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2">
 <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2">
 <link rel="stylesheet" href="../assets/css/design-system.css?v=3">
-<link rel="stylesheet" href="../assets/css/comentarios-documentos.css?v=1">
+<link rel="stylesheet" href="../assets/css/comentarios-documentos.css?v=3">
 </head>
 <body>
 <div class="cd">
-    <header class="cd-topo">
+    <header class="cd-topo"<?= $embutida ? ' hidden' : '' ?>>
         <div class="cd-titulo"><span class="cd-icone" aria-hidden="true"><i class="bi bi-chat-square-text"></i></span><div><h1><?= $h($T['titulo']) ?></h1><p><?= $h($T['subtitulo']) ?></p></div></div>
         <button type="button" class="btn btn-sm btn-outline-info" data-open-transacao-ajuda data-help-transaction="COMENTARIOS_DOCUMENTOS" title="<?= $h($T['ajuda']) ?>" aria-label="<?= $h($T['ajuda']) ?>"><i class="bi bi-question-circle" aria-hidden="true"></i></button>
     </header>
@@ -84,6 +90,6 @@ if ($perm['ver_equipe']) array_splice($filtros, 2, 0, ['EQUIPE']);
 </div>
 <script>window.CD = <?= json_encode(['api' => 'api/visualizador_comentarios.php', 'idioma' => $idioma, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <script src="../assets/js/ajuda-transacao.js?v=2"></script>
-<script src="../assets/js/comentarios-documentos.js?v=1"></script>
+<script src="../assets/js/comentarios-documentos.js?v=3"></script>
 </body>
 </html>

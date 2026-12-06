@@ -120,7 +120,7 @@
         if (tarefas[p]) { try { tarefas[p].cancel(); } catch (e) { /* */ } delete tarefas[p]; }
         if (!desenhadas[p]) return;
         var f = folhas[p - 1];
-        if (f) { f.querySelectorAll('canvas, .vz-marcas, .vz-achados').forEach(function (c) { if (c.width) { c.width = 0; c.height = 0; } c.remove(); }); f.classList.remove('vz-desenhada'); }
+        if (f) { f.querySelectorAll('canvas, .vz-marcas, .vz-achados, .vz-links').forEach(function (c) { if (c.width) { c.width = 0; c.height = 0; } c.remove(); }); f.classList.remove('vz-desenhada'); }
         if (desenhadas[p] && desenhadas[p].cleanup) { try { desenhadas[p].cleanup(); } catch (e) { /* */ } }
         delete desenhadas[p];
     }
@@ -383,8 +383,8 @@
     /* Abre um painel lateral; em "ajustar à largura/página" a folha é recalculada para caber ao lado dele */
     function mostrarPainel(el) {
         if (!el.hidden) return;
-        // um painel lateral por vez à direita (resultados, comentários, ajuda)
-        document.querySelectorAll('.vz-resultados, .vz-ajuda, .vz-comentarios').forEach(function (x) { if (x !== el) x.hidden = true; });
+        // um painel lateral por vez à direita (resultados, comentários, ajuda; entrega 7: sumário e leitura, classe .vz-painel)
+        document.querySelectorAll('.vz-resultados, .vz-ajuda, .vz-comentarios, .vz-painel').forEach(function (x) { if (x !== el) x.hidden = true; });
         el.hidden = false;
         if (modo !== 'pct' && doc) redesenhar();
     }

@@ -92,7 +92,9 @@ try {
             if (empty(GedPermissaoTipo::obter($tipo)['pode_visualizar'])) return false;
             try { return GedPermissaoTipo::registroPermitido($tenant, $tipo, $valor); } catch (Throwable) { return false; }
         };
-        $json(['ok' => true, 'permissoes' => $perm, 'comentarios' => $svc->painel($filtro, $perm, $ok)]);
+        // contexto do documento (cadastro da empresa; lei: os requisitos legais da empresa em que está) — 06/12/2026
+        $contexto = static function (array $itens) use ($tenant): array { if (!is_file(dirname(__DIR__, 2) . '/classes/DocumentoContexto.php')) return $itens; require_once dirname(__DIR__, 2) . '/classes/DocumentoContexto.php'; return DocumentoContexto::anexar($tenant, $itens); };
+        $json(['ok' => true, 'permissoes' => $perm, 'comentarios' => $contexto($svc->painel($filtro, $perm, $ok))]);
     }
     if ($acao === 'listar') {
         $tipo = strtolower((string)($_GET['tipo'] ?? '')); $valor = (int)($_GET['valor'] ?? 0); $arquivo = (string)($_GET['arquivo'] ?? '');
@@ -120,6 +122,11 @@ try {
         $dados = ['tipo' => $tipo, 'valor' => $valor, 'arquivo' => $arquivo] + array_intersect_key($corpo, array_flip(['pagina', 'ferramenta', 'geometria', 'cor', 'texto', 'trecho', 'categoria', 'visibilidade', 'responsavel', 'prazo']));
         if ($atual) { $dados['pagina'] = (int)$atual['pagina']; $dados['ferramenta'] = (string)$atual['ferramenta']; }
         $extra = [];
+        // migração 444: com pedido de assinatura em andamento ou concluído, os carimbos do arquivo estão congelados (estão no PDF de emissão)
+        if (!$atual && strtoupper((string)($dados['ferramenta'] ?? '')) === 'CARIMBO' && is_file(dirname(__DIR__, 2) . '/classes/VisualizadorAssinatura.php')) {
+            require_once dirname(__DIR__, 2) . '/classes/VisualizadorAssinatura.php';
+            if (VisualizadorAssinatura::congelado($tenant, $tipo, $valor, $arquivo)) $json(['ok' => false, 'message' => $t('congelado', 'Os carimbos deste arquivo estão congelados: há pedido de assinatura em andamento ou concluído.', 'This file\'s stamps are frozen: there is a signature request in progress or completed.', 'Los sellos de este archivo están congelados: hay un pedido de firma en curso o concluido.')], 409);
+        }
         if (!$atual && strtoupper((string)($dados['ferramenta'] ?? '')) === 'CARIMBO') {
             // carimbo (migração 440): o servidor confere se o carimbo vale para o registro (unidade, tipo e perfil) e monta o conteúdo
             $unidade = GedTipos::unidade($tenant, $tipo, $valor);
@@ -162,6 +169,10 @@ try {
         $motivo = trim((string)($corpo['motivo'] ?? ''));
         $permitido = match ($nova) { 'RESOLVIDO' => $pode['resolver'], 'ABERTO' => $pode['reabrir'], 'CANCELADO' => $pode['cancelar'], default => false };
         if (!$permitido) $sem();
+        if ($nova === 'CANCELADO' && (string)$c['ferramenta'] === 'CARIMBO' && is_file(dirname(__DIR__, 2) . '/classes/VisualizadorAssinatura.php')) {
+            require_once dirname(__DIR__, 2) . '/classes/VisualizadorAssinatura.php';
+            if (VisualizadorAssinatura::congelado($tenant, (string)$c['tipo'], (int)$c['valor'], (string)$c['arquivo'])) $json(['ok' => false, 'message' => $t('congelado', 'Os carimbos deste arquivo estão congelados: há pedido de assinatura em andamento ou concluído.', 'This file\'s stamps are frozen: there is a signature request in progress or completed.', 'Los sellos de este archivo están congelados: hay un pedido de firma en curso o concluido.')], 409);
+        }
         if ($nova === 'CANCELADO' && (int)$c['codusuario_autor'] !== $usuario && $motivo === '') $json(['ok' => false, 'message' => $t('motivo', 'Informe o motivo do cancelamento.', 'Enter the reason for cancelling.', 'Informe el motivo de la cancelación.')], 422);
         $novo = $svc->situacao((int)$c['codcomentario'], $nova, $motivo !== '' ? $motivo : null, $perm);
         $auditar('COMENTARIO_' . $nova, $c);

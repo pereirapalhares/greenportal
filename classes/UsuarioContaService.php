@@ -23,6 +23,15 @@ final class UsuarioContaService
         return $this->call('CALL sp_crud_select(:tabela, :filtros, NULL, 1, 0)', ['tabela' => 'usuarios', 'filtros' => json_encode(['codusuario' => $this->codusuario], JSON_UNESCAPED_UNICODE)])[0] ?? [];
     }
 
+    /** Migração 444 (assinatura interna do visualizador): a senha informada é a do usuário? Mesma regra do login (hash ou texto). */
+    public function senhaConfere(string $senha): bool
+    {
+        if ($senha === '') return false;
+        $usuario = $this->usuario();
+        if ((int)($usuario['codusuario'] ?? 0) !== $this->codusuario || (string)($usuario['senha'] ?? '') === '') return false;
+        return !empty($usuario['senha_usa_hash']) ? password_verify($senha, (string)$usuario['senha']) : hash_equals((string)$usuario['senha'], $senha);
+    }
+
     public function alterarSenha(string $senhaAtual, string $novaSenha): void
     {
         if (strlen($novaSenha) < 4) throw new InvalidArgumentException(IdiomaService::t('portal.conta.senha_curta', ['pt' => 'A nova senha deve possuir pelo menos 4 caracteres.', 'en' => 'The new password must have at least 4 characters.', 'es' => 'La nueva contraseña debe tener al menos 4 caracteres.']));

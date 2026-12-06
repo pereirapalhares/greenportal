@@ -6,7 +6,8 @@ declare(strict_types=1);
  * GET  action=dados                          → configurações gerais, carimbos, marcas d'água, unidades, perfis e tipos do GED
  * GET  action=versoes   entidade, cod        → versões anteriores de um carimbo/marca
  * GET  action=copias    busca                → cópias controladas emitidas (migração 441), as 500 mais recentes
- * POST action=geral     (JSON) chave, valor  → NOVO_VISUALIZADOR | ALERTA_COMENTARIO | COPIA_CONTROLADA | COPIA_QR (0/1), com histórico (sp_visualizador_config_salvar)
+ * POST action=geral     (JSON) chave, valor  → NOVO_VISUALIZADOR | ALERTA_COMENTARIO | COPIA_CONTROLADA | COPIA_QR | LEITURA_EXIGE_FIM |
+ *                       LEITURA_NOVA_VERSAO (0/1, migração 443) | ASSINATURA_EXIGE_LEITURA (migração 444), com histórico (sp_visualizador_config_salvar)
  * POST action=salvar    (JSON) entidade (CARIMBO | MARCA), cod (0 = novo), dados
  * POST exige o token csrf da tela. Gravações só por procedures; leituras por views (sp_crud_select). Tudo vai para a auditoria.
  * Permissões da transação: Visualizar = ver; Incluir = novo item; Editar = alterar itens e as configurações gerais.
@@ -52,7 +53,9 @@ try {
         sort($tipos);
         $json(['ok' => true, 'permissoes' => ['editar' => !empty($perm['pode_editar']), 'incluir' => !empty($perm['pode_incluir'])],
             'geral' => ['NOVO_VISUALIZADOR' => VisualizadorConfig::valor($pdo, 'NOVO_VISUALIZADOR') ?? '0', 'ALERTA_COMENTARIO' => VisualizadorConfig::valor($pdo, 'ALERTA_COMENTARIO') ?? '0',
-                'COPIA_CONTROLADA' => VisualizadorConfig::valor($pdo, 'COPIA_CONTROLADA') ?? '1', 'COPIA_QR' => VisualizadorConfig::valor($pdo, 'COPIA_QR') ?? '1', 'ORIGINAL_PERFIS' => VisualizadorConfig::valor($pdo, 'ORIGINAL_PERFIS') ?? ''],
+                'COPIA_CONTROLADA' => VisualizadorConfig::valor($pdo, 'COPIA_CONTROLADA') ?? '1', 'COPIA_QR' => VisualizadorConfig::valor($pdo, 'COPIA_QR') ?? '1', 'ORIGINAL_PERFIS' => VisualizadorConfig::valor($pdo, 'ORIGINAL_PERFIS') ?? '',
+                'LEITURA_EXIGE_FIM' => VisualizadorConfig::valor($pdo, 'LEITURA_EXIGE_FIM') ?? '1', 'LEITURA_NOVA_VERSAO' => VisualizadorConfig::valor($pdo, 'LEITURA_NOVA_VERSAO') ?? '0',
+                'ASSINATURA_EXIGE_LEITURA' => VisualizadorConfig::valor($pdo, 'ASSINATURA_EXIGE_LEITURA') ?? '1'],
             'carimbos' => VisualizadorCarimbos::listarCadastro($pdo, 'CARIMBO'), 'marcas' => VisualizadorCarimbos::listarCadastro($pdo, 'MARCA'),
             'unidades' => VisualizadorCarimbos::unidades($pdo), 'perfis' => VisualizadorCarimbos::perfis($pdo), 'tipos' => $tipos,
             'campos' => VisualizadorCarimbos::CAMPOS, 'formatos' => VisualizadorCarimbos::FORMATOS, 'posicoes' => VisualizadorCarimbos::POSICOES]);
@@ -82,7 +85,7 @@ try {
             $audit('ALTERAR', 'visualizador_config', 'ORIGINAL_PERFIS', ['valor' => implode(',', $lista)]);
             $json(['ok' => true, 'valor' => implode(',', $lista), 'message' => $t('salvo', 'Salvo.', 'Saved.', 'Guardado.')]);
         }
-        if (!in_array($chave, ['NOVO_VISUALIZADOR', 'ALERTA_COMENTARIO', 'COPIA_CONTROLADA', 'COPIA_QR'], true)) $json(['ok' => false, 'message' => $t('invalido', 'Dados inválidos.', 'Invalid data.', 'Datos inválidos.')], 400);
+        if (!in_array($chave, ['NOVO_VISUALIZADOR', 'ALERTA_COMENTARIO', 'COPIA_CONTROLADA', 'COPIA_QR', 'LEITURA_EXIGE_FIM', 'LEITURA_NOVA_VERSAO', 'ASSINATURA_EXIGE_LEITURA'], true)) $json(['ok' => false, 'message' => $t('invalido', 'Dados inválidos.', 'Invalid data.', 'Datos inválidos.')], 400);
         $valor = !empty($corpo['valor']) ? '1' : '0';
         VisualizadorConfig::salvar($pdo, $chave, $valor, $usuario, 'setup_visualizador');
         $audit('ALTERAR', 'visualizador_config', $chave, ['valor' => $valor]);

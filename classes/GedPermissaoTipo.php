@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/IdiomaService.php';
 require_once __DIR__ . '/PermissaoTransacao.php';
 require_once __DIR__ . '/GreenPortalDatabase.php';
 
@@ -51,6 +52,8 @@ final class GedPermissaoTipo
         'homativo' => 'HOMOLOGACAO_FORNECEDOR_FORNECEDOR',
         // Migração 423: arquivos da auditoria (normas, procedimentos e evidências)
         'auditoria' => 'AUDITORIA_GESTAO',
+        // Migração 443: PDF da norma (texto íntegro) no visualizador único — só leitura
+        'legislacao' => 'LEGISLACAO',
     ];
 
     /** Outras telas que também dão acesso aos anexos do tipo (mesmas regras de ver / enviar / excluir). */
@@ -61,6 +64,7 @@ final class GedPermissaoTipo
         'funcionariotreinamentos' => ['HOMOLOGACAO_FORNECEDOR_FUNCIONARIO'],
         'licencataxas' => ['LICENCAS'],
         'auditoria' => ['MINHAS_AUDITORIAS'],
+        'legislacao' => ['REQUISITOS_LEGAIS', 'CORRELACIONAMENTO_AMBIENTAL', 'CORRELACIONAMENTO_OCUPACIONAL', 'CORRELACIONAMENTO_SOCIAL'],
         'ncocorrencia' => ['NAO_CONFORMIDADES_MINHAS_OCORRENCIAS', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_EMPRESA', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_FORNECEDOR', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_PLANEJAMENTO', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_CLIENTE', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_ASSISTENCIA', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_ACIDENTE'],
         'ncanalise' => ['NAO_CONFORMIDADES_MINHAS_OCORRENCIAS', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_EMPRESA', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_FORNECEDOR', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_PLANEJAMENTO', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_CLIENTE', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_ASSISTENCIA', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_ACIDENTE'],
         'ncplano' => ['NAO_CONFORMIDADES_MINHAS_OCORRENCIAS', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_EMPRESA', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_FORNECEDOR', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_PLANEJAMENTO', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_CLIENTE', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_ASSISTENCIA', 'NAO_CONFORMIDADES_NOVA_OCORRENCIA_ACIDENTE'],
@@ -81,6 +85,7 @@ final class GedPermissaoTipo
     public static function registroEditavel(PDO $pdo, string $tipo, int $id): bool
     {
         $tipo = strtolower(trim($tipo));
+        if ($tipo === 'legislacao') return false; // migração 443: PDF da norma, só leitura
         if (!in_array($tipo, self::TIPOS_NC, true)) return true;
         try {
             $cod = self::ocorrenciaNc($pdo, $tipo, $id);
@@ -88,6 +93,64 @@ final class GedPermissaoTipo
             $s->execute([$cod]); $etapa = $s->fetchColumn(); $s->closeCursor();
             return $etapa !== false && trim((string)$etapa) !== 'Finalizado';
         } catch (Throwable) { return false; }
+    }
+
+    /**
+     * 06/12/2026 — anexos de NC só na fase certa e por quem age nela (as mesmas regras da tela da ocorrência):
+     *   ncocorrencia (Anexos da ocorrência): emitente, em "Em criação" ou "Recusado pelo Gestor";
+     *   ncanalise (Evidências da análise): responsável pela análise (Planejamento / Assistência Técnica: o gestor), na análise da causa;
+     *   ncplano (arquivos de uma ação): responsável pela análise ou o responsável da ação, no Plano de ação
+     *            (Assistência Técnica: emitente e gestor, também "Em criação").
+     * ADMINISTRADOR e ADM DA EMPRESA (não fornecedor) em qualquer etapa até "Finalizado". Devolve null quando pode enviar e excluir,
+     * ou o texto que explica por que não (a janela de arquivos mostra e fica só para consulta). A permissão de incluir da
+     * transação continua valendo à parte.
+     */
+    public static function anexoNcBloqueio(PDO $pdo, string $tipo, int $id): ?string
+    {
+        $tipo = strtolower(trim($tipo));
+        if (!in_array($tipo, self::TIPOS_NC, true)) return null;
+        $t = static fn(string $k, string $pt, string $en, string $es): string => IdiomaService::t('ged.nc_anexo.' . $k, ['pt' => $pt, 'en' => $en, 'es' => $es]);
+        try {
+            $cod = self::ocorrenciaNc($pdo, $tipo, $id);
+            $s = $pdo->prepare('SELECT ETAPA, CODTIPONAOCONFORMIDADE, CODUSUARIO_EMISSOR, CODUSUARIO_GESTOR, CODUSUARIO_RESPONSAVEL FROM vw_nc_ocorrencia WHERE CODOCORRENCIA = ?');
+            $s->execute([$cod]); $r = $s->fetch(PDO::FETCH_ASSOC) ?: null; $s->closeCursor();
+            if ($r === null) return $t('nao_encontrada', 'Ocorrência não encontrada.', 'Occurrence not found.', 'Ocurrencia no encontrada.');
+            $r = array_change_key_case($r, CASE_UPPER);
+            $etapa = trim((string)$r['ETAPA']);
+            if ($etapa === 'Finalizado') return null; // registro encerrado: a regra de sempre (só consulta) já vale
+            $uid = (int)($_SESSION['usuario']['codusuario'] ?? 0);
+            $perfil = (string)preg_replace('/[\s\-]+/', '_', strtoupper(trim((string)($_SESSION['usuario']['codigo_perfil'] ?? ''))));
+            $externo = str_starts_with($perfil, 'FORNECEDOR');
+            if (!$externo && in_array($perfil, ['ADMINISTRADOR', 'ADM_DA_EMPRESA'], true)) return null;
+            $eu = static fn(string $c): bool => $uid > 0 && (int)($r[$c] ?? 0) === $uid;
+            $tipoNc = (int)($r['CODTIPONAOCONFORMIDADE'] ?? 0);
+            $assistencia = $tipoNc === 6; $planejamento = $tipoNc === 5 || $assistencia;
+            $analise = in_array($etapa, ['Em Analise da Causa Raiz', 'Recusado pela Avaliacao da Eficacia'], true);
+            $plano = str_starts_with($etapa, 'Plano de A');
+            $quemAnalisa = $planejamento ? ($eu('CODUSUARIO_GESTOR') && !$externo) : $eu('CODUSUARIO_RESPONSAVEL');
+            if ($tipo === 'ncocorrencia') {
+                if (in_array($etapa, ['Em criação', 'Recusado pelo Gestor'], true) && $eu('CODUSUARIO_EMISSOR') && (!$externo || $assistencia)) return null;
+                return str_replace('{e}', $etapa, $t('ocorrencia', 'Os anexos da ocorrência são enviados pelo emitente, nas etapas "Em criação" ou "Recusado pelo Gestor". Nesta etapa ({e}) ficam só para consulta.', 'Occurrence attachments are uploaded by the issuer, in the "Being created" or "Refused by the Manager" stages. In this stage ({e}) they are view-only.', 'Los adjuntos de la ocurrencia los envía el emisor, en las etapas "En creación" o "Rechazado por el Gestor". En esta etapa ({e}) quedan solo para consulta.'));
+            }
+            if ($tipo === 'ncanalise') {
+                if (($analise || ($planejamento && $plano)) && $quemAnalisa) return null;
+                return str_replace('{e}', $etapa, $planejamento
+                    ? $t('analise_plan', 'As evidências são enviadas pelo gestor, durante o plano de ação. Nesta etapa ({e}) ficam só para consulta.', 'Evidence is uploaded by the manager, during the action plan. In this stage ({e}) it is view-only.', 'Las evidencias las envía el gestor, durante el plan de acción. En esta etapa ({e}) quedan solo para consulta.')
+                    : $t('analise', 'As evidências da análise são enviadas pelo responsável, na etapa "Em análise da causa raiz". Nesta etapa ({e}) ficam só para consulta.', 'Analysis evidence is uploaded by the person responsible, in the "Root cause analysis" stage. In this stage ({e}) it is view-only.', 'Las evidencias del análisis las envía el responsable, en la etapa "En análisis de la causa raíz". En esta etapa ({e}) quedan solo para consulta.'));
+            }
+            // ncplano: arquivos de uma ação
+            $doAcao = false;
+            if ($tipo === 'ncplano' && $uid > 0) {
+                $q = $pdo->prepare('SELECT CODUSUARIO FROM vw_nc_planodeacao WHERE CODPLANOACAO = ?'); $q->execute([$id]); $doAcao = (int)$q->fetchColumn() === $uid; $q->closeCursor();
+            }
+            $etapaOk = $plano || ($assistencia && $etapa === 'Em criação');
+            $quem = $assistencia ? ($eu('CODUSUARIO_EMISSOR') || $eu('CODUSUARIO_GESTOR')) : ($quemAnalisa || $doAcao);
+            if ($etapaOk && $quem) return null;
+            return str_replace('{e}', $etapa, $t('plano', 'Os arquivos da ação são enviados no "Plano de ação", pelo responsável pela análise ou pelo responsável da ação. Nesta etapa ({e}) ficam só para consulta.', 'Action files are uploaded in the "Action plan" stage, by the person responsible for the analysis or for the action. In this stage ({e}) they are view-only.', 'Los archivos de la acción se envían en el "Plan de acción", por el responsable del análisis o de la acción. En esta etapa ({e}) quedan solo para consulta.'));
+        } catch (Throwable $e) {
+            error_log('anexoNcBloqueio: ' . $e->getMessage());
+            return null; // sem a view, a regra de sempre
+        }
     }
 
     /** Transações da tela própria do tipo, na ordem de preferência. */
@@ -115,6 +178,12 @@ final class GedPermissaoTipo
             $geral['pode_incluir'] = !empty($geral['pode_incluir']) || !empty($tela['pode_importar_arquivos']) || !empty($tela['pode_incluir']);
             $geral['pode_excluir'] = !empty($geral['pode_excluir']) || !empty($tela['pode_excluir']);
             $geral['pode_baixar_arquivos'] = !empty($geral['pode_baixar_arquivos']) || !empty($tela['pode_baixar_arquivos']);
+        }
+        // Migração 443: o PDF da norma é só leitura (não se envia nem se exclui por aqui) e, como antes no visualizador da
+        // legislação, quem vê a norma pode baixar e imprimir (com a cópia controlada ligada, sai a cópia controlada)
+        if (strtolower(trim($tipo)) === 'legislacao') {
+            $geral['pode_incluir'] = false; $geral['pode_excluir'] = false;
+            $geral['pode_baixar_arquivos'] = !empty($geral['pode_visualizar']);
         }
         return $geral;
     }

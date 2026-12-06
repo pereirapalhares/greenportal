@@ -8,7 +8,8 @@ Desenha por cima de cada pagina, em vetor (o texto do documento continua selecio
   - marcas d'agua (texto, cor, opacidade, tamanho, rotacao; CENTRO | MOSAICO | CABECALHO | RODAPE);
   - carimbos aplicados (conteudo congelado no servidor) e, se pedido, as marcacoes dos comentarios com o numero;
   - rodape de controle (quem gerou, quando, codigo da copia) e o QR de verificacao (segno, opcional);
-  - no fim, se pedido, paginas com o resumo dos comentarios.
+  - no fim, se pedido, paginas com o resumo dos comentarios (ou, na assinatura interna da migracao 444, o manifesto de
+    assinaturas: linhas sem pagina e com o texto de apresentacao em "intro").
 As geometrias vem normalizadas 0..1 na pagina "como exibida" (com o /Rotate da propria pagina, sem o giro da tela),
 como o PDF.js mostra; aqui sao levadas para o espaco do usuario do PDF de cada pagina.
 Saida (stdout): JSON {ok, paginas, segundos}. Requer pypdfium2 (desenho), pypdf (junta as folhas sem reescrever as
@@ -402,6 +403,15 @@ def resumo(doc, res, rod):
         y += 8
         pg.texto(res.get("subtitulo", ""), 40, y + 12, 8, (90, 90, 90, 255))
         y += 28
+        # migracao 444 (manifesto de assinaturas): linhas de apresentacao antes da lista, so na 1a pagina
+        if total == 1 and res.get("intro"):
+            for par in res.get("intro") or []:
+                for t in quebrar(pg, par, 8.5, W - 80):
+                    pg.texto(t, 40, y, 8.5, (50, 50, 50, 255))
+                    y += 11
+            y += 8
+            pg.caminho([([(40, y - 4), (W - 40, y - 4)], False)], (200, 200, 200, 255), None, 0.6)
+            y += 6
         if not linhas:
             pg.texto(res.get("vazio", "-"), 40, y + 10, 9, (90, 90, 90, 255))
             rodape(pg, rod)
@@ -409,7 +419,10 @@ def resumo(doc, res, rod):
             break
         while i < len(linhas):
             l = linhas[i]
-            cab = u"#%s  ·  %s %s  ·  %s  ·  %s  ·  %s" % (l.get("numero"), res.get("pagina", "Pagina"), l.get("pagina"), l.get("autor", ""), l.get("data", ""), l.get("situacao", ""))
+            # sem "pagina" na linha (manifesto de assinaturas, migracao 444): o cabecalho nao mostra a pagina
+            partes = [u"#%s" % l.get("numero")] + ([u"%s %s" % (res.get("pagina", "Pagina"), l.get("pagina"))] if l.get("pagina") not in (None, "") else []) \
+                + [l.get("autor", ""), l.get("data", ""), l.get("situacao", "")]
+            cab = u"  ·  ".join([x for x in partes if x])
             corpo = quebrar(pg, l.get("texto") or "", 9, W - 90)
             resp = []
             for r in (l.get("respostas") or [])[:30]:
@@ -532,8 +545,13 @@ def main():
         xos = DictionaryObject(xos.get_object()) if xos is not None else DictionaryObject()
         x0, y0 = geos[i][0], geos[i][1]
         ops = b"Q "
-        for k, ref in enumerate(nomes):
+        k = 0
+        for ref in nomes:
+            # nome livre: um PDF que ja passou por aqui (o de emissao da assinatura) tem /GPCopia0, que nao pode ser trocado
+            while NameObject("/GPCopia%d" % k) in xos:
+                k += 1
             nome = "/GPCopia%d" % k
+            k += 1
             xos[NameObject(nome)] = ref
             ops += ("q 1 0 0 1 %.4f %.4f cm %s Do Q " % (x0, y0, nome)).encode("ascii")
         res[NameObject("/XObject")] = xos
