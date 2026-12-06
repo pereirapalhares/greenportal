@@ -312,8 +312,8 @@ $nomeGestor = trim((string)($_SESSION['usuario']['nome'] ?? $_SESSION['usuario']
 ], JSON_UNESCAPED_UNICODE)) ?>">
 <header class="admin-head"><div><h2><i class="bi bi-diagram-2 me-2"></i><?= $e($T('titulo', ['pt' => 'Painel do gestor', 'en' => 'Manager dashboard', 'es' => 'Panel del gestor'])) ?></h2><small><?= $e($T('subtitulo', ['pt' => 'Sua equipe: o que vai bem, o que exige atenção e quem precisa de ação', 'en' => 'Your team: what is going well, what needs attention and who needs to act', 'es' => 'Su equipo: lo que va bien, lo que requiere atención y quién debe actuar'])) ?> · <?= $e($nomeGestor) ?> · <?= count($equipe) ?> <?= $e($T('pessoas', ['pt' => 'pessoas', 'en' => 'people', 'es' => 'personas'])) ?></small></div></header>
 <?php if (!$equipe): ?><?= $semEquipe ?><?php else: ?>
-<ul class="nav dash-abas" role="tablist">
-<?php foreach ($abas as $id => [$ic, $rot]): ?><li class="nav-item" role="presentation"><button class="nav-link<?= $id === 'geral' ? ' active' : '' ?>" type="button" role="tab" data-aba="<?= $id ?>"><i class="bi <?= $ic ?> me-1"></i><?= $e($rot) ?></button></li><?php endforeach; ?>
+<ul class="nav dash-abas abas-icone" role="tablist">
+<?php foreach ($abas as $id => [$ic, $rot]): ?><li class="nav-item" role="presentation"><button class="nav-link<?= $id === 'geral' ? ' active' : '' ?>" type="button" role="tab" data-aba="<?= $id ?>"><i class="bi <?= $ic ?> me-1"></i><span class="aba-rotulo"><?= $e($rot) ?></span></button></li><?php endforeach; ?><script src="../assets/js/abas-icone.js?v=1"></script>
 </ul>
 <?php foreach (array_keys($abas) as $id): ?><section data-painel="<?= $id ?>"<?= $id === 'geral' ? '' : ' hidden' ?>><div class="dash-carregando"><span class="spinner-border spinner-border-sm me-2"></span><?= $e($T('carregando', ['pt' => 'Carregando indicadores...', 'en' => 'Loading indicators...', 'es' => 'Cargando indicadores...'])) ?></div></section><?php endforeach; ?>
 <?php endif; ?>

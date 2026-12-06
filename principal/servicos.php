@@ -373,6 +373,7 @@ ksort($grupos);
     </div>
     <?php endif; ?>
 </section>
+<script src="../assets/js/dialogo-portal.js?v=1"></script>
 <script>
 (function(){
     const root=document.querySelector('[data-services-page]'); if(!root)return;
@@ -408,9 +409,10 @@ ksort($grupos);
     // Alterar e liberar (ADMINISTRADOR)
     const enviar=dados=>{dados.append('csrf',csrf);return fetch(url,{method:'POST',body:dados,credentials:'same-origin'}).then(r=>r.json());};
     root.querySelectorAll('[data-liberar]').forEach(b=>b.addEventListener('click',()=>{
-        if(!confirm(<?= adm_js('Tirar a suspensão de "') ?>+b.dataset.nome+<?= adm_js('" e zerar as falhas seguidas?') ?>))return;
-        const d=new FormData();d.append('acao','liberar');d.append('servico',b.dataset.liberar);
-        enviar(d).then(j=>{alert(j.mensagem||'');if(j.ok)location.reload();}).catch(e=>alert(e.message));
+        window.GPDialogo.confirmar(<?= adm_js('Tirar a suspensão de "') ?>+b.dataset.nome+<?= adm_js('" e zerar as falhas seguidas?') ?>,()=>{
+            const d=new FormData();d.append('acao','liberar');d.append('servico',b.dataset.liberar);
+            enviar(d).then(j=>{if(j.ok)location.reload();else window.GPDialogo.aviso(j.mensagem||'','erro');}).catch(e=>window.GPDialogo.aviso(e.message,'erro'));
+        });
     }));
     const modal=root.querySelector('[data-modal]'); if(!modal)return;
     const form=modal.querySelector('[data-form]'), erro=modal.querySelector('[data-modal-erro]'), limTxt=modal.querySelector('[data-limite-txt]');

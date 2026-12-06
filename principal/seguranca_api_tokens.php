@@ -63,12 +63,49 @@ P::cabecalho(P::L('Tokens da API', 'API tokens', 'Tokens de la API'), 'bi-key', 
 <div class="col-md-4"><label class="form-label small mb-0 d-block"><?= P::e(P::L('Recursos', 'Resources', 'Recursos')) ?></label><?php foreach ($REC as $k => $r): ?><label class="me-2 small"><input type="checkbox" class="form-check-input me-1" name="escopos[]" value="<?= P::e($k) ?>"><?= P::e($r) ?></label><?php endforeach; ?></div>
 <div class="col-md-2"><label class="form-label small mb-0"><?= P::e(P::L('Válido até', 'Valid until', 'Válido hasta')) ?></label><input type="date" class="form-control form-control-sm" name="valido_ate" value="<?= date('Y-m-d', strtotime('+90 days')) ?>" min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+1 year')) ?>" data-sem-memoria></div>
 <div class="col-md-2"><button class="btn btn-sm btn-success w-100" type="submit"><i class="bi bi-key me-1"></i><?= P::e(P::L('Criar token', 'Create token', 'Crear token')) ?></button></div></div></div></form><?php endif; ?>
-<div class="table-responsive border rounded bg-white"><table class="table table-sm mb-0"><thead class="table-light"><tr><th><?= P::e(P::L('Nome', 'Name', 'Nombre')) ?></th><th><?= P::e(P::L('Token', 'Token', 'Token')) ?></th><th><?= P::e(P::L('Recursos', 'Resources', 'Recursos')) ?></th><th><?= P::e(P::L('Válido até', 'Valid until', 'Válido hasta')) ?></th><th><?= P::e(P::L('Criado', 'Created', 'Creado')) ?></th><th><?= P::e(P::L('Último uso', 'Last use', 'Último uso')) ?></th><th class="text-end"><?= P::e(P::L('Usos', 'Uses', 'Usos')) ?></th><th><?= P::e(P::L('Situação', 'Status', 'Situación')) ?></th><th></th></tr></thead><tbody>
-<?php foreach ($lista as $t): $rev = !empty($t['REVOGADO_EM']); $venc = (string)$t['VALIDO_ATE'] < date('Y-m-d'); ?>
-<tr><td><?= P::e($t['NOME']) ?></td><td class="font-monospace small"><?= P::e($t['PREFIXO']) ?>…</td><td class="small"><?= P::e(implode(', ', array_map(static fn($e) => $REC[$e] ?? $e, explode(',', (string)$t['ESCOPOS'])))) ?></td>
-<td class="small"><?= P::e(substr((string)$t['VALIDO_ATE'], 0, 10)) ?></td><td class="small"><?= P::e($fmt($t['CRIADO_EM']) . ' · ' . $t['USUARIO']) ?></td><td class="small"><?= P::e($fmt($t['ULTIMO_USO_EM'])) ?></td><td class="text-end small"><?= (int)$t['USOS'] ?></td>
-<td><?= $rev ? '<span class="badge text-bg-secondary">' . P::e(P::L('Revogado', 'Revoked', 'Revocado')) . '</span>' : ($venc ? '<span class="badge text-bg-warning">' . P::e(P::L('Vencido', 'Expired', 'Vencido')) . '</span>' : '<span class="badge text-bg-success">' . P::e(P::L('Ativo', 'Active', 'Activo')) . '</span>') ?></td>
-<td><?php if ($rev && P::pode('excluir')): ?><form method="post" class="d-inline"><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>"><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int)$t['CODTOKEN'] ?>"><button class="btn btn-sm btn-outline-secondary" type="submit" title="<?= P::e(P::L('Tira o token revogado da lista', 'Removes the revoked token from the list', 'Quita el token revocado de la lista')) ?>"><i class="bi bi-trash"></i></button></form><?php endif; ?><?php if (!$rev && P::pode('excluir')): ?><form method="post" class="d-inline"><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>"><input type="hidden" name="acao" value="revogar"><input type="hidden" name="id" value="<?= (int)$t['CODTOKEN'] ?>"><button class="btn btn-sm btn-outline-danger" type="submit"><?= P::e(P::L('Revogar', 'Revoke', 'Revocar')) ?></button></form><?php endif; ?></td></tr>
-<?php endforeach; if (!$lista): ?><tr><td colspan="9" class="text-muted"><?= P::e(P::L('Nenhum token criado.', 'No token created.', 'Ningún token creado.')) ?></td></tr><?php endif; ?></tbody></table></div>
+<?php
+// 06/12/2026: grid padrão do portal; Revogar e Excluir na barra (linha selecionada), com confirmação do portal
+$rowsTk = [];
+foreach ($lista as $t) {
+    $rev = !empty($t['REVOGADO_EM']); $venc = (string)$t['VALIDO_ATE'] < date('Y-m-d');
+    $sit = $rev ? ['Revogado', 'secondary'] : ($venc ? ['Vencido', 'warning'] : ['Ativo', 'success']);
+    $sitTx = ['Revogado' => P::L('Revogado', 'Revoked', 'Revocado'), 'Vencido' => P::L('Vencido', 'Expired', 'Vencido'), 'Ativo' => P::L('Ativo', 'Active', 'Activo')][$sit[0]];
+    $rec = implode(', ', array_map(static fn($e) => $REC[$e] ?? $e, explode(',', (string)$t['ESCOPOS'])));
+    $acoes = P::pode('excluir') ? ($rev ? '<button type="button" data-linha-acao="excluir" data-tk-id="' . (int)$t['CODTOKEN'] . '"></button>' : '<button type="button" data-linha-acao="revogar" data-tk-id="' . (int)$t['CODTOKEN'] . '"></button>') : '';
+    $rowsTk[] = ['cells' => [
+        'NOME' => ['text' => (string)$t['NOME'], 'html' => P::e($t['NOME']) . greenPortalGridLocalLinha($acoes)],
+        'TOKEN' => ['text' => (string)$t['PREFIXO'] . '…', 'html' => '<span class="font-monospace">' . P::e($t['PREFIXO']) . '…</span>'],
+        'RECURSOS' => ['text' => $rec, 'title' => $rec],
+        'VALIDADE' => P::celData((string)$t['VALIDO_ATE'], false),
+        'CRIADO' => ['text' => $fmt($t['CRIADO_EM']) . ' · ' . $t['USUARIO'], 'sort' => (string)$t['CRIADO_EM']],
+        'USO' => ['text' => $fmt($t['ULTIMO_USO_EM']), 'sort' => (string)$t['ULTIMO_USO_EM']],
+        'USOS' => ['text' => (string)(int)$t['USOS'], 'sort' => str_pad((string)(int)$t['USOS'], 9, '0', STR_PAD_LEFT)],
+        'SITUACAO' => ['text' => $sitTx, 'html' => '<span class="badge text-bg-' . $sit[1] . '">' . P::e($sitTx) . '</span>'],
+    ]];
+}
+$btnTk = static fn(string $acao, string $icone, string $cor, string $tit) => '<button type="button" class="btn btn-sm btn-outline-' . $cor . ' grid-crud-button" data-grid-acao-linha="' . $acao . '" disabled title="' . P::e($tit) . '" aria-label="' . P::e($tit) . '"><i class="bi ' . $icone . '"></i></button>';
+P::grid([
+    'transaction' => 'API_TOKENS', 'fragment_class' => 'tk-grid', 'id' => 'apiTokensGrid',
+    'columns' => [
+        'NOME' => ['label' => P::L('Nome', 'Name', 'Nombre')], 'TOKEN' => ['label' => P::L('Token', 'Token', 'Token'), 'width' => '120px'],
+        'RECURSOS' => ['label' => P::L('Recursos', 'Resources', 'Recursos')], 'VALIDADE' => ['label' => P::L('Válido até', 'Valid until', 'Válido hasta'), 'filter' => 'none', 'width' => '105px'],
+        'CRIADO' => ['label' => P::L('Criado', 'Created', 'Creado')], 'USO' => ['label' => P::L('Último uso', 'Last use', 'Último uso'), 'filter' => 'none'],
+        'USOS' => ['label' => P::L('Usos', 'Uses', 'Usos'), 'filter' => 'none', 'width' => '70px'], 'SITUACAO' => ['label' => P::L('Situação', 'Status', 'Situación'), 'filter' => 'select', 'width' => '110px'],
+    ],
+    'rows' => $rowsTk, 'default_sort' => ['CRIADO', 'desc'], 'buttons' => ['columns' => true],
+    'extras' => P::pode('excluir') ? $btnTk('revogar', 'bi-slash-circle', 'danger', P::L('Revogar o token selecionado', 'Revoke the selected token', 'Revocar el token seleccionado')) . $btnTk('excluir', 'bi-trash', 'secondary', P::L('Tirar da lista o token revogado selecionado', 'Remove the selected revoked token from the list', 'Quitar de la lista el token revocado seleccionado')) : '',
+    'double_click_action' => '',
+    'empty' => P::L('Nenhum token criado.', 'No token created.', 'Ningún token creado.'),
+]);
+?>
+<form method="post" id="tkAcaoForm" hidden><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>"><input type="hidden" name="acao"><input type="hidden" name="id"></form>
+<script>
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-linha-acao][data-tk-id]'); if (!b) return;
+  var acao = b.getAttribute('data-linha-acao'), f = document.getElementById('tkAcaoForm');
+  var msg = acao === 'revogar' ? <?= json_encode(P::L('Revogar este token? Os sistemas que o usam param de acessar a API.', 'Revoke this token? Systems using it will stop accessing the API.', '¿Revocar este token? Los sistemas que lo usan dejan de acceder a la API.'), JSON_UNESCAPED_UNICODE) ?> : <?= json_encode(P::L('Tirar o token revogado da lista?', 'Remove the revoked token from the list?', '¿Quitar el token revocado de la lista?'), JSON_UNESCAPED_UNICODE) ?>;
+  window.GPDialogo.confirmar(msg, function () { f.elements['acao'].value = acao; f.elements['id'].value = b.getAttribute('data-tk-id'); f.submit(); });
+});
+</script>
 <p class="small text-muted mt-2"><?= P::e(P::L('Endereço da API', 'API address', 'Dirección de la API')) ?>: <span class="font-monospace"><?= P::e($base) ?>?recurso=requisitos|licencas|fornecedores&amp;pagina=1&amp;por_pagina=200&amp;unidade=&lt;código&gt;</span></p>
 <?php P::rodape(); ?>

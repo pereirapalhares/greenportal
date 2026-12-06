@@ -58,7 +58,12 @@ if ($acao === 'transacao') {
     $chaves = array_slice(array_filter(array_map(static fn($c) => preg_replace('/[^A-Za-z0-9_.-]/', '', (string)$c) ?? '', explode(',', (string)($_GET['chaves'] ?? '')))), 0, 6);
     foreach ($chaves as $chave) {
         try {
-            $row = GreenPortalDatabase::call($universal, 'CALL sp_crud_select(:tabela,:filtros,NULL,1,0)', ['tabela' => 'ajuda_transacoes', 'filtros' => json_encode(['transacao' => $chave, 'ativo' => 1], JSON_UNESCAPED_UNICODE)])[0] ?? null;
+            // 06/12/2026: o filtro de texto é por trecho (LIKE): a chave exata vem primeiro (antes "naoconformidades_ocorrencia" achava
+            // "naoconformidades_ocorrencia_plano"); sem a exata, a primeira que contém a chave, como antes
+            $rows = GreenPortalDatabase::call($universal, 'CALL sp_crud_select(:tabela,:filtros,NULL,50,0)', ['tabela' => 'ajuda_transacoes', 'filtros' => json_encode(['transacao' => $chave, 'ativo' => 1], JSON_UNESCAPED_UNICODE)]);
+            $row = null;
+            foreach ($rows as $r0) if (strcasecmp((string)($r0['transacao'] ?? ''), $chave) === 0) { $row = $r0; break; }
+            $row ??= $rows[0] ?? null;
         } catch (Throwable) { $row = null; }
         if ($row && trim(strip_tags((string)($row['texto_' . $idioma] ?? $row['texto_pt'] ?? ''))) !== '') {
             $texto = (string)(($row['texto_' . $idioma] ?? '') !== '' ? $row['texto_' . $idioma] : $row['texto_pt']);

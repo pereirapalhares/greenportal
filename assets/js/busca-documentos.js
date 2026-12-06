@@ -335,8 +335,8 @@
     }
     function copiar(texto) {
         var ok = function () { var $m = $b.find('[data-busca-indice]'), antes = $m.text(); $m.text(T.copiado); setTimeout(function () { $m.text(antes); }, 1500); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, function () { window.prompt('', texto); });
-        else window.prompt('', texto);
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, function () { window.GPDialogo.copiar(texto); });
+        else window.GPDialogo.copiar(texto);
     }
     function propriedades(it) {
         var linhas = [[T.c_nome, it.nome], [T.c_tipo, tipoNome(it.tipo)], [T.c_titulo, it.titulo], [T.p_descricao, it.descricao], [T.c_situacao, it.situacao],

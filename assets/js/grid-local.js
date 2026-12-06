@@ -15,6 +15,9 @@
  * na section: filtro de grupo já aplicado ao abrir.
  * c574 (v7): section.gridLocalFiltradas() devolve as linhas filtradas de todas as páginas (Gestão de pendências).
  * v8 (24/11/2026): filtros ativos lidos uma vez por render e colunas ocultas por CSS — grids com milhares de linhas (Homes).
+ * v9 (06/12/2026): section.gridLocalLinhas(html) — telas que carregam as linhas pela API (tr[data-row] com td[data-column]).
+ * v10 (06/12/2026): section.gridLocalFiltroExtra(fn) — filtro a mais da tela (ex.: período De/Até), fn(tr) → true mostra; Recarregar
+ *      abre a página de novo por GET (depois de um POST, reload() pedia ao navegador para reenviar o formulário).
  */
 (function ($) {
     'use strict';
@@ -25,7 +28,7 @@
         var $fragment = $(this);
         if ($fragment.attr('data-grid-pronto') === '1') return;
         $fragment.attr('data-grid-pronto', '1');
-        var grupo = '', $grupoAviso = $();
+        var grupo = '', $grupoAviso = $(), filtroExtra = null;
         var $table = $fragment.find('table.menu-batch-grid'), $body = $table.find('tbody');
         var $rows = $body.find('tr[data-row]'), $empty = $body.find('tr[data-vazio]'), $pagination = $fragment.find('.grid-pagination');
         var pageSize = parseInt($fragment.attr('data-page-size'), 10) || 25, page = 1, sort = { column: null, direction: 1 };
@@ -49,6 +52,7 @@
         }
         function matches($row) {
             if (grupo !== '' && (' ' + String($row.attr('data-grupo') || '') + ' ').indexOf(' ' + grupo + ' ') === -1) return false;
+            if (filtroExtra && !filtroExtra($row[0])) return false;
             var fa = filtrosAtivos || lerFiltros();
             if (fa.general && normalize($row.text()).indexOf(fa.general) === -1) return false;
             for (var i = 0; i < fa.colunas.length; i++) {
@@ -58,6 +62,7 @@
             return true;
         }
         // c574 (v7): linhas que passam no filtro (busca, colunas e grupo), de todas as páginas — ex.: "Limpar todas as filtradas"
+        this.gridLocalFiltroExtra = function (fn) { filtroExtra = typeof fn === 'function' ? fn : null; page = 1; render(); };
         this.gridLocalFiltradas = function () { filtrosAtivos = lerFiltros(); try { return $rows.filter(function () { return matches($(this)); }).get(); } finally { filtrosAtivos = null; } };
         function render() {
             filtrosAtivos = lerFiltros();
@@ -104,7 +109,7 @@
         $pagination.find('.grid-page-next').on('click', function () { page++; render(); });
         $fragment.on('click', '[data-reload-grid]', function () {
             var ev = new CustomEvent('grid-local-recarregar', { bubbles: true, cancelable: true });
-            if (this.dispatchEvent(ev)) window.location.reload();
+            if (this.dispatchEvent(ev)) window.location.replace(String(window.location.href).split('#')[0]);
         });
         // Filtro por grupo (cartões dos dashboards): mostra só as linhas com o grupo em data-grupo
         $fragment.on('grid-local-grupo', function (event) {
@@ -235,6 +240,32 @@
             $default.addClass(desc ? 'sort-desc' : 'sort-asc').find('.column-sort-icon').removeClass('bi-arrow-down-up').addClass(desc ? 'bi-arrow-down' : 'bi-arrow-up');
         }
         render();
+        // v9 (06/12/2026): linhas carregadas depois pela tela (API): section.gridLocalLinhas(html) troca as linhas, refaz as opções dos
+        // filtros em lista (mantendo o valor escolhido), reaplica a ordenação e mantém a página quando possível.
+        this.gridLocalLinhas = function (html) {
+            $rows.remove();
+            $empty.before(html || '');
+            $rows = $body.find('tr[data-row]');
+            $table.find('select[data-column-filter]').each(function () {
+                var $s = $(this), col = String($s.attr('data-column-filter')), atual = String($s.val() || ''), vistos = {}, lista = [];
+                $rows.each(function () { var v = cellText($(this), col); if (v !== '' && !vistos[v]) { vistos[v] = 1; lista.push(v); } });
+                if (atual !== '' && !vistos[atual]) lista.push(atual);
+                lista.sort(function (x, y) { return x.localeCompare(y, 'pt-BR', { numeric: true, sensitivity: 'base' }); });
+                var $primeira = $s.find('option').first().clone();
+                $s.empty().append($primeira);
+                lista.forEach(function (v) { $s.append($('<option>').val(v).text(v)); });
+                $s.val(atual);
+            });
+            if (sort.column) {
+                var col = sort.column, dir = sort.direction;
+                var lista2 = $rows.get().sort(function (x, y) { return compare(sortValue($(x), col), sortValue($(y), col)) * dir; });
+                $.each(lista2, function (_, row) { $body.append(row); });
+                $body.append($empty);
+                $rows = $body.find('tr[data-row]');
+            }
+            atualizarAcoes($rows.filter('.selected').first());
+            render();
+        };
         // Filtro inicial por grupo (ex.: só as que precisam de ação), removível pelo × da barra
         if ($fragment.attr('data-grupo-inicial')) $fragment[0].dispatchEvent(new CustomEvent('grid-local-grupo', { detail: { valor: $fragment.attr('data-grupo-inicial'), rotulo: $fragment.attr('data-grupo-inicial-rotulo') || '' } }));
         $fragment.addClass('grid-ready'); // main.css esconde .menu-grid-fragment até o grid ficar pronto

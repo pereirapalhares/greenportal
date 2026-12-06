@@ -95,12 +95,33 @@ P::cabecalho(P::L('Logs do sistema', 'System logs', 'Registros del sistema'), 'b
 <label class="small"><?= P::e(P::L('Usuário', 'User', 'Usuario')) ?><select class="form-select form-select-sm" name="usuario" data-sem-memoria><?= P::opcoes($pessoas, $usuario ?: '', P::L('Todos', 'All', 'Todos')) ?></select></label>
 <label class="small"><?= P::e(P::L('Texto', 'Text', 'Texto')) ?><input class="form-control form-control-sm" name="texto" value="<?= P::e($texto) ?>" data-sem-memoria></label>
 <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search me-1"></i><?= P::e(P::L('Pesquisar', 'Search', 'Buscar')) ?></button>
-<?php if (P::pode('exportar_excel') || P::admin()): ?><button class="btn btn-sm btn-outline-success" type="submit" form="lgExportar"><i class="bi bi-file-earmark-excel me-1"></i><?= P::e(P::L('Exportar Excel', 'Export to Excel', 'Exportar Excel')) ?></button><?php endif; ?></form>
+</form>
 <?php if (P::pode('exportar_excel') || P::admin()): ?><form method="post" id="lgExportar" action="<?= P::e($q([])) ?>" hidden><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>"><input type="hidden" name="acao" value="exportar"></form><?php endif; ?>
 <?php if ($erroView !== ''): ?><div class="alert alert-warning py-2"><?= P::e($erroView) ?></div><?php endif; ?>
-<div class="small text-muted mb-1"><?= P::e(sprintf(P::L('%d registro(s)%s', '%d record(s)%s', '%d registro(s)%s'), count($linhas), count($linhas) >= 1000 ? P::L(' (os 1.000 mais recentes; o Excel traz todos)', ' (latest 1,000; the Excel file has all)', ' (los 1.000 más recientes; el Excel trae todos)') : '')) ?></div>
-<div class="table-responsive border rounded bg-white" style="max-height:55vh;overflow:auto"><table class="table table-sm mb-0 lg-tab"><thead class="table-light"><tr><?php foreach ($mostrar as $r): ?><th><?= P::e($r) ?></th><?php endforeach; ?></tr></thead><tbody>
-<?php foreach ($linhas as $l): ?><tr><?php foreach (array_keys($mostrar) as $c): $v = $val($l, $c); ?><td class="small" title="<?= P::e($v) ?>"><?= P::e($c === 'DATA_EVENTO' ? LogsSistemaExportacao::quando($v, P::$idioma) : $v) ?></td><?php endforeach; ?></tr><?php endforeach; ?></tbody></table></div>
+<?php
+// 06/12/2026: grid padrão do portal (barra de ícones + Ajuda, Buscar no grid, filtro e ordenação por coluna, paginação, Colunas)
+$selCols = ['NOME_USUARIO', 'TRANSACAO', 'ACAO', 'TABELA', 'OPERACAO', 'STATUS', 'RESULTADO'];
+$colsGrid = [];
+foreach ($mostrar as $c => $rot) $colsGrid[$c] = ['label' => $rot, 'filter' => in_array($c, $selCols, true) ? 'select' : 'text'] + ($c === 'DATA_EVENTO' ? ['width' => '135px'] : []);
+$rowsGrid = [];
+foreach ($linhas as $l) {
+    $cells = [];
+    foreach (array_keys($mostrar) as $c) {
+        $v = $val($l, $c);
+        $cells[$c] = $c === 'DATA_EVENTO' ? ['text' => LogsSistemaExportacao::quando($v, P::$idioma), 'sort' => $v, 'title' => LogsSistemaExportacao::quando($v, P::$idioma)] : ['text' => $v, 'title' => $v];
+    }
+    $rowsGrid[] = ['cells' => $cells];
+}
+$podeExp = P::pode('exportar_excel') || P::admin();
+$rotExp = P::L('Exportar Excel', 'Export to Excel', 'Exportar Excel');
+P::grid([
+    'transaction' => 'LOGS_SISTEMA', 'fragment_class' => 'lg-grid', 'id' => 'logsSistemaGrid',
+    'columns' => $colsGrid, 'rows' => $rowsGrid, 'default_sort' => ['DATA_EVENTO', 'desc'], 'buttons' => ['columns' => true],
+    'extras' => $podeExp ? '<button type="submit" form="lgExportar" class="btn btn-sm btn-outline-success grid-crud-button" title="' . P::e($rotExp) . '" aria-label="' . P::e($rotExp) . '"><i class="bi bi-file-earmark-excel"></i></button>' : '',
+    'notice' => count($linhas) >= 1000 ? P::L('Mostrando os 1.000 registros mais recentes do período; o Excel traz todos.', 'Showing the latest 1,000 records of the period; the Excel file has all.', 'Mostrando los 1.000 registros más recientes; el Excel trae todos.') : '',
+    'empty' => P::L('Nenhum registro no período.', 'No records in the period.', 'Ningún registro en el período.'),
+]);
+?>
 <?php if (P::pode('editar')): ?>
 <form method="post" class="card mt-3"><div class="card-body py-2"><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>">
 <div class="fw-semibold small mb-1"><?= P::e(P::L('Retenção e envio automático por e-mail', 'Retention and automatic e-mail', 'Retención y envío automático por correo')) ?></div>

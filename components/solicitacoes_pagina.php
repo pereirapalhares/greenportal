@@ -115,18 +115,22 @@ $solicitacoesConfig = [
 ];
 
 /** Cabeçalho HTML comum às duas telas. */
-$solicitacoesCabecalho = static function (string $titulo) use ($e, $idiomaSolicitacoes): void {
+$solicitacoesCabecalho = static function (string $titulo) use ($e, $idiomaSolicitacoes, $solicitacoesModo): void {
     echo '<!doctype html><html lang="' . $e($idiomaSolicitacoes === 'pt' ? 'pt-BR' : $idiomaSolicitacoes) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<title>' . $e($titulo) . '</title>'
         . '<link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2"><link rel="stylesheet" href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2">'
-        . '<link rel="stylesheet" href="../assets/css/solicitacoes.css?v=1">';
+        . '<link rel="stylesheet" href="../assets/css/solicitacoes.css?v=2">';
     // Padrão visual das páginas do portal (fonte, títulos, cores do tema).
     require_once __DIR__ . '/pagina_padrao.php';
     greenPortalEstiloPagina();
+    // 06/12/2026: a Gestão de solicitações usa o grid padrão do portal (components/grid_local.php)
+    if (($solicitacoesModo ?? 'minhas') === 'gestao') { require_once __DIR__ . '/grid_local.php'; greenPortalGridLocalHead(); }
     echo '</head>';
 };
 $solicitacoesRodape = static function () use ($solicitacoesConfig): void {
     echo '<script type="application/json" id="solicitacoesConfig">' . json_encode($solicitacoesConfig, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>'
-        . '<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script>'
-        . '<script src="../assets/js/solicitacoes.js?v=1"></script></body></html>';
+        . '';
+    if (($solicitacoesConfig['modo'] ?? '') === 'gestao') greenPortalGridLocalScripts();
+    else echo '<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script>';
+    echo '<script src="../assets/js/solicitacoes.js?v=2"></script></body></html>';
 };

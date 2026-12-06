@@ -131,15 +131,16 @@ P::cabecalho(P::L('Veículos e equipamentos do fornecedor', 'Supplier vehicles a
 <?php if (!$opTipos): ?><div class="alert alert-warning py-2"><?= P::e(P::L('Nenhum tipo de veículo ou equipamento cadastrado: cadastre em Homologação › Tipos de veículo e equipamento.', 'No vehicle or equipment type yet: register them in Approval › Vehicle and equipment types.', 'Ningún tipo registrado: regístrelos en Homologación › Tipos de vehículo y equipo.')) ?></div><?php endif; ?>
 <?php if ($msg !== ''): ?><div class="alert alert-success py-2"><?= P::e($msg) ?></div><?php endif; foreach ($erros as $er): ?><div class="alert alert-danger py-1 mb-1"><?= P::e($er) ?></div><?php endforeach; ?>
 <form method="post" id="haForm"><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>"><input type="hidden" name="acao" value="ativos"><input type="hidden" name="fornecedor" value="<?= $forn ?>"><input type="hidden" name="ativo" value="<?= $ativoSel ?>">
+<?php P::barraEdicao(['transaction' => 'homologacao_fornecedor_ativos', 'form' => 'haForm', 'salvar' => $pode, 'novo' => P::pode('incluir') && $opTipos, 'novo_attr' => 'id="haAdd"']); ?>
 <div class="table-responsive border rounded bg-white"><table class="table table-sm mb-0" id="haTab"><thead class="table-light"><tr><th><?= P::e(P::L('Tipo', 'Type', 'Tipo')) ?></th><th><?= P::e(P::L('Identificação', 'Identification', 'Identificación')) ?></th><th><?= P::e(P::L('Descrição', 'Description', 'Descripción')) ?></th><th class="text-center"><?= P::e(P::L('Ativo', 'Active', 'Activo')) ?></th><th><?= P::e(P::L('Documentos', 'Documents', 'Documentos')) ?></th><th></th></tr></thead>
 <tbody><?php foreach ($lista as $a) echo $linha((string)(int)$a['CODATIVO'], $a); if (!$lista): ?><tr class="ha-vazio"><td colspan="6" class="text-muted"><?= P::e(P::L('Nenhum veículo ou equipamento cadastrado.', 'No vehicle or equipment yet.', 'Ningún vehículo o equipo registrado.')) ?></td></tr><?php endif; ?></tbody></table></div>
 <template id="haModelo"><?= $linha('__N__', []) ?></template>
-<?php if ($pode): ?><div class="d-flex justify-content-between mt-2"><?php if (P::pode('incluir') && $opTipos): ?><button type="button" class="btn btn-sm btn-outline-primary" id="haAdd"><i class="bi bi-plus-lg me-1"></i><?= P::e(P::L('Adicionar veículo ou equipamento', 'Add vehicle or equipment', 'Agregar vehículo o equipo')) ?></button><?php else: ?><span></span><?php endif; ?>
-<button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1"></i><?= P::e(P::L('Salvar', 'Save', 'Guardar')) ?></button></div><?php endif; ?></form>
+</form>
 <?php if ($sel): ?>
 <h6 class="mt-4" id="docs"><i class="bi bi-file-earmark-check me-1"></i><?= P::e(P::L('Documentos de', 'Documents of', 'Documentos de')) ?> <?= P::e($sel['IDENTIFICACAO'] . ' (' . $sel['TIPO'] . ')') ?></h6>
 <?php if (!$docs): ?><div class="alert alert-info py-2"><?= P::e(P::L('O tipo não tem documentos exigidos.', 'The type has no required documents.', 'El tipo no tiene documentos exigidos.')) ?></div><?php else: ?>
-<form method="post"><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>"><input type="hidden" name="acao" value="docs"><input type="hidden" name="fornecedor" value="<?= $forn ?>"><input type="hidden" name="ativo" value="<?= $ativoSel ?>">
+<form method="post" id="haDocsForm"><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>"><input type="hidden" name="acao" value="docs"><input type="hidden" name="fornecedor" value="<?= $forn ?>"><input type="hidden" name="ativo" value="<?= $ativoSel ?>">
+<?php P::barraEdicao(['transaction' => 'homologacao_fornecedor_ativos', 'form' => 'haDocsForm', 'salvar' => P::pode('editar')]); ?>
 <div class="table-responsive border rounded bg-white"><table class="table table-sm mb-0"><thead class="table-light"><tr><th><?= P::e(P::L('Documento', 'Document', 'Documento')) ?></th><th><?= P::e(P::L('Obrigatório', 'Required', 'Obligatorio')) ?></th><th><?= P::e(P::L('Situação', 'Status', 'Situación')) ?></th><th><?= P::e(P::L('Validade', 'Valid until', 'Validez')) ?></th><th><?= P::e(P::L('Observação', 'Note', 'Observación')) ?></th><th><?= P::e(P::L('Arquivos', 'Files', 'Archivos')) ?></th></tr></thead><tbody>
 <?php foreach ($docs as $d): $id = (int)$d['CODATIVODOC']; $n = 'docs[' . $id . ']'; $dis = P::pode('editar') ? '' : ' disabled'; $opSit = $externo ? array_intersect_key($SIT, array_flip(['Pendente', 'Enviado', (string)$d['SITUACAO']])) : $SIT; ?>
 <tr><td><?= P::e($d['DOCUMENTO']) ?><?= $d['VALIDADE_MESES'] ? '<div class="small text-muted">' . P::e(sprintf(P::L('Validade usual: %d meses', 'Usual validity: %d months', 'Validez usual: %d meses'), (int)$d['VALIDADE_MESES'])) . '</div>' : '' ?></td>
@@ -149,7 +150,7 @@ P::cabecalho(P::L('Veículos e equipamentos do fornecedor', 'Supplier vehicles a
 <td><input class="form-control form-control-sm" maxlength="500" name="<?= $n ?>[OBS]" value="<?= P::e($d['OBS'] ?? '') ?>"<?= $dis ?>></td>
 <td><button type="button" class="btn btn-sm btn-outline-secondary" data-arquivos="<?= $id ?>" data-titulo="<?= P::e($d['DOCUMENTO'] . ' — ' . $sel['IDENTIFICACAO']) ?>"><i class="bi bi-paperclip"></i></button></td></tr>
 <?php endforeach; ?></tbody></table></div>
-<?php if (P::pode('editar')): ?><div class="text-end mt-2"><button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1"></i><?= P::e(P::L('Salvar documentos', 'Save documents', 'Guardar documentos')) ?></button></div><?php endif; ?></form><?php endif; ?>
+</form><?php endif; ?>
 <?php endif; ?>
 <script>
 (function () { var tab = document.querySelector('#haTab tbody'), seq = 0, add = document.getElementById('haAdd');

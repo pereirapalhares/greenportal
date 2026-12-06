@@ -1,71 +1,52 @@
 /* Confirmações de leitura (principal/leituras_documentos.php) — migração 443, requisito VIS-12. Lista vinda de
-   api/visualizador_leitura.php action=painel; "Agrupar por documento" (Pedidas por mim / Todas) resume quantos leram e quantos
-   faltam; CSV exporta o que está na tela; clicar numa linha abre o documento no visualizador (janela de 90% do portal). */
-(function () {
+   api/visualizador_leitura.php action=painel; "Agrupar por documento" (Pedidas por mim / Todas) mostra o segundo grid, com quantos
+   leram e quantos faltam; CSV exporta as linhas filtradas do grid que está na tela; Abrir (barra) ou duplo clique abre o documento
+   no visualizador (janela de 90% do portal).
+   v4 (06/12/2026): grid padrão do portal (documentos-painel.js + grid-local.js). */
+(function ($) {
     'use strict';
-    var LD = window.LD || {}, T = LD.textos || {};
-    var $ = function (s) { return document.querySelector(s); };
-    var linhas = $('[data-ld-linhas]'), cab = $('[data-ld-cabecalho]'), busca = $('[data-ld-busca]'), total = $('[data-ld-total]'), agrupar = $('[data-ld-agrupar]');
-    var filtro = 'A_LER', dados = [], visiveis = [];
-    function esc(s) { var d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
-    // Contexto do documento (06/12/2026): o cadastro da empresa em que ele está; lei: os requisitos legais da empresa
-    function ctxTexto(c) { var x = c && c.contexto; return x ? [x.rotulo, x.texto, x.detalhe].filter(Boolean).join(' — ') : ''; }
-    function ctxHtml(c) {
-        var x = c && c.contexto; if (!x) return '';
-        return '<div class="cd-ctx' + (x.alerta ? ' cd-ctx-alerta' : '') + '"><span class="cd-ctx-rot">' + (x.alerta ? '<i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ' : '') + esc(x.rotulo) + ':</span> ' + esc(x.texto)
-            + (x.detalhe ? '<br><small>' + esc(x.detalhe) + '</small>' : '') + '</div>';
-    }
-    function data(s, hora) {
-        var m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(String(s || ''));
-        if (!m) return '';
-        var d = LD.idioma === 'en' ? m[2] + '/' + m[3] + '/' + m[1] : m[3] + '/' + m[2] + '/' + m[1];
-        return hora && m[4] ? d + ' ' + m[4] + ':' + m[5] : d;
-    }
-    function dobrar(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
-    function hoje() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-    function atrasado(c) { return c.situacao === 'PENDENTE' && c.prazo && c.prazo < hoje(); }
-    function agrupado() { return agrupar.checked && (filtro === 'PEDIDAS' || filtro === 'TODAS'); }
-    function grupos(lista) {
+    var LD = window.LD || {}, T = LD.textos || {}, P = window.GPDocPainel;
+    var secP = document.querySelector('.ld-grid'), secG = document.querySelector('.ld-grid-doc');
+    var filtro = 'A_LER', dados = [], grupos = [], agrupar = false;
+    function atrasado(c) { return c.situacao === 'PENDENTE' && c.prazo && c.prazo < P.hoje(); }
+    function podeAgrupar() { return filtro === 'PEDIDAS' || filtro === 'TODAS'; }
+    function agrupado() { return agrupar && podeAgrupar(); }
+    function montarGrupos() {
         var g = {}, ordem = [];
-        lista.forEach(function (c) {
+        dados.forEach(function (c) {
             var k = c.tipo + '|' + c.valor + '|' + c.arquivo;
-            if (!g[k]) { g[k] = { documento: c.documento, contexto: c.contexto, url: c.url, tipo: c.tipo, valor: c.valor, arquivo: c.arquivo, pedidos: 0, leram: 0, faltam: 0, atrasados: 0 }; ordem.push(k); }
+            if (!g[k]) { g[k] = { documento: c.documento, contexto: c.contexto, url: c.url, pedidos: 0, leram: 0, faltam: 0, atrasados: 0 }; ordem.push(k); }
             g[k].pedidos++;
             if (c.situacao === 'LIDO') g[k].leram++; else { g[k].faltam++; if (atrasado(c)) g[k].atrasados++; }
         });
-        return ordem.map(function (k) { return g[k]; });
+        grupos = ordem.map(function (k) { return g[k]; });
     }
+    function n6(v) { return ('000000' + (v || 0)).slice(-6); }
     function pintar() {
-        var q = dobrar(busca.value.trim());
-        var lista = dados.filter(function (c) { return !q || dobrar([c.documento, ctxTexto(c), c.nome, c.nome_pedido_por].join(' ')).indexOf(q) >= 0; });
-        $('[data-ld-agrupar-caixa]').hidden = !(filtro === 'PEDIDAS' || filtro === 'TODAS');
-        if (agrupado()) {
-            visiveis = grupos(lista);
-            cab.innerHTML = '<tr><th>' + esc(T.documento) + '</th><th class="cd-num">' + esc(T.pedidos) + '</th><th class="cd-num">' + esc(T.leram) + '</th><th class="cd-num">' + esc(T.faltam) + '</th><th class="cd-num">' + esc(T.atrasados) + '</th><th></th></tr>';
-            total.textContent = String(T.total_doc || '').replace('{n}', visiveis.length);
-            if (!visiveis.length) { linhas.innerHTML = '<tr><td colspan="6" class="cd-msg">' + esc(T.vazio) + '</td></tr>'; return; }
-            linhas.innerHTML = visiveis.map(function (g, i) {
-                var pct = g.pedidos ? Math.round(g.leram * 100 / g.pedidos) : 0;
-                return '<tr tabindex="0" data-i="' + i + '"><td class="cd-doc"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> ' + esc(g.documento) + ctxHtml(g) + '</td><td class="cd-num">' + g.pedidos + '</td><td class="cd-num">' + g.leram + '</td><td class="cd-num">' + g.faltam + '</td>'
-                    + '<td class="cd-num' + (g.atrasados ? ' cd-vencido' : '') + '">' + g.atrasados + '</td><td><span class="ld-barra"><span style="width:' + pct + '%"></span></span>' + pct + '%</td></tr>';
-            }).join('');
-            return;
-        }
-        visiveis = lista;
-        cab.innerHTML = '<tr><th>' + esc(T.documento) + '</th><th>' + esc(T.pessoa) + '</th><th>' + esc(T.situacao) + '</th><th>' + esc(T.pedido_por) + '</th><th>' + esc(T.pedido_em) + '</th><th>' + esc(T.prazo) + '</th><th>' + esc(T.lido_em) + '</th></tr>';
-        total.textContent = String(T.total || '').replace('{n}', lista.length);
-        if (!lista.length) { linhas.innerHTML = '<tr><td colspan="7" class="cd-msg">' + esc(T.vazio) + '</td></tr>'; return; }
-        linhas.innerHTML = lista.map(function (c, i) {
+        document.querySelectorAll('[data-ld-agrupar-caixa]').forEach(function (x) { x.hidden = !podeAgrupar(); });
+        document.querySelectorAll('[data-ld-agrupar]').forEach(function (x) { x.checked = agrupar; });
+        secP.hidden = agrupado(); secG.hidden = !agrupado();
+        P.pintar(secP, dados.map(function (c, i) {
             var at = atrasado(c);
-            return '<tr tabindex="0" data-i="' + i + '"><td class="cd-doc"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> ' + esc(c.documento) + ctxHtml(c) + '</td>'
-                + '<td>' + esc(c.nome) + '</td>'
-                + '<td><span class="cd-sit cd-sit-' + esc(at ? 'atrasado' : c.situacao.toLowerCase()) + '">' + esc(at ? T.atrasado : (T[c.situacao] || c.situacao)) + '</span></td>'
-                + '<td>' + esc(c.nome_pedido_por) + '</td><td>' + esc(data(c.pedido_em)) + '</td>'
-                + '<td class="' + (at ? 'cd-vencido' : '') + '">' + esc(data(c.prazo)) + '</td><td>' + esc(data(c.lido_em, true)) + '</td></tr>';
-        }).join('');
+            return P.linha(i, P.td('DOCUMENTO', '<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> ' + P.esc(c.documento) + P.ctxHtml(c), c.documento, c.documento)
+                + P.td('PESSOA', P.esc(c.nome))
+                + P.td('SITUACAO', '<span class="cd-sit cd-sit-' + P.esc(at ? 'atrasado' : String(c.situacao || '').toLowerCase()) + '">' + P.esc(at ? T.atrasado : (T[c.situacao] || c.situacao)) + '</span>')
+                + P.td('PEDIDO_POR', P.esc(c.nome_pedido_por))
+                + P.td('PEDIDO_EM', P.esc(P.data(LD.idioma, c.pedido_em)), c.pedido_em)
+                + P.td('PRAZO', '<span class="' + (at ? 'cd-vencido' : '') + '">' + P.esc(P.data(LD.idioma, c.prazo)) + '</span>', c.prazo || '9999-12-31')
+                + P.td('LIDO_EM', P.esc(P.data(LD.idioma, c.lido_em, true)), c.lido_em));
+        }).join(''), T.vazio);
+        montarGrupos();
+        P.pintar(secG, grupos.map(function (g, i) {
+            var pct = g.pedidos ? Math.round(g.leram * 100 / g.pedidos) : 0;
+            return P.linha(i, P.td('DOCUMENTO', '<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> ' + P.esc(g.documento) + P.ctxHtml(g), g.documento, g.documento)
+                + P.td('PEDIDOS', String(g.pedidos), n6(g.pedidos)) + P.td('LERAM', String(g.leram), n6(g.leram)) + P.td('FALTAM', String(g.faltam), n6(g.faltam))
+                + P.td('ATRASADOS', '<span class="' + (g.atrasados ? 'cd-vencido' : '') + '">' + g.atrasados + '</span>', n6(g.atrasados))
+                + P.td('PROGRESSO', '<span class="ld-barra"><span style="width:' + pct + '%"></span></span>' + pct + '%', n6(pct)));
+        }).join(''), T.vazio);
     }
     function carregar() {
-        linhas.innerHTML = '<tr><td class="cd-msg">' + esc(T.carregando) + '</td></tr>';
+        P.pintar(secP, '', T.carregando); P.pintar(secG, '', T.carregando);
         fetch(LD.api + '?action=painel&filtro=' + encodeURIComponent(filtro), { credentials: 'same-origin', cache: 'no-store' })
             .then(function (r) { return r.json(); })
             .then(function (r) {
@@ -73,43 +54,32 @@
                 if (!r.ok) throw new Error(r.message || T.erro);
                 dados = r.leituras || []; pintar();
             })
-            .catch(function (e) { linhas.innerHTML = '<tr><td class="cd-msg">' + esc(e.message || T.erro) + '</td></tr>'; });
-    }
-    function abrir(item) {
-        var host = window.top || window, url = new URL(item.url, window.location.href).toString();
-        var area = null; try { var wq = window; while (wq.parent && wq.parent !== wq.top && wq.parent !== wq) wq = wq.parent; area = wq.frameElement ? wq.frameElement.getBoundingClientRect() : null; } catch (e) { /* */ }  /* dentro da aba da Pesquisa: o quadro do portal */
-        if (host.GreenPortalPopups && typeof host.GreenPortalPopups.transacao90 === 'function') { host.GreenPortalPopups.transacao90({ titulo: item.documento, url: url, area: area }); return; }
-        window.location.href = url;
+            .catch(function (e) { dados = []; grupos = []; P.pintar(secP, '', e.message || T.erro); P.pintar(secG, '', e.message || T.erro); });
     }
     function exportar() {
         var cab, corpo;
         if (agrupado()) {
             cab = [T.documento, T.contexto || 'Contexto', T.pedidos, T.leram, T.faltam, T.atrasados];
-            corpo = visiveis.map(function (g) { return [g.documento, ctxTexto(g), g.pedidos, g.leram, g.faltam, g.atrasados]; });
+            corpo = P.filtradas(secG).map(function (i) { var g = grupos[i]; return [g.documento, P.ctxTexto(g), g.pedidos, g.leram, g.faltam, g.atrasados]; });
         } else {
             cab = [T.documento, T.contexto || 'Contexto', T.pessoa, T.situacao, T.pedido_por, T.pedido_em, T.prazo, T.lido_em, T.paginas, 'SHA-1'];
-            corpo = visiveis.map(function (c) {
-                return [c.documento, ctxTexto(c), c.nome, atrasado(c) ? T.atrasado : (T[c.situacao] || c.situacao), c.nome_pedido_por, data(c.pedido_em, true), data(c.prazo), data(c.lido_em, true),
+            corpo = P.filtradas(secP).map(function (i) {
+                var c = dados[i];
+                return [c.documento, P.ctxTexto(c), c.nome, atrasado(c) ? T.atrasado : (T[c.situacao] || c.situacao), c.nome_pedido_por, P.data(LD.idioma, c.pedido_em, true), P.data(LD.idioma, c.prazo), P.data(LD.idioma, c.lido_em, true),
                     c.paginas_vistas != null && c.total_paginas ? c.paginas_vistas + '/' + c.total_paginas : '', c.hash || ''];
             });
         }
-        var csv = '﻿' + [cab].concat(corpo).map(function (l) { return l.map(function (v) { v = String(v == null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';'); }).join('\r\n');
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-        a.download = 'confirmacoes_leitura_' + filtro.toLowerCase() + '_' + hoje() + '.csv';
-        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        P.csv('confirmacoes_leitura_' + filtro.toLowerCase() + '_' + P.hoje() + '.csv', cab, corpo);
     }
-    linhas.addEventListener('click', function (e) { var tr = e.target.closest('tr[data-i]'); if (tr) abrir(visiveis[Number(tr.getAttribute('data-i'))]); });
-    linhas.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var tr = e.target.closest('tr[data-i]'); if (tr) abrir(visiveis[Number(tr.getAttribute('data-i'))]); } });
-    document.querySelectorAll('[data-ld-filtro]').forEach(function (b) {
-        b.addEventListener('click', function () {
-            document.querySelectorAll('[data-ld-filtro]').forEach(function (x) { x.classList.toggle('active', x === b); });
-            filtro = b.getAttribute('data-ld-filtro'); carregar();
-        });
+    document.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-linha-acao="abrir"]'); if (!b) return;
+        var lista = b.closest('.ld-grid-doc') ? grupos : dados, item = lista[Number(b.getAttribute('data-i'))];
+        if (item) P.abrir(item.url, item.documento);
     });
-    busca.addEventListener('input', pintar);
-    agrupar.addEventListener('change', pintar);
-    $('[data-ld-csv]').addEventListener('click', exportar);
+    document.addEventListener('click', function (ev) { if (ev.target.closest('[data-ld-csv]')) exportar(); });
+    document.addEventListener('change', function (ev) { if (ev.target.matches('[data-ld-agrupar]')) { agrupar = ev.target.checked; pintar(); } });
+    P.filtros('data-ld-filtro', function (v) { filtro = v; carregar(); });
+    [secP, secG].forEach(function (s) { s.addEventListener('grid-local-recarregar', function (ev) { ev.preventDefault(); carregar(); }); });
     window.addEventListener('focus', function () { clearTimeout(carregar.t); carregar.t = setTimeout(carregar, 300); });
-    carregar();
-})();
+    $(carregar);
+}(jQuery));

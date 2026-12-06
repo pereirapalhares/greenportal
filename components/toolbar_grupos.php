@@ -64,7 +64,7 @@ if (!function_exists('greenPortalToolbarGrupos')) {
         if (!$recursos) {
             $recursos = true;
             echo '<link href="../assets/css/toolbar-grupos.css?v=3" rel="stylesheet">';
-            echo '<script src="../assets/js/toolbar-grupos.js?v=9"></script>';
+            echo '<script src="../assets/js/toolbar-grupos.js?v=10"></script>';
         }
     }
 

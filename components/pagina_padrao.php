@@ -23,6 +23,8 @@ if (!function_exists('greenPortalEstiloPagina')) {
         echo '<link href="' . htmlspecialchars($base, ENT_QUOTES, 'UTF-8') . '/assets/css/homologacao-fornecedores.css?v=1" rel="stylesheet">';
         echo '<link href="' . htmlspecialchars($base, ENT_QUOTES, 'UTF-8') . '/assets/css/nao-conformidades.css?v=1" rel="stylesheet">';
         echo '<link href="' . htmlspecialchars($base, ENT_QUOTES, 'UTF-8') . '/assets/css/pagina-padrao.css?v=2" rel="stylesheet">';
+        // 06/12/2026: diálogos do portal (GPDialogo) no lugar de alert/confirm/prompt nativos
+        echo '<script src="' . htmlspecialchars($base, ENT_QUOTES, 'UTF-8') . '/assets/js/dialogo-portal.js?v=1"></script>';
         echo '<script>(function(){var t=' . json_encode($tema) . ';try{var b=window.top&&window.top!==window&&window.top.document.body;'
             . 'var m=b&&String(b.className).match(/\\btheme-(verde|azul|cinza)\\b/);if(m)t=m[1];}catch(e){}'
             . 'document.documentElement.classList.add("gp-pagina","theme-"+t);})();</script>';

@@ -65,31 +65,41 @@ if ($perm['ver_equipe']) array_splice($filtros, 2, 0, ['EQUIPE']);
 <title><?= $h($T['titulo']) ?></title>
 <link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2">
 <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2">
-<link rel="stylesheet" href="../assets/css/design-system.css?v=3">
+<?php require_once dirname(__DIR__) . '/components/grid_local.php'; greenPortalGridLocalHead(); ?>
 <link rel="stylesheet" href="../assets/css/comentarios-documentos.css?v=3">
+<style>.dp{padding:10px 12px;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}.dp .grid-local-fragment{flex:1 1 auto;min-height:0;padding:0;background:transparent}.dp .grid-local-fragment[hidden]{display:none!important}
+.dp .cd-topo{margin-bottom:6px}.dp-filtros .btn{white-space:nowrap}.dp td[data-column="DOCUMENTO"] .cd-ctx{margin-top:2px}
+.cd-sit-lido,.cd-sit-concluido{background:#d1e7dd;color:#0f5132}.cd-sit-atrasado,.cd-sit-recusado,.cd-sit-erro{background:#f8d7da;color:#842029}.cd-sit-em_andamento,.cd-sit-preparando,.cd-sit-finalizando{background:#e0ecff;color:#1a3d7c}
+.ld-agrupar{display:inline-flex;align-items:center;gap:5px;color:#33463e;font-size:12px;white-space:nowrap}.ld-barra{display:inline-block;width:56px;height:6px;background:#eef2f0;border-radius:3px;vertical-align:middle;margin-right:5px;overflow:hidden}.ld-barra span{display:block;height:100%;background:#2f7d5b}</style>
 </head>
-<body>
-<div class="cd">
+<body data-transacao="COMENTARIOS_DOCUMENTOS">
+<main class="dp cd">
     <header class="cd-topo"<?= $embutida ? ' hidden' : '' ?>>
         <div class="cd-titulo"><span class="cd-icone" aria-hidden="true"><i class="bi bi-chat-square-text"></i></span><div><h1><?= $h($T['titulo']) ?></h1><p><?= $h($T['subtitulo']) ?></p></div></div>
-        <button type="button" class="btn btn-sm btn-outline-info" data-open-transacao-ajuda data-help-transaction="COMENTARIOS_DOCUMENTOS" title="<?= $h($T['ajuda']) ?>" aria-label="<?= $h($T['ajuda']) ?>"><i class="bi bi-question-circle" aria-hidden="true"></i></button>
     </header>
-    <div class="cd-barra">
-        <div class="btn-group btn-group-sm" role="group">
-            <?php foreach ($filtros as $i => $f): ?><button type="button" class="btn btn-outline-success<?= $i === 0 ? ' active' : '' ?>" data-cd-filtro="<?= $f ?>"><?= $h($T[$f]) ?></button><?php endforeach; ?>
-        </div>
-        <input type="search" class="form-control form-control-sm cd-busca" data-cd-busca placeholder="<?= $h($T['buscar']) ?>" aria-label="<?= $h($T['buscar']) ?>">
-        <span class="cd-total" data-cd-total></span>
-    </div>
-    <div class="cd-tabela-caixa">
-        <table class="cd-tabela">
-            <thead><tr><th><?= $h($T['documento']) ?></th><th class="cd-num"><?= $h($T['pagina']) ?></th><th><?= $h($T['comentario']) ?></th><th><?= $h($T['autor']) ?></th><th><?= $h($T['responsavel']) ?></th><th><?= $h($T['prazo']) ?></th><th><?= $h($T['situacao']) ?></th></tr></thead>
-            <tbody data-cd-linhas><tr><td colspan="7" class="cd-msg"><?= $h($T['carregando']) ?></td></tr></tbody>
-        </table>
-    </div>
-</div>
+<?php
+// 06/12/2026: grid padrão do portal (barra de ícones + Ajuda, Buscar no grid, filtro e ordenação por coluna, Colunas, paginação);
+// os filtros da lista ficam na barra; Abrir na barra (linha selecionada) ou duplo clique
+$txtAbrir = IdiomaService::t('home.abrir', ['pt' => 'Abrir', 'en' => 'Open', 'es' => 'Abrir']);
+$botaoAbrir = '<button type="button" class="btn btn-sm btn-outline-primary grid-crud-button" data-grid-acao-linha="abrir" disabled title="' . $h($txtAbrir) . '" aria-label="' . $h($txtAbrir) . '"><i class="bi bi-box-arrow-up-right"></i></button>';
+$grupoFiltros = '<span class="btn-group btn-group-sm dp-filtros" role="group">';
+foreach ($filtros as $i => $f) $grupoFiltros .= '<button type="button" class="btn btn-outline-success' . ($i === 0 ? ' active' : '') . '" data-cd-filtro="' . $h($f) . '">' . $h($T[$f]) . '</button>';
+$grupoFiltros .= '</span>';
+greenPortalGridLocal([
+    'transaction' => 'COMENTARIOS_DOCUMENTOS', 'fragment_class' => 'cd-grid', 'id' => 'comentariosGrid', 'rows' => [],
+    'columns' => [
+        'DOCUMENTO' => ['label' => $T['documento'], 'width' => '26%'], 'PAGINA' => ['label' => $T['pagina'], 'filter' => 'none', 'width' => '60px'],
+        'CATEGORIA' => ['label' => $x('categoria', 'Tipo', 'Type', 'Tipo'), 'filter' => 'select', 'width' => '120px'], 'COMENTARIO' => ['label' => $T['comentario']],
+        'AUTOR' => ['label' => $T['autor'], 'filter' => 'select', 'width' => '140px'], 'RESPONSAVEL' => ['label' => $T['responsavel'], 'filter' => 'select', 'width' => '140px'],
+        'PRAZO' => ['label' => $T['prazo'], 'width' => '100px'], 'SITUACAO' => ['label' => $T['situacao'], 'filter' => 'select', 'width' => '115px'],
+    ],
+    'buttons' => ['columns' => true], 'extras' => $botaoAbrir . $grupoFiltros, 'double_click_action' => 'abrir', 'empty' => $T['carregando'],
+]);
+?>
+</main>
+<?php greenPortalGridLocalScripts(); ?>
 <script>window.CD = <?= json_encode(['api' => 'api/visualizador_comentarios.php', 'idioma' => $idioma, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
-<script src="../assets/js/ajuda-transacao.js?v=2"></script>
-<script src="../assets/js/comentarios-documentos.js?v=3"></script>
+<script src="../assets/js/documentos-painel.js?v=1"></script>
+<script src="../assets/js/comentarios-documentos.js?v=4"></script>
 </body>
 </html>

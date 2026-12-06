@@ -188,6 +188,7 @@ $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOT
 
 <script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script>
 <script src="../assets/js/grid-sort.js?v=1"></script><script src="../assets/js/grid-loading.js?v=3"></script><script src="../assets/js/grid-column-filters.js?v=5"></script>
+<script src="../assets/js/dialogo-portal.js?v=1"></script>
 <script>
 (function () {
     'use strict';
@@ -260,11 +261,13 @@ $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOT
     if (editBtn) editBtn.addEventListener('click', function () { if (selected) abrir(selected); });
     if (deleteBtn) deleteBtn.addEventListener('click', function () {
         if (!selected || selected.dataset.status !== 'EM_CONSTRUCAO') return;
-        if (window.confirm(<?= adm_js('Excluir a solicitação #') ?> + selected.dataset.id + <?= adm_js(' (em construção)?') ?>)) { $('#deleteMigrationId').value = selected.dataset.id; $('#deleteMigrationForm').submit(); }
+        var idDel = selected.dataset.id;
+        window.GPDialogo.confirmar(<?= adm_js('Excluir a solicitação #') ?> + idDel + <?= adm_js(' (em construção)?') ?>, function () { $('#deleteMigrationId').value = idDel; $('#deleteMigrationForm').submit(); });
     });
     if (startBtn) startBtn.addEventListener('click', function () {
         if (!selected || selected.dataset.status !== 'EM_CONSTRUCAO') return;
-        if (window.confirm(<?= adm_js('Iniciar a migração da solicitação #') ?> + selected.dataset.id + <?= adm_js('? Ela será executada em etapas pelo Task Scheduler.') ?>)) { $('#startMigrationId').value = selected.dataset.id; $('#startMigrationForm').submit(); }
+        var idIni = selected.dataset.id;
+        window.GPDialogo.confirmar(<?= adm_js('Iniciar a migração da solicitação #') ?> + idIni + <?= adm_js('? Ela será executada em etapas pelo Task Scheduler.') ?>, function () { $('#startMigrationId').value = idIni; $('#startMigrationForm').submit(); });
     });
     if (logBtn) logBtn.addEventListener('click', function () {
         if (!selected) return;
@@ -275,11 +278,12 @@ $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOT
     });
     if (promptsBtn) promptsBtn.addEventListener('click', function () {
         if (!selected) return;
-        if (window.confirm(<?= adm_js('Replicar os prompts de IA para o banco ') ?> + selected.dataset.destino + '?')) {
-            $('#replicatePromptsTarget').value = selected.dataset.destino;
-            $('#replicatePromptsRequest').value = selected.dataset.id;
+        var destino = selected.dataset.destino, idRep = selected.dataset.id;
+        window.GPDialogo.confirmar(<?= adm_js('Replicar os prompts de IA para o banco ') ?> + destino + '?', function () {
+            $('#replicatePromptsTarget').value = destino;
+            $('#replicatePromptsRequest').value = idRep;
             $('#replicatePromptsForm').submit();
-        }
+        });
     });
     if (reloadBtn) reloadBtn.addEventListener('click', function () { window.location.href = window.location.pathname; });
     f.company.addEventListener('change', function () {

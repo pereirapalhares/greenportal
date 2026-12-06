@@ -51,7 +51,7 @@
             if (window.gpGridExportColunas) columns = window.gpGridExportColunas($table); else $table.find('thead th[data-column]:visible').each(function () { columns.push(String($(this).data('column'))); });
             $fragment.find('[data-grid-filter], [data-column-filter]').each(function () { var value = String($(this).val() || '').trim(); if (value !== '') filters[String($(this).data('grid-filter') || $(this).data('column-filter'))] = value; });
             $button.prop('disabled', true).attr('data-export-active', '1');
-            $.post(window.location.href, { action: 'export_request', filtros: JSON.stringify(filters), busca: String($fragment.find('.crud-search input').val() || '').trim(), colunas: JSON.stringify(columns), ajax: 1 }, function (response) { window.alert(response && response.ok ? (response.message || T('comum.msg.exportacao_solicitada', 'Exportação solicitada; acompanhe os alertas.')) : T('modulolegal_requisitoslegais.erro.exportacao', 'Não foi possível solicitar a exportação.')); }, 'json').fail(function () { window.alert(T('modulolegal_requisitoslegais.erro.exportacao', 'Não foi possível solicitar a exportação.')); }).always(function () { $button.prop('disabled', false).removeAttr('data-export-active'); });
+            $.post(window.location.href, { action: 'export_request', filtros: JSON.stringify(filters), busca: String($fragment.find('.crud-search input').val() || '').trim(), colunas: JSON.stringify(columns), ajax: 1 }, function (response) { window.GPDialogo.aviso(response && response.ok ? (response.message || T('comum.msg.exportacao_solicitada', 'Exportação solicitada; acompanhe os alertas.')) : T('modulolegal_requisitoslegais.erro.exportacao', 'Não foi possível solicitar a exportação.')); }, 'json').fail(function () { window.GPDialogo.aviso(T('modulolegal_requisitoslegais.erro.exportacao', 'Não foi possível solicitar a exportação.')); }).always(function () { $button.prop('disabled', false).removeAttr('data-export-active'); });
         });
         $fragment.on('click', '[data-columns]', function () {
             var id = 'requisitosColumnsModal', body = '<div class="row g-2">';
@@ -97,7 +97,7 @@
         }
         $(document).on('click', '[data-request-ia-analysis]', function(){
             var $button=$(this), $fragment=$button.closest('[data-grid-config]'), $row=$fragment.find('tbody tr.selected').first();
-            if(!$row.length){ alert(T('modulolegal_requisitoslegais.msg.selecione_requisito', 'Selecione um requisito legal.')); return; }
+            if(!$row.length){ window.GPDialogo.aviso(T('modulolegal_requisitoslegais.msg.selecione_requisito', 'Selecione um requisito legal.')); return; }
             var context={};
             $row.find('[data-column]').each(function(){ context[$(this).data('column')]=$.trim($(this).text()); });
             $button.prop('disabled',true);
@@ -112,7 +112,7 @@
                         .then(function(response){return response.json().then(function(body){return {ok:response.ok,body:body};});})
                         .then(function(requestResult){ if(!requestResult.body.ok) throw new Error(requestResult.body.message || T('modulolegal_requisitoslegais.erro.solicitar_analise', 'Não foi possível solicitar a análise.')); openIaResult(requestResult.body.codsolicitacao, code); });
                 })
-                .catch(function(error){ alert(error.message || T('modulolegal_requisitoslegais.erro.solicitar_analise_ia', 'Não foi possível solicitar a análise de IA.')); $button.prop('disabled',false); });
+                .catch(function(error){ window.GPDialogo.aviso(error.message || T('modulolegal_requisitoslegais.erro.solicitar_analise_ia', 'Não foi possível solicitar a análise de IA.')); $button.prop('disabled',false); });
         });
     });
 }(jQuery));

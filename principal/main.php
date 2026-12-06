@@ -337,7 +337,7 @@ if ($assistenteLiberado && empty($_SESSION['assistente_ia_csrf'])) $_SESSION['as
     'assistente.js.sol_confirmar' => ['pt' => 'Confirmar registro', 'en' => 'Confirm registration', 'es' => 'Confirmar registro'],
     'assistente.js.erro_conexao' => ['pt' => 'Não foi possível falar com o assistente. Verifique a conexão e tente novamente.', 'en' => 'Could not reach the assistant. Check the connection and try again.', 'es' => 'No fue posible hablar con el asistente. Verifique la conexión e inténtelo de nuevo.'],
 ] : [])); ?>
-<script src="<?php echo $baseUrl; ?>/assets/js/alertas.js?v=147"></script>
+<script src="<?php echo $baseUrl; ?>/assets/js/alertas.js?v=148"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/sino-pendencias.js?v=3"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/cabecalho-imagens.js?v=1"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/footer.js?v=3"></script>

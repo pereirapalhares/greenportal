@@ -199,6 +199,7 @@ $e = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
 <script type="application/json" id="geTextos"><?= json_encode($ui, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script>
 <?= AdministracaoTextos::script() ?><script src="../assets/js/ajuda-transacao.js?v=1"></script>
-<script src="../assets/js/administracao-guia-usuario.js?v=4-i3"></script>
+<script src="../assets/js/dialogo-portal.js?v=1"></script>
+<script src="../assets/js/administracao-guia-usuario.js?v=5"></script>
 </body>
 </html>

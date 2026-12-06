@@ -290,18 +290,25 @@ var _tx = window._tx || function (s) { return typeof window.greenTxt === 'functi
     if (!podeEditar) return;
     var mod = ctx.m !== undefined ? modulo(ctx.m) : null;
     if (tipo === 'perfil') {
-      var k = (window.prompt(T.pergunta_codigo_perfil) || '').trim().toLowerCase();
-      if (!k) return;
-      if (!chaveValida(k) || state.doc.perfis[k]) { mostrarAlerta(T.codigo_invalido, 'error'); return; }
-      state.doc.perfis[k] = { icone: 'bi-person', nome: vazio() };
-      sujar(); selecionar({ tipo: 'perfil', chave: k }); return;
+      // 06/12/2026: caixa do portal no lugar do prompt() nativo
+      window.GPDialogo.perguntar(T.pergunta_codigo_perfil, '', function (v) {
+        var k = String(v || '').trim().toLowerCase();
+        if (!k) return;
+        if (!chaveValida(k) || state.doc.perfis[k]) { mostrarAlerta(T.codigo_invalido, 'error'); return; }
+        state.doc.perfis[k] = { icone: 'bi-person', nome: vazio() };
+        sujar(); selecionar({ tipo: 'perfil', chave: k });
+      });
+      return;
     }
     if (tipo === 'modulo') {
-      var id = (window.prompt(T.pergunta_codigo_aba) || '').trim().toLowerCase();
-      if (!id) return;
-      if (!chaveValida(id) || state.doc.modulos.some(function (x) { return x.id === id; })) { mostrarAlerta(T.codigo_invalido, 'error'); return; }
-      state.doc.modulos.push({ id: id, icone: 'bi-folder', ativo: false, nome: vazio(), resumo: vazio(), perfis: [], perfis_nota: vazio(), fases: [{ nome: vazio(), passos: [] }], tarefas: [], menu: [], termos: [] });
-      sujar(); selecionar({ tipo: 'modulo', m: state.doc.modulos.length - 1 }); return;
+      window.GPDialogo.perguntar(T.pergunta_codigo_aba, '', function (v) {
+        var id = String(v || '').trim().toLowerCase();
+        if (!id) return;
+        if (!chaveValida(id) || state.doc.modulos.some(function (x) { return x.id === id; })) { mostrarAlerta(T.codigo_invalido, 'error'); return; }
+        state.doc.modulos.push({ id: id, icone: 'bi-folder', ativo: false, nome: vazio(), resumo: vazio(), perfis: [], perfis_nota: vazio(), fases: [{ nome: vazio(), passos: [] }], tarefas: [], menu: [], termos: [] });
+        sujar(); selecionar({ tipo: 'modulo', m: state.doc.modulos.length - 1 });
+      });
+      return;
     }
     if (tipo === 'fase') { mod.fases.push({ nome: vazio(), passos: [] }); sujar(); selecionar({ tipo: 'fase', m: ctx.m, f: mod.fases.length - 1 }); return; }
     if (tipo === 'etapa') { mod.fases[ctx.f].passos.push(novaEtapa(mod)); sujar(); selecionar({ tipo: 'etapa', m: ctx.m, f: ctx.f, p: mod.fases[ctx.f].passos.length - 1 }); return; }
@@ -592,13 +599,13 @@ var _tx = window._tx || function (s) { return typeof window.greenTxt === 'functi
   function perfilEmUso(k) {
     return state.doc.modulos.some(function (m) { return m.perfis.indexOf(k) >= 0 || m.fases.some(function (f) { return f.passos.some(function (p) { return p.perfil === k; }); }); });
   }
-  function operar(op) {
+  function operar(op, confirmado) {
     var s = state.sel;
     if (!podeEditar || !s) return;
     if (s.tipo === 'perfil') {
       if (op !== 'excluir' || s.chave === 'sistema') return;
       if (perfilEmUso(s.chave)) { mostrarAlerta(T.perfil_em_uso, 'error'); return; }
-      if (!window.confirm(T.confirma_excluir)) return;
+      if (!confirmado) { window.GPDialogo.confirmar(T.confirma_excluir, function () { operar(op, true); }); return; }
       delete state.doc.perfis[s.chave]; sujar(); selecionar(null); return;
     }
     var l = listaDe(s);
@@ -612,7 +619,7 @@ var _tx = window._tx || function (s) { return typeof window.greenTxt === 'functi
       if (s.tipo === 'guia') { var gb = String(copia.id || 'guia').slice(0, 33) + '-c', gi2 = gb, gn = 2; while (state.doc.modulos.some(function (x) { return (x.guias || []).some(function (g) { return g.id === gi2; }); })) gi2 = gb + gn++; copia.id = gi2.slice(0, 40); }
       l.lista.splice(l.i + 1, 0, copia); novo[l.idx] = l.i + 1;
     } else if (op === 'excluir') {
-      if (!window.confirm(T.confirma_excluir)) return;
+      if (!confirmado) { window.GPDialogo.confirmar(T.confirma_excluir, function () { operar(op, true); }); return; }
       l.lista.splice(l.i, 1);
       if (s.tipo === 'modulo') { state.expandidos = {}; novo = null; }
       else if (s.tipo === 'etapa') novo = { tipo: 'fase', m: s.m, f: s.f };
@@ -679,9 +686,9 @@ var _tx = window._tx || function (s) { return typeof window.greenTxt === 'functi
       }).join('') || '<tr><td colspan="5">—</td></tr>';
     }).catch(function (e) { corpo.innerHTML = '<tr><td colspan="5" class="text-danger">' + esc(e.message) + '</td></tr>'; });
   });
-  function restaurar(codversao) {
-    if (state.dirty && !window.confirm(T.sair_sem_salvar)) return;
-    if (!window.confirm(T.v_confirma)) return;
+  function restaurar(codversao, etapa) {
+    if (state.dirty && !etapa) { window.GPDialogo.confirmar(T.sair_sem_salvar, function () { restaurar(codversao, 1); }); return; }
+    if ((etapa || 0) < 2) { window.GPDialogo.confirmar(T.v_confirma, function () { restaurar(codversao, 2); }); return; }
     chamar('restaurar', { codversao: codversao, revisao: state.revisao }).then(function (d) {
       bootstrap.Modal.getInstance(document.getElementById('geModalVersoes')).hide();
       aplicarRascunho(d.rascunho); state.sel = null; renderTudo(); mostrarAlerta(T.restaurado, 'success');

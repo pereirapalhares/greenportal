@@ -78,12 +78,48 @@ P::cabecalho(P::L('Validade dos usuários', 'User validity', 'Validez de los usu
 <label class="small"><?= P::e(P::L('Confirmação periódica de todos a cada (dias; 0 = desligada)', 'Periodic confirmation of everyone every (days; 0 = off)', 'Confirmación periódica de todos cada (días; 0 = apagada)')) ?><input type="number" min="0" max="730" class="form-control form-control-sm" name="USUARIO_REVALIDAR_DIAS" value="<?= (int)$cfg['USUARIO_REVALIDAR_DIAS'] ?>"<?= P::pode('editar') ? '' : ' disabled' ?> data-sem-memoria></label>
 <?php if (P::pode('editar')): ?><button class="btn btn-sm btn-outline-success" type="submit"><?= P::e(P::L('Gravar regras', 'Save rules', 'Guardar reglas')) ?></button><?php endif; ?></div></form><?php endif; ?>
 <div class="mb-2 small"><a href="?mostrar=revisar" class="btn btn-sm <?= $mostrar !== 'todos' ? 'btn-primary' : 'btn-outline-primary' ?>"><?= P::e(P::L('A revisar', 'To review', 'A revisar')) ?> (<?= count($revisar) ?>)</a> <a href="?mostrar=todos" class="btn btn-sm <?= $mostrar === 'todos' ? 'btn-primary' : 'btn-outline-primary' ?>"><?= P::e(P::L('Todos os ativos', 'All active', 'Todos los activos')) ?></a></div>
-<form method="post"><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>">
-<div class="table-responsive border rounded bg-white" style="max-height:60vh;overflow:auto"><table class="table table-sm mb-0"><thead class="table-light"><tr><th><input type="checkbox" class="form-check-input" onclick="document.querySelectorAll('[name=&quot;ids[]&quot;]').forEach(c=>c.checked=this.checked)"></th><th><?= P::e(P::L('Usuário', 'User', 'Usuario')) ?></th><th><?= P::e(P::L('Perfil', 'Profile', 'Perfil')) ?></th><th><?= P::e(P::L('Superior', 'Manager', 'Superior')) ?></th><th><?= P::e(P::L('Último acesso', 'Last access', 'Último acceso')) ?></th><th><?= P::e(P::L('Confirmado em', 'Confirmed on', 'Confirmado el')) ?></th><th><?= P::e(P::L('Situação', 'Status', 'Situación')) ?></th></tr></thead><tbody>
-<?php foreach ($lista as $u): ?><tr><td><input type="checkbox" class="form-check-input" name="ids[]" value="<?= (int)$u['CODUSUARIO'] ?>"></td><td><?= P::e($u['NOME']) ?><div class="small text-muted"><?= P::e($u['USERID']) ?></div></td><td class="small"><?= P::e($u['PERFIL'] ?? '') ?></td>
-<td class="small"><?= P::e($nomes[(int)($u['CODUSUARIO_SUPERIOR'] ?? 0)] ?? '') ?></td><td class="small"><?= P::e($fmt($u['ULTIMO_ACESSO'] ?? null)) ?></td><td class="small"><?= P::e($fmt($u['CONFIRMADO_EM'] ?? null)) ?><?= !empty($u['CONFIRMADO_POR']) ? '<div class="text-muted">' . P::e($nomes[(int)$u['CONFIRMADO_POR']] ?? '') . '</div>' : '' ?></td><td><?= $rotulo($u['MOTIVO']) ?></td></tr>
-<?php endforeach; if (!$lista): ?><tr><td colspan="7" class="text-muted"><?= P::e(P::L('Nenhum usuário a revisar.', 'No user to review.', 'Ningún usuario a revisar.')) ?></td></tr><?php endif; ?></tbody></table></div>
-<?php if (P::pode('editar') && $lista): ?><div class="d-flex flex-wrap gap-2 mt-2 align-items-center"><input class="form-control form-control-sm" style="max-width:360px" name="obs" maxlength="500" placeholder="<?= P::e(P::L('Observação (opcional)', 'Note (optional)', 'Observación (opcional)')) ?>" data-sem-memoria>
-<button class="btn btn-sm btn-success" type="submit" name="acao" value="confirmar"><i class="bi bi-person-check me-1"></i><?= P::e(P::L('Confirmar: continuam na empresa', 'Confirm: still in the company', 'Confirmar: siguen en la empresa')) ?></button>
-<?php if ($adm): ?><button class="btn btn-sm btn-outline-danger" type="submit" name="acao" value="inativar"><i class="bi bi-person-x me-1"></i><?= P::e(P::L('Inativar escolhidos', 'Deactivate selected', 'Inactivar elegidos')) ?></button><?php endif; ?></div><?php endif; ?></form>
+<form method="post" id="vuForm"><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>"><input type="hidden" name="acao" id="vuAcao">
+<?php
+// 06/12/2026: grid padrão do portal; marque as linhas (caixa à direita; a do cabeçalho marca a página) e use Confirmar / Inativar na barra
+$rowsVu = [];
+foreach ($lista as $u) {
+    $m = $u['MOTIVO'];
+    $sitTx = $m === null ? P::L('Em dia', 'Up to date', 'Al día') : trim(strip_tags($rotulo($m)));
+    $conf = $fmt($u['CONFIRMADO_EM'] ?? null) . (!empty($u['CONFIRMADO_POR']) ? ' · ' . ($nomes[(int)$u['CONFIRMADO_POR']] ?? '') : '');
+    $rowsVu[] = ['cells' => [
+        'USUARIO' => ['text' => $u['NOME'] . ' ' . $u['USERID'], 'html' => P::e($u['NOME']) . '<div class="small text-muted">' . P::e($u['USERID']) . '</div>'],
+        'PERFIL' => ['text' => (string)($u['PERFIL'] ?? '')],
+        'SUPERIOR' => ['text' => (string)($nomes[(int)($u['CODUSUARIO_SUPERIOR'] ?? 0)] ?? '')],
+        'ACESSO' => ['text' => $fmt($u['ULTIMO_ACESSO'] ?? null), 'sort' => (string)($u['ULTIMO_ACESSO'] ?? '')],
+        'CONFIRMADO' => ['text' => $conf, 'sort' => (string)($u['CONFIRMADO_EM'] ?? '')],
+        'SITUACAO' => ['text' => $sitTx, 'html' => $rotulo($m)],
+    ], 'actions' => P::pode('editar') ? '<input type="checkbox" class="form-check-input" name="ids[]" value="' . (int)$u['CODUSUARIO'] . '" data-grid-marcar aria-label="' . P::e(P::L('Marcar', 'Mark', 'Marcar')) . '">' : ''];
+}
+$extrasVu = '';
+if (P::pode('editar') && $lista) {
+    $extrasVu = '<button type="button" class="btn btn-sm btn-outline-success grid-crud-button" data-vu-acao="confirmar" title="' . P::e(P::L('Confirmar os marcados: continuam na empresa', 'Confirm the marked: still in the company', 'Confirmar los marcados: siguen en la empresa')) . '"><i class="bi bi-person-check"></i></button>';
+    if ($adm) $extrasVu .= '<button type="button" class="btn btn-sm btn-outline-danger grid-crud-button" data-vu-acao="inativar" title="' . P::e(P::L('Inativar os marcados', 'Deactivate the marked', 'Inactivar los marcados')) . '"><i class="bi bi-person-x"></i></button>';
+}
+P::grid([
+    'transaction' => 'VALIDADE_USUARIOS', 'fragment_class' => 'vu-grid', 'id' => 'validadeUsuariosGrid',
+    'columns' => [
+        'USUARIO' => ['label' => P::L('Usuário', 'User', 'Usuario')], 'PERFIL' => ['label' => P::L('Perfil', 'Profile', 'Perfil'), 'filter' => 'select'],
+        'SUPERIOR' => ['label' => P::L('Superior', 'Manager', 'Superior'), 'filter' => 'select'], 'ACESSO' => ['label' => P::L('Último acesso', 'Last access', 'Último acceso'), 'filter' => 'none', 'width' => '110px'],
+        'CONFIRMADO' => ['label' => P::L('Confirmado em', 'Confirmed on', 'Confirmado el')], 'SITUACAO' => ['label' => P::L('Situação', 'Status', 'Situación'), 'filter' => 'select'],
+    ],
+    'rows' => $rowsVu, 'default_sort' => ['USUARIO', 'asc'], 'buttons' => ['columns' => true], 'extras' => $extrasVu,
+    'actions_label' => P::pode('editar') ? P::L('Marcar os usuários desta página', 'Mark the users on this page', 'Marcar los usuarios de esta página') : '', 'select_all' => P::pode('editar'),
+    'empty' => P::L('Nenhum usuário a revisar.', 'No user to review.', 'Ningún usuario a revisar.'),
+]);
+?>
+<?php if (P::pode('editar') && $lista): ?><div class="d-flex flex-wrap gap-2 mt-2 align-items-center"><input class="form-control form-control-sm" style="max-width:360px" name="obs" maxlength="500" placeholder="<?= P::e(P::L('Observação (opcional, vai junto da confirmação ou inativação)', 'Note (optional, goes with the confirmation or deactivation)', 'Observación (opcional)')) ?>" data-sem-memoria></div><?php endif; ?></form>
+<script>
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-vu-acao]'); if (!b) return;
+  var n = document.querySelectorAll('#vuForm [name="ids[]"]:checked').length, acao = b.getAttribute('data-vu-acao');
+  if (!n) { window.GPDialogo.aviso(<?= json_encode(P::L('Marque os usuários na caixa à direita da linha.', 'Mark the users in the box on the right of the row.', 'Marque los usuarios en la casilla a la derecha de la fila.'), JSON_UNESCAPED_UNICODE) ?>, 'aviso'); return; }
+  var msg = (acao === 'inativar' ? <?= json_encode(P::L('Inativar {n} usuário(s)? Eles deixam de entrar no portal.', 'Deactivate {n} user(s)? They will no longer sign in.', '¿Inactivar {n} usuario(s)? Dejan de ingresar al portal.'), JSON_UNESCAPED_UNICODE) ?> : <?= json_encode(P::L('Confirmar que {n} usuário(s) continuam na empresa?', 'Confirm that {n} user(s) are still in the company?', '¿Confirmar que {n} usuario(s) siguen en la empresa?'), JSON_UNESCAPED_UNICODE) ?>).replace('{n}', n);
+  window.GPDialogo.confirmar(msg, function () { document.getElementById('vuAcao').value = acao; document.getElementById('vuForm').submit(); });
+});
+</script>
 <?php P::rodape(); ?>

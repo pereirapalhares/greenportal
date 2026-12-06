@@ -115,7 +115,57 @@ final class PaginaSimples
     }
     public static function rodape(string $scripts = ''): void
     {
+        // 06/12/2026: com grid padrão na tela, os scripts do grid local (jQuery, Bootstrap e grid-local.js) no lugar do Bootstrap solto
+        if (self::$grid) { echo '</main>'; greenPortalGridLocalScripts(); echo $scripts . '</body></html>'; return; }
         echo '</main><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script>' . $scripts . '</body></html>';
+    }
+
+    /** 06/12/2026: grid padrão do portal (components/grid_local.php) nas telas simples; mesmo $cfg de greenPortalGridLocal(). */
+    private static bool $grid = false;
+    public static function grid(array $cfg): void
+    {
+        require_once dirname(__DIR__) . '/components/grid_local.php';
+        if (!self::$grid) {
+            greenPortalGridLocalHead();
+            echo '<style>.ps .grid-local-fragment{height:auto;min-height:320px;max-height:none;padding:0;background:transparent}'
+                . '.ps .grid-local-fragment .menu-grid-form{height:var(--ps-grid-altura,62vh);min-height:300px}</style>';
+        }
+        self::$grid = true;
+        greenPortalGridLocal($cfg);
+    }
+
+    /**
+     * 06/12/2026: barra padrão (ícones + Ajuda) das tabelas de edição (linhas com campos, Salvar grava o formulário).
+     * $o: transaction, form (id do formulário do Salvar), salvar (bool), novo (bool), novo_attr (atributo do botão Novo, ex. 'data-add'),
+     *     extras (html de botões a mais); excluir (bool) e excluir_attr (atributo do botão Excluir, ex. 'id="xExcluir"'; começa
+     *     desabilitado e a tela habilita ao marcar linhas); perm (['pode_incluir' => …] para travar os botões sem permissão).
+     */
+    public static function barraEdicao(array $o): void
+    {
+        require_once dirname(__DIR__) . '/components/botoes_crud.php';
+        echo '<div class="crud-toolbar menu-grid-toolbar ps-barra-edicao">';
+        greenPortalCrudButtons(['transaction' => (string)($o['transaction'] ?? ''), 'form_id' => (string)($o['form'] ?? ''), 'save' => !empty($o['salvar']),
+            'new' => !empty($o['novo']), 'new_attribute' => (string)($o['novo_attr'] ?? 'data-add'), 'duplicate' => false,
+            'delete' => !empty($o['excluir']), 'delete_attribute' => (string)($o['excluir_attr'] ?? 'data-delete-cadastro'), 'reload' => true,
+            'export' => false, 'columns' => false, 'extras' => (string)($o['extras'] ?? ''), 'permission' => (array)($o['perm'] ?? [])]);
+        echo '</div>';
+        if (!self::$barra) {
+            self::$barra = true;
+            echo '<style>.ps-barra-edicao{margin:4px 0 6px}.ps .table-responsive table thead th{white-space:nowrap}</style>'
+                . '<script>document.addEventListener("click",function(e){var b=e.target.closest(".ps-barra-edicao [data-reload-grid]");if(b){e.preventDefault();location.replace(String(location.href).replace(/#.*$/,""));}});</script>';
+        }
+    }
+    private static bool $barra = false;
+
+    /** Data/hora no formato do idioma, com a chave de ordenação (AAAA-MM-DD hh:mm:ss) para o grid. */
+    public static function celData(?string $v, bool $hora = true): array
+    {
+        $v = trim((string)$v);
+        if ($v === '' || str_starts_with($v, '0000')) return ['text' => '', 'sort' => ''];
+        $t = strtotime($v);
+        if ($t === false) return ['text' => $v, 'sort' => $v];
+        $f = self::$idioma === 'en' ? 'm/d/Y' : 'd/m/Y';
+        return ['text' => date($f . ($hora && date('H:i:s', $t) !== '00:00:00' ? ' H:i' : ''), $t), 'sort' => date('Y-m-d H:i:s', $t)];
     }
 
     /** Lista de <option>; mantém o valor atual mesmo fora da lista. */

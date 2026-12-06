@@ -8,6 +8,8 @@ declare(strict_types=1);
  * Com ?licenca=N: valores dos campos ativos de uma licença (botão "Campos personalizados" do grid de Licenças; permissão LICENCAS:
  *   visualizar para ver, editar para gravar). Os valores ficam na licença original (vale para as versões) — CODLICENCA_BASE.
  * Leitura por sp_crud_select; gravação por sp_crud_insert / sp_crud_update / sp_crud_delete.
+ * 06/12/2026: barra padrão de ícones (Salvar, Novo, Excluir, Recarregar, Ajuda) no lugar dos botões de texto e da lixeira de cada linha;
+ * as linhas têm caixa de seleção (Excluir retira as marcadas; vale ao Salvar).
  */
 require_once dirname(__DIR__) . '/classes/PaginaSimples.php';
 use PaginaSimples as P;
@@ -56,7 +58,8 @@ if ($licenca > 0) {
     foreach ($erros as $er) echo '<div class="alert alert-danger py-1 mb-1">' . P::e($er) . '</div>';
     if (!$ativos) { echo '<div class="alert alert-info">' . P::e(P::L('Nenhum campo personalizado cadastrado. O administrador cadastra em Licenças › Campos personalizados.', 'No custom field yet. The administrator creates them in Licenses › Custom fields.', 'Ningún campo personalizado. El administrador los crea en Licencias › Campos personalizados.')) . '</div>'; P::rodape(); exit; }
     $dis = P::pode('editar') ? '' : ' disabled';
-    echo '<form method="post" style="max-width:720px"><input type="hidden" name="csrf" value="' . P::e($csrf) . '"><input type="hidden" name="licenca" value="' . $licenca . '">';
+    P::barraEdicao(['transaction' => 'licencas_campos', 'form' => 'lcValores', 'salvar' => P::pode('editar'), 'perm' => ['pode_editar' => P::pode('editar'), 'pode_incluir' => P::pode('editar')]]);
+    echo '<form method="post" id="lcValores" style="max-width:720px"><input type="hidden" name="csrf" value="' . P::e($csrf) . '"><input type="hidden" name="licenca" value="' . $licenca . '">';
     foreach ($ativos as $c) {
         $cod = (int)$c['CODCAMPO']; $v = (string)($valores[$cod]['VALOR'] ?? ''); $n = 'campo[' . $cod . ']';
         echo '<div class="mb-2"><label class="form-label small fw-semibold mb-0">' . P::e($c['NOME']) . ((string)$c['OBRIGATORIO'] === 'S' ? ' *' : '') . '</label>';
@@ -71,7 +74,6 @@ if ($licenca > 0) {
         }
         echo '</div>';
     }
-    if (P::pode('editar')) echo '<button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1"></i>' . P::e(P::L('Salvar', 'Save', 'Guardar')) . '</button>';
     echo '</form>';
     P::rodape(); exit;
 }
@@ -117,29 +119,55 @@ session_write_close();
 $pode = P::pode('incluir') || P::pode('editar') || P::pode('excluir');
 $linha = static function (string $k, array $c) use ($TIPOS, $pode): string {
     $n = 'rows[' . P::e($k) . ']'; $dis = $pode ? '' : ' disabled';
-    return '<tr data-linha="' . P::e($k) . '"><td><input class="form-control form-control-sm" maxlength="100" name="' . $n . '[NOME]" value="' . P::e($c['NOME'] ?? '') . '"' . $dis . '></td>'
+    return '<tr data-linha="' . P::e($k) . '"><td class="lc-sel">' . ($pode ? '<input class="form-check-input js-sel" type="checkbox" aria-label="' . P::e(P::L('Selecionar', 'Select', 'Seleccionar')) . '">' : '') . '</td><td><input class="form-control form-control-sm" maxlength="100" name="' . $n . '[NOME]" value="' . P::e($c['NOME'] ?? '') . '"' . $dis . '></td>'
         . '<td><select class="form-select form-select-sm" name="' . $n . '[TIPO]"' . $dis . '>' . P::opcoes($TIPOS, (string)($c['TIPO'] ?? 'TEXTO')) . '</select></td>'
         . '<td><input class="form-control form-control-sm" maxlength="1000" name="' . $n . '[OPCOES]" value="' . P::e($c['OPCOES'] ?? '') . '" placeholder="A; B; C"' . $dis . '></td>'
         . '<td class="text-center"><input class="form-check-input" type="checkbox" name="' . $n . '[OBRIGATORIO]" value="1"' . ((string)($c['OBRIGATORIO'] ?? 'N') === 'S' ? ' checked' : '') . $dis . '></td>'
         . '<td><input type="number" class="form-control form-control-sm" style="width:80px" name="' . $n . '[ORDEM]" value="' . (int)($c['ORDEM'] ?? 0) . '"' . $dis . '></td>'
         . '<td class="text-center"><input class="form-check-input" type="checkbox" name="' . $n . '[ATIVO]" value="1"' . ((string)($c['ATIVO'] ?? 'S') === 'S' ? ' checked' : '') . $dis . '></td>'
-        . '<td class="small text-muted">' . (int)($c['QTD_USO'] ?? 0) . '</td>'
-        . '<td>' . ($pode ? '<button type="button" class="btn btn-sm btn-outline-danger js-excluir"><i class="bi bi-trash"></i></button>' : '') . '</td></tr>';
+        . '<td class="small text-muted">' . (int)($c['QTD_USO'] ?? 0) . '</td></tr>';
 };
-P::cabecalho(P::L('Campos personalizados das licenças', 'License custom fields', 'Campos personalizados de las licencias'), 'bi-input-cursor-text', 'licencas_campos', '.ps table input.form-control{min-width:140px}');
+P::cabecalho(P::L('Campos personalizados das licenças', 'License custom fields', 'Campos personalizados de las licencias'), 'bi-input-cursor-text', 'licencas_campos', '.ps table input.form-control{min-width:140px}.lc-sel{width:34px;text-align:center}.lc-sel .form-check-input{float:none;margin:0}#lcTab tr.lc-marcada td{background:#fdecea}.lc-tab{max-height:calc(100vh - 170px);overflow:auto}.lc-tab thead th{position:sticky;top:0;z-index:2}');
 ?>
 <p class="ps-ajuda small mb-2"><?= P::e(P::L('Crie campos próprios da empresa para as licenças (ex.: "Órgão emissor", "Nº do processo", "Área responsável"). Eles aparecem no botão "Campos personalizados" do grid de Licenças. Tipo Lista: opções separadas por ponto e vírgula.', 'Create company-specific fields for licenses. They appear in the "Custom fields" button of the Licenses grid. List type: options separated by semicolons.', 'Cree campos propios para las licencias. Aparecen en el botón "Campos personalizados" de la grilla de Licencias. Tipo Lista: opciones separadas por punto y coma.')) ?></p>
 <?php if ($msg !== ''): ?><div class="alert alert-success py-2"><?= P::e($msg) ?></div><?php endif; foreach ($erros as $er): ?><div class="alert alert-danger py-1 mb-1"><?= P::e($er) ?></div><?php endforeach; ?>
+<?php P::barraEdicao(['transaction' => 'licencas_campos', 'form' => 'lcForm', 'salvar' => $pode, 'novo' => P::pode('incluir'), 'novo_attr' => 'id="lcAdd"', 'excluir' => $pode, 'excluir_attr' => 'id="lcExcluir"',
+    'perm' => ['pode_incluir' => P::pode('incluir'), 'pode_editar' => P::pode('editar') || P::pode('incluir'), 'pode_excluir' => P::pode('excluir') || P::pode('incluir')]]); ?>
 <form method="post" id="lcForm"><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>">
-<div class="table-responsive border rounded bg-white"><table class="table table-sm mb-0" id="lcTab"><thead class="table-light"><tr><th><?= P::e(P::L('Nome', 'Name', 'Nombre')) ?></th><th><?= P::e(P::L('Tipo', 'Type', 'Tipo')) ?></th><th><?= P::e(P::L('Opções (lista)', 'Options (list)', 'Opciones (lista)')) ?></th><th class="text-center"><?= P::e(P::L('Obrigatório', 'Required', 'Obligatorio')) ?></th><th><?= P::e(P::L('Ordem', 'Order', 'Orden')) ?></th><th class="text-center"><?= P::e(P::L('Ativo', 'Active', 'Activo')) ?></th><th><?= P::e(P::L('Em uso', 'In use', 'En uso')) ?></th><th></th></tr></thead>
+<div class="table-responsive border rounded bg-white lc-tab"><table class="table table-sm mb-0" id="lcTab"><thead class="table-light"><tr><th class="lc-sel"><?php if ($pode): ?><input class="form-check-input" type="checkbox" id="lcTodos" aria-label="<?= P::e(P::L('Selecionar todas', 'Select all', 'Seleccionar todas')) ?>" title="<?= P::e(P::L('Selecionar todas', 'Select all', 'Seleccionar todas')) ?>"><?php endif; ?></th><th><?= P::e(P::L('Nome', 'Name', 'Nombre')) ?></th><th><?= P::e(P::L('Tipo', 'Type', 'Tipo')) ?></th><th><?= P::e(P::L('Opções (lista)', 'Options (list)', 'Opciones (lista)')) ?></th><th class="text-center"><?= P::e(P::L('Obrigatório', 'Required', 'Obligatorio')) ?></th><th><?= P::e(P::L('Ordem', 'Order', 'Orden')) ?></th><th class="text-center"><?= P::e(P::L('Ativo', 'Active', 'Activo')) ?></th><th><?= P::e(P::L('Em uso', 'In use', 'En uso')) ?></th></tr></thead>
 <tbody><?php foreach ($lista as $c) echo $linha((string)(int)$c['CODCAMPO'], $c); ?></tbody></table></div>
 <template id="lcModelo"><?= $linha('__N__', []) ?></template>
-<?php if ($pode): ?><div class="d-flex justify-content-between mt-2"><?php if (P::pode('incluir')): ?><button type="button" class="btn btn-sm btn-outline-primary" id="lcAdd"><i class="bi bi-plus-lg me-1"></i><?= P::e(P::L('Adicionar campo', 'Add field', 'Agregar campo')) ?></button><?php else: ?><span></span><?php endif; ?>
-<button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1"></i><?= P::e(P::L('Salvar', 'Save', 'Guardar')) ?></button></div><?php endif; ?></form>
+</form>
 <script>
-(function () { var tab = document.querySelector('#lcTab tbody'), seq = 0, add = document.getElementById('lcAdd');
-  if (add) add.addEventListener('click', function () { var t = document.createElement('tbody'); t.innerHTML = document.getElementById('lcModelo').innerHTML.split('__N__').join('novo_' + (++seq)); tab.appendChild(t.firstElementChild); });
-  tab.addEventListener('click', function (ev) { var b = ev.target.closest('.js-excluir'); if (!b) return; var tr = b.closest('tr'), k = tr.dataset.linha; if (/^\d+$/.test(k)) { var h = document.createElement('input'); h.type = 'hidden'; h.name = 'rows[' + k + '][_delete]'; h.value = '1'; document.getElementById('lcForm').appendChild(h); } tr.remove(); });
+(function () {
+  // Novo acrescenta a linha; Excluir retira as marcadas (a exclusão vale ao Salvar); Recarregar pede confirmação se houver alteração
+  var form = document.getElementById('lcForm'), tab = document.querySelector('#lcTab tbody'), seq = 0, sujo = false,
+      add = document.getElementById('lcAdd'), excluir = document.getElementById('lcExcluir'), todos = document.getElementById('lcTodos');
+  function marcadas() { return [].slice.call(tab.querySelectorAll('.js-sel:checked')).map(function (c) { return c.closest('tr'); }); }
+  function atualizar() {
+    var n = marcadas().length;
+    tab.querySelectorAll('tr[data-linha]').forEach(function (tr) { var c = tr.querySelector('.js-sel'); tr.classList.toggle('lc-marcada', !!(c && c.checked)); });
+    if (excluir && !excluir.hasAttribute('data-permission-locked')) excluir.disabled = n === 0;
+    if (todos) { var total = tab.querySelectorAll('.js-sel').length; todos.checked = total > 0 && n === total; todos.indeterminate = n > 0 && n < total; }
+  }
+  tab.addEventListener('change', function (ev) { if (ev.target.classList.contains('js-sel')) atualizar(); else sujo = true; });
+  tab.addEventListener('input', function (ev) { if (!ev.target.classList.contains('js-sel')) sujo = true; });
+  if (todos) todos.addEventListener('change', function () { tab.querySelectorAll('.js-sel').forEach(function (c) { c.checked = todos.checked; }); atualizar(); });
+  if (add) add.addEventListener('click', function () {
+    var t = document.createElement('tbody'); t.innerHTML = document.getElementById('lcModelo').innerHTML.split('__N__').join('novo_' + (++seq));
+    var tr = t.firstElementChild; tab.appendChild(tr); sujo = true; atualizar(); tr.scrollIntoView({ block: 'nearest' }); var c = tr.querySelector('input.form-control'); if (c) c.focus();
+  });
+  if (excluir) excluir.addEventListener('click', function () {
+    marcadas().forEach(function (tr) { var k = tr.dataset.linha; if (/^\d+$/.test(k)) { var h = document.createElement('input'); h.type = 'hidden'; h.name = 'rows[' + k + '][_delete]'; h.value = '1'; form.appendChild(h); } tr.remove(); });
+    sujo = true; atualizar();
+  });
+  form.addEventListener('submit', function () { sujo = false; });
+  document.addEventListener('click', function (ev) {
+    if (!sujo || !ev.target.closest('.ps-barra-edicao [data-reload-grid]') || !window.GPDialogo) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    window.GPDialogo.confirmar(<?= json_encode(P::L('Há alterações não salvas. Recarregar e descartá-las?', 'There are unsaved changes. Reload and discard them?', 'Hay cambios sin guardar. ¿Recargar y descartarlos?'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>, function () { sujo = false; location.replace(String(location.href).replace(/#.*$/, '')); });
+  }, true);
+  atualizar();
 }());
 </script>
 <?php P::rodape(); ?>

@@ -7,6 +7,8 @@ declare(strict_types=1);
  * da empresa vê as revisões, da mais nova para a mais antiga, e registra que leu ("Marcar como lida"): rcl_leitura.
  * Quem pode editar a tela (ou o ADM da empresa) vê também quem já leu cada revisão e quem ainda não leu.
  * Leitura por sp_crud_select; gravação por sp_crud_insert.
+ * 06/12/2026: grid padrão do portal (P::grid: barra de ícones + Ajuda, Buscar no grid, filtro e ordenação por coluna, paginação);
+ * coluna de marcação (a do cabeçalho marca as não lidas da página) e "Marcar como lidas" na barra.
  */
 require_once dirname(__DIR__) . '/classes/PaginaSimples.php';
 use PaginaSimples as P;
@@ -47,21 +49,48 @@ foreach ($revisoes as $r) if (!isset($leituras[(int)$r[$pk]][P::$uid])) $naoLida
 session_write_close();
 
 $titulo = P::L('RCL — revisões e leitura', 'RCL — revisions and reading', 'RCL — revisiones y lectura');
-P::cabecalho($titulo, 'bi-journal-check', 'modulolegal_rcl_leitura', '.rcl-txt{white-space:pre-wrap;max-height:9em;overflow:auto}.rcl-lidos{max-width:340px}');
+$txtNaoLida = P::L('Não lida', 'Unread', 'No leída'); $txtLida = P::L('Lida', 'Read', 'Leída');
+$rows = [];
+foreach ($revisoes as $r) {
+    $id = (int)$r[$pk]; $lidos = $leituras[$id] ?? []; $eu = $lidos[P::$uid] ?? null;
+    $txt = trim((string)($r['DSCREVISAO'] ?? $r['REVISAO'] ?? ''));
+    $c = [
+        'DATA' => P::celData($data($r), false),
+        'REVISAO' => ['text' => $txt, 'html' => '<div class="rcl-txt">' . P::e($txt) . '</div>', 'title' => mb_strimwidth($txt, 0, 400, '…')],
+        'VOCE' => $eu ? ['text' => $txtLida, 'html' => '<span class="text-success"><i class="bi bi-check2-all"></i> ' . P::e($fmtH($eu['em'])) . '</span>', 'sort' => '1' . $eu['em']]
+            : ['text' => $txtNaoLida, 'html' => '<span class="badge text-bg-warning">' . P::e($txtNaoLida) . '</span>', 'sort' => '0'],
+    ];
+    if ($gestor) {
+        $faltam = array_diff_key($pessoas, $lidos);
+        $quem = count($lidos) . ' ' . P::L('leram', 'read', 'leyeron') . ($lidos ? ': ' . implode(', ', array_map(static fn($l) => $l['nome'] . ' (' . $fmt($l['em']) . ')', $lidos)) : '');
+        $falta = !$faltam ? '' : (count($faltam) <= 40 ? P::L('Ainda não leram', 'Not read yet', 'Aún no leyeron') . ': ' . implode(', ', $faltam) : count($faltam) . ' ' . P::L('pessoas ainda não leram', 'people have not read it', 'personas aún no leyeron'));
+        $c['LERAM'] = ['text' => $quem . ' ' . $falta, 'html' => P::e($quem) . ($falta !== '' ? '<div class="text-muted">' . P::e($falta) . '</div>' : ''), 'sort' => sprintf('%06d', count($lidos)), 'title' => $quem];
+    }
+    $rows[] = ['cells' => $c, 'attrs' => $eu ? '' : 'class="rcl-nao-lida"',
+        'actions' => '<input class="form-check-input" type="checkbox" form="rclForm" name="lidas[]" value="' . $id . '" data-grid-marcar' . ($eu ? ' checked disabled' : '') . ' aria-label="' . P::e(P::L('Marcar como lida', 'Mark as read', 'Marcar como leída')) . '">'];
+}
+$cols = ['DATA' => ['label' => P::L('Data', 'Date', 'Fecha'), 'width' => '100px'], 'REVISAO' => ['label' => P::L('Revisão', 'Revision', 'Revisión')],
+    'VOCE' => ['label' => P::L('Você', 'You', 'Usted'), 'filter' => 'select', 'width' => '140px']];
+if ($gestor) $cols['LERAM'] = ['label' => P::L('Quem leu', 'Read by', 'Quién leyó'), 'width' => '30%'];
+$txtMarcar = P::L('Marcar as escolhidas como lidas', 'Mark selected as read', 'Marcar las elegidas como leídas');
+P::cabecalho($titulo, 'bi-journal-check', 'RCL_LEITURA', '.ps{--ps-grid-altura:calc(100vh - 150px)}.rcl-txt{white-space:pre-wrap;max-height:9em;overflow:auto}.rcl-grid tr.rcl-nao-lida td[data-column="DATA"],.rcl-grid tr.rcl-nao-lida td[data-column="VOCE"]{font-weight:600}');
 ?>
-<p class="ps-ajuda small mb-2"><?= P::e(P::L('Cada revisão da RCL (Relação de Leis) traz as leis novas, alteradas ou revogadas para a empresa. Leia e marque como lida: fica registrado quem leu e quando.', 'Each RCL revision lists the laws added, changed or revoked for the company. Read it and mark it as read: who read it and when is recorded.', 'Cada revisión de la RCL trae las leyes nuevas, modificadas o revocadas. Léala y márquela como leída: queda registrado quién la leyó y cuándo.')) ?>
+<p class="ps-ajuda small mb-2"><?= P::e(P::L('Cada revisão da RCL (Relação de Leis) traz as leis novas, alteradas ou revogadas para a empresa. Leia, marque na última coluna e use "Marcar como lidas" na barra: fica registrado quem leu e quando.', 'Each RCL revision lists the laws added, changed or revoked for the company. Read it, check it in the last column and use "Mark as read" in the toolbar: who read it and when is recorded.', 'Cada revisión de la RCL trae las leyes nuevas, modificadas o revocadas. Léala, márquela en la última columna y use "Marcar como leídas" en la barra: queda registrado quién la leyó y cuándo.')) ?>
 <b><?= P::e(sprintf(P::L('%d não lida(s) por você.', '%d unread by you.', '%d no leída(s) por usted.'), $naoLidas)) ?></b></p>
 <?php if ($msg !== ''): ?><div class="alert alert-success py-2"><?= P::e($msg) ?></div><?php endif; ?>
-<?php if (!$revisoes): ?><div class="alert alert-info"><?= P::e(P::L('Nenhuma revisão da RCL registrada para esta empresa ainda.', 'No RCL revision recorded for this company yet.', 'Ninguna revisión de la RCL registrada aún.')) ?></div><?php else: ?>
-<form method="post"><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>">
-<div class="d-flex gap-2 mb-2"><button type="submit" class="btn btn-sm btn-success" <?= $naoLidas ? '' : 'disabled' ?>><i class="bi bi-check2-all me-1"></i><?= P::e(P::L('Marcar as escolhidas como lidas', 'Mark selected as read', 'Marcar las elegidas como leídas')) ?></button>
-<button type="button" class="btn btn-sm btn-link" onclick="document.querySelectorAll('[name=&quot;lidas[]&quot;]:not(:disabled)').forEach(function(c){c.checked=true})"><?= P::e(P::L('Escolher todas as não lidas', 'Select all unread', 'Elegir todas las no leídas')) ?></button></div>
-<div class="table-responsive border rounded bg-white"><table class="table table-sm mb-0"><thead class="table-light"><tr><th></th><th><?= P::e(P::L('Data', 'Date', 'Fecha')) ?></th><th><?= P::e(P::L('Revisão', 'Revision', 'Revisión')) ?></th><th><?= P::e(P::L('Você', 'You', 'Usted')) ?></th><?php if ($gestor): ?><th><?= P::e(P::L('Quem leu', 'Read by', 'Quién leyó')) ?></th><?php endif; ?></tr></thead><tbody>
-<?php foreach ($revisoes as $r): $id = (int)$r[$pk]; $lidos = $leituras[$id] ?? []; $eu = $lidos[P::$uid] ?? null; ?>
-<tr<?= $eu ? '' : ' class="fw-semibold"' ?>><td><input class="form-check-input" type="checkbox" name="lidas[]" value="<?= $id ?>"<?= $eu ? ' checked disabled' : '' ?>></td><td class="text-nowrap"><?= P::e($fmt($data($r))) ?></td>
-<td><div class="rcl-txt small fw-normal"><?= P::e(trim((string)($r['DSCREVISAO'] ?? $r['REVISAO'] ?? ''))) ?></div></td>
-<td class="small text-nowrap"><?= $eu ? '<span class="text-success"><i class="bi bi-check2-all"></i> ' . P::e($fmtH($eu['em'])) . '</span>' : '<span class="badge text-bg-warning">' . P::e(P::L('Não lida', 'Unread', 'No leída')) . '</span>' ?></td>
-<?php if ($gestor): ?><td class="small rcl-lidos fw-normal"><?= P::e(count($lidos) . ' ' . P::L('leram', 'read', 'leyeron')) ?><?php if ($lidos): ?>: <?= P::e(implode(', ', array_map(static fn($l) => $l['nome'] . ' (' . $fmt($l['em']) . ')', $lidos))) ?><?php endif; ?>
-<?php $faltam = array_diff_key($pessoas, $lidos); if ($faltam && count($faltam) <= 40): ?><div class="text-muted"><?= P::e(P::L('Ainda não leram', 'Not read yet', 'Aún no leyeron')) ?>: <?= P::e(implode(', ', $faltam)) ?></div><?php elseif ($faltam): ?><div class="text-muted"><?= P::e(count($faltam) . ' ' . P::L('pessoas ainda não leram', 'people have not read it', 'personas aún no leyeron')) ?></div><?php endif; ?></td><?php endif; ?></tr>
-<?php endforeach; ?></tbody></table></div></form><?php endif; ?>
+<form method="post" id="rclForm"><input type="hidden" name="csrf" value="<?= P::e($csrf) ?>"></form>
+<?php P::grid([
+    'transaction' => 'RCL_LEITURA', 'fragment_class' => 'rcl-grid', 'id' => 'rclGrid', 'columns' => $cols, 'rows' => $rows,
+    'actions_label' => P::L('Lida', 'Read', 'Leída'), 'select_all' => true, 'page_size' => 25,
+    'extras' => '<button type="submit" form="rclForm" class="btn btn-sm btn-success grid-crud-button" id="rclMarcar" disabled title="' . P::e($txtMarcar) . '" aria-label="' . P::e($txtMarcar) . '"><i class="bi bi-check2-all"></i></button>',
+    'empty' => P::L('Nenhuma revisão da RCL registrada para esta empresa ainda.', 'No RCL revision recorded for this company yet.', 'Ninguna revisión de la RCL registrada aún.'),
+]); ?>
+<script>
+(function () {
+  var b = document.getElementById('rclMarcar');
+  function contar() { b.disabled = !document.querySelector('[name="lidas[]"]:checked:not(:disabled)'); }
+  document.addEventListener('change', function (ev) { if (ev.target.matches('[name="lidas[]"], [data-grid-marcar-pagina]')) setTimeout(contar, 0); });
+  contar();
+}());
+</script>
 <?php P::rodape(); ?>

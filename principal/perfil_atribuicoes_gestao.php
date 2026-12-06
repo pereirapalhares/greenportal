@@ -84,22 +84,29 @@ $T = [
 <link rel="stylesheet" href="../assets/css/app.css?v=5">
 <link rel="stylesheet" href="../assets/css/main.css?v=18">
 <link rel="stylesheet" href="../assets/css/perfil-atribuicoes.css?v=1">
+<?php require_once dirname(__DIR__) . '/components/grid_local.php'; greenPortalGridLocalHead(); ?>
+<style>.pag{display:flex;flex-direction:column;height:100vh;box-sizing:border-box}.pag .grid-local-fragment{flex:1 1 auto;min-height:0;padding:0;background:transparent}</style>
 <?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?>
 </head>
-<body class="pa-pagina">
+<body class="pa-pagina" data-transacao="perfil_atribuicoes_gestao">
 <main class="pag" data-pag data-csrf="<?= $h($_SESSION['perfil_atribuicoes_csrf']) ?>" data-abrir="<?= (int)($_GET['id'] ?? 0) ?>">
-    <div class="pag-barra">
-        <div class="me-auto"><strong><?= $h($T['titulo']) ?></strong> <span class="text-muted small" data-pag-sub></span>
-            <button type="button" class="btn btn-sm btn-link" data-open-transacao-ajuda data-help-transaction="perfil_atribuicoes_gestao" title="<?= $h($T['titulo']) ?>"><i class="bi bi-question-circle"></i></button></div>
-        <input type="search" class="form-control form-control-sm" data-pag-busca placeholder="<?= $h($T['buscar']) ?>" aria-label="<?= $h($T['buscar']) ?>">
-    </div>
+    <div class="small text-muted mb-1"><span data-pag-sub></span></div>
     <div class="pag-resumo" data-pag-resumo></div>
-    <div class="pag-caixa">
-        <table class="table table-sm table-hover pag-grid">
-            <thead><tr><th><?= $h($T['c_usuario']) ?></th><th><?= $h($T['c_gestor']) ?></th><th><?= $h($T['c_situacao']) ?></th><th><?= $h($T['c_enviado']) ?></th><th><?= $h($T['c_aprovado']) ?></th><th><?= $h($T['c_valido']) ?></th><th></th></tr></thead>
-            <tbody data-pag-linhas></tbody>
-        </table>
-    </div>
+    <?php
+    // 06/12/2026: grid padrão do portal; as linhas vêm da API (perfil-atribuicoes-gestao.js → section.gridLocalLinhas)
+    require_once dirname(__DIR__) . '/components/grid_local.php';
+    greenPortalGridLocal([
+        'transaction' => 'perfil_atribuicoes_gestao', 'fragment_class' => 'pag-grid-padrao', 'id' => 'perfisAtribuicoesGrid',
+        'columns' => [
+            'USUARIO' => ['label' => $T['c_usuario']], 'GESTOR' => ['label' => $T['c_gestor'], 'filter' => 'select'],
+            'SITUACAO' => ['label' => $T['c_situacao'], 'filter' => 'select', 'width' => '170px'], 'ENVIADO' => ['label' => $T['c_enviado'], 'filter' => 'none', 'width' => '110px'],
+            'APROVADO' => ['label' => $T['c_aprovado'], 'filter' => 'none', 'width' => '110px'], 'VALIDO' => ['label' => $T['c_valido'], 'filter' => 'none', 'width' => '110px'],
+        ],
+        'rows' => [], 'buttons' => ['columns' => true], 'double_click_action' => 'ver',
+        'extras' => '<button type="button" class="btn btn-sm btn-outline-primary grid-crud-button" data-grid-acao-linha="ver" disabled title="' . $h($T['ver'] . ' / ' . $T['decidir']) . '" aria-label="' . $h($T['ver']) . '"><i class="bi bi-card-checklist"></i></button>',
+        'empty' => $T['nada'],
+    ]);
+    ?>
     <div class="pag-detalhe" data-pag-detalhe hidden>
         <div class="pag-painel" role="dialog" aria-modal="true">
             <div class="pag-painel-topo"><h2 data-pag-det-titulo></h2><button type="button" class="btn-close" data-pag-fechar aria-label="<?= $h($T['fechar']) ?>"></button></div>
@@ -116,9 +123,9 @@ $T = [
         </div>
     </div>
 </main>
-<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script>
+<?php greenPortalGridLocalScripts(); ?>
 <script>window.PAG_TEXTOS = <?= json_encode($T, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
 <script src="../assets/js/ajuda-transacao.js?v=2"></script>
-<script src="../assets/js/perfil-atribuicoes-gestao.js?v=2"></script>
+<script src="../assets/js/dialogo-portal.js?v=1"></script><script src="../assets/js/perfil-atribuicoes-gestao.js?v=3"></script>
 </body>
 </html>

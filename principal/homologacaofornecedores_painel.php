@@ -275,13 +275,16 @@ $cfg = [
       <section class="painel-cartao painel-lista" aria-label="<?= $e($t('resultado', ['pt' => 'Resultado da consulta', 'en' => 'Query result', 'es' => 'Resultado de la consulta'])) ?>">
         <div class="painel-lista-cab">
           <div><h2 data-lista-titulo></h2><div class="painel-mudo" data-lista-descricao></div></div>
-          <div class="painel-acoes">
-            <?php if ($podeExportar): ?><button type="button" class="btn painel-btn painel-btn-p" data-exportar-lista><i class="bi bi-download" aria-hidden="true"></i><?= $e($t('botao.exportar_lista', ['pt' => 'Exportar esta lista', 'en' => 'Export this list', 'es' => 'Exportar esta lista'])) ?></button><?php endif; ?>
-            <?php if ($podeCobrar): ?><button type="button" class="btn painel-btn painel-btn-p" data-cobrar><i class="bi bi-bell" aria-hidden="true"></i><?= $e($t('botao.cobrar', ['pt' => 'Cobrar responsáveis', 'en' => 'Remind owners', 'es' => 'Cobrar responsables'])) ?></button><?php endif; ?>
-          </div>
+
         </div>
         <div class="menu-grid-fragment grid-ready painel-grid">
           <div class="crud-toolbar menu-grid-toolbar painel-grid-barra">
+<?php $rotExp = $t('botao.exportar_lista', ['pt' => 'Exportar esta lista', 'en' => 'Export this list', 'es' => 'Exportar esta lista']); $rotCob = $t('botao.cobrar', ['pt' => 'Cobrar responsáveis', 'en' => 'Remind owners', 'es' => 'Cobrar responsables']); ?>
+            <div class="crud-actions crud-actions-standard"><?php /* 06/12/2026: ações da lista na barra do grid, só com ícone (padrão) */ ?>
+            <?php if ($podeExportar): ?><button type="button" class="btn btn-sm btn-outline-success grid-crud-button" data-exportar-lista title="<?= $e($rotExp) ?>" aria-label="<?= $e($rotExp) ?>"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i></button><?php endif; ?>
+            <?php if ($podeCobrar): ?><button type="button" class="btn btn-sm btn-outline-warning grid-crud-button" data-cobrar title="<?= $e($rotCob) ?>" aria-label="<?= $e($rotCob) ?>"><i class="bi bi-bell" aria-hidden="true"></i></button><?php endif; ?>
+            <button type="button" class="btn btn-sm btn-outline-info grid-crud-button" data-open-transacao-ajuda data-help-transaction="<?= $e(PAINEL_TRANSACAO) ?>" title="<?= $e($t('botao.ajuda', ['pt' => 'Ajuda', 'en' => 'Help', 'es' => 'Ayuda'])) ?>" aria-label="<?= $e($t('botao.ajuda', ['pt' => 'Ajuda', 'en' => 'Help', 'es' => 'Ayuda'])) ?>"><i class="bi bi-question-circle"></i></button>
+            </div>
             <nav class="grid-pagination" aria-label="<?= $e(IdiomaService::t('comum.paginacao.rotulo', ['pt' => 'Paginação', 'en' => 'Pagination', 'es' => 'Paginación'])) ?>"><button type="button" class="btn btn-sm btn-outline-secondary grid-page-prev" data-pag="-1" title="<?= $e($t('pag.anterior', ['pt' => 'Página anterior', 'en' => 'Previous page', 'es' => 'Página anterior'])) ?>" aria-label="<?= $e($t('pag.anterior', ['pt' => 'Página anterior', 'en' => 'Previous page', 'es' => 'Página anterior'])) ?>"><i class="bi bi-chevron-left"></i></button><span class="grid-page-status" data-pagina></span><button type="button" class="btn btn-sm btn-outline-secondary grid-page-next" data-pag="1" title="<?= $e($t('pag.proxima', ['pt' => 'Próxima página', 'en' => 'Next page', 'es' => 'Página siguiente'])) ?>" aria-label="<?= $e($t('pag.proxima', ['pt' => 'Próxima página', 'en' => 'Next page', 'es' => 'Página siguiente'])) ?>"><i class="bi bi-chevron-right"></i></button></nav>
             <div class="crud-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" data-busca-grid placeholder="<?= $e(IdiomaService::t('comum.busca.grid', ['pt' => 'Buscar no grid', 'en' => 'Search the grid', 'es' => 'Buscar en la cuadrícula'])) ?>" aria-label="<?= $e(IdiomaService::t('comum.busca.grid', ['pt' => 'Buscar no grid', 'en' => 'Search the grid', 'es' => 'Buscar en la cuadrícula'])) ?>"></div>
           </div>
@@ -348,8 +351,9 @@ $cfg = [
 <script>
 window.greenPainel = <?= json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 </script>
+<script src="../assets/js/dialogo-portal.js?v=1"></script>
 <script src="../assets/js/subabas.js?v=2"></script>
-<script src="../assets/js/homologacao-painel.js?v=9"></script>
+<script src="../assets/js/homologacao-painel.js?v=10"></script>
 <script src="../assets/js/ajuda-transacao.js?v=1"></script>
 </body>
 </html>

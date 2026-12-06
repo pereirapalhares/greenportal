@@ -79,22 +79,29 @@
     }
 
     // ------------------------------------------------------------------ Gestão de solicitações
-    var $tabela = $('[data-sol-tabela]'), $detalhe = $('[data-sol-detalhe]'), $totais = $('[data-sol-totais]');
+    // 06/12/2026: grids padrão do portal (grid-local.js v9): as linhas entram por section.gridLocalLinhas(html)
+    var $tabela = $('#solGrid tbody'), $detalhe = $('[data-sol-detalhe]'), $totais = $('[data-sol-totais]');
     if (!$tabela.length) return;
+    var gridLinhas = function (id, html) { var sec = $('#' + id).closest('[data-grid-local]')[0]; if (sec && sec.gridLocalLinhas) sec.gridLocalLinhas(html); };
+    var celula = function (col, html, ordem, titulo) { return '<td data-column="' + col + '"' + (ordem != null ? ' data-sort-value="' + esc(ordem) + '"' : '') + (titulo ? ' title="' + esc(titulo) + '"' : '') + '>' + html + '</td>'; };
+    $(document).on('grid-local-recarregar', function (ev) { ev.preventDefault(); if ($(ev.target).closest('#solAbaSinais').length) carregarSinais(); else listar(); });
     var selecionada = cfg.abrir || 0, filtroTimer = null;
     var filtros = function () { var f = { action: 'listar' }; $('[data-sol-filtro]').each(function () { f[$(this).attr('data-sol-filtro')] = $(this).val(); }); return f; };
     var listar = function () {
         post(filtros()).done(function (r) {
             $totais.html(Object.keys(r.totais || {}).map(function (st) { return '<button type="button" class="sol-total" data-sol-total="' + esc(st) + '">' + badge(st) + ' <strong>' + r.totais[st] + '</strong></button>'; }).join(''));
-            if (!r.itens || !r.itens.length) { $tabela.html('<tr><td colspan="8" class="sol-vazio">' + esc(ui.vazio) + '</td></tr>'); return; }
-            $tabela.html(r.itens.map(function (s) {
-                return '<tr data-sol-linha="' + s.codsolicitacao + '"' + (s.codsolicitacao === selecionada ? ' class="table-active"' : '') + '><td>' + s.codsolicitacao + '</td><td class="sol-col-titulo">' + esc(s.titulo) + (s.escopo === 'PRODUTO' ? ' <i class="bi bi-globe2" title="' + esc(ui.g_produto) + '"></i>' : '') + '</td><td>' + esc(s.categoria_rotulo) + '</td><td>' + esc(s.modulo) + '</td><td>' + esc(s.usuario) + '</td><td>' + prioridade(s.prioridade_usuario) + '</td><td>' + badge(s.status) + '</td><td>' + data(s.criado_em) + '</td></tr>';
+            gridLinhas('solGrid', (r.itens || []).map(function (s) {
+                return '<tr data-row data-sol-linha="' + s.codsolicitacao + '"' + (s.codsolicitacao === selecionada ? ' class="selected"' : '') + '>'
+                    + celula('COD', String(s.codsolicitacao), ('000000000' + s.codsolicitacao).slice(-9))
+                    + celula('TITULO', esc(s.titulo) + (s.escopo === 'PRODUTO' ? ' <i class="bi bi-globe2" title="' + esc(ui.g_produto) + '"></i>' : ''), null, s.titulo)
+                    + celula('TIPO', esc(s.categoria_rotulo)) + celula('MODULO', esc(s.modulo)) + celula('SOLICITANTE', esc(s.usuario))
+                    + celula('IMPORTANCIA', prioridade(s.prioridade_usuario)) + celula('SITUACAO', badge(s.status)) + celula('DATA', data(s.criado_em), s.criado_em || '') + '</tr>';
             }).join(''));
-        }).fail(function (xhr) { $tabela.html('<tr><td colspan="8"><div class="alert alert-danger py-2 mb-0">' + esc(erro(xhr)) + '</div></td></tr>'); });
+        }).fail(function (xhr) { if (window.GPDialogo) window.GPDialogo.aviso(erro(xhr), 'erro'); });
     };
     var detalhar = function (id) {
         selecionada = Number(id);
-        $tabela.find('tr').removeClass('table-active').filter('[data-sol-linha="' + id + '"]').addClass('table-active');
+        $tabela.find('tr').removeClass('selected').filter('[data-sol-linha="' + id + '"]').addClass('selected');
         $detalhe.html('<div class="sol-vazio">' + esc(ui.carregando) + '</div>');
         post({ action: 'detalhe', id: id, gestao: 1 }).done(function (r) {
             var s = r.item, opcoes = Object.keys(cfg.status).map(function (st) { return '<option value="' + st + '"' + (st === s.status ? ' selected' : '') + '>' + esc(cfg.status[st]) + '</option>'; }).join('');
@@ -118,7 +125,7 @@
     };
     $tabela.on('click', '[data-sol-linha]', function () { detalhar($(this).attr('data-sol-linha')); });
     $totais.on('click', '[data-sol-total]', function () { $('[data-sol-filtro="status"]').val($(this).attr('data-sol-total')); listar(); });
-    $('[data-sol-filtro]').on('change', listar).filter('[data-sol-filtro="busca"]').on('input', function () { window.clearTimeout(filtroTimer); filtroTimer = window.setTimeout(listar, 400); });
+    $('[data-sol-filtro]').on('change', listar);
     $detalhe.on('change', '[name="status"]', function () { $detalhe.find('[data-sol-original]').prop('hidden', $(this).val() !== 'DUPLICADA'); });
     $detalhe.on('submit', '[data-sol-form-gestao]', function (e) {
         e.preventDefault();
@@ -130,18 +137,18 @@
     });
 
     // Sinais do assistente
-    var $sinais = $('[data-sol-sinais]'), $resumo = $('[data-sol-resumo]'), sinaisCarregados = false;
+    var $resumo = $('[data-sol-resumo]'), sinaisCarregados = false;
     var motivo = function (m) { return '<span class="sol-motivo sol-motivo-' + esc(String(m).toLowerCase()) + '">' + esc(ui['m_' + m] || m) + '</span>'; };
     var carregarSinais = function () {
         sinaisCarregados = true;
         post({ action: 'sinais', dias: $('[data-sol-dias]').val() }).done(function (r) {
             var x = r.resumo || {};
             $resumo.html([[ui.s_respostas, x.total], [ui.s_uteis, x.uteis], [ui.s_nao_uteis, x.nao_uteis], [ui.s_usuarios, x.usuarios]].map(function (i) { return '<div class="sol-indicador"><strong>' + (i[1] || 0) + '</strong><span>' + esc(i[0]) + '</span></div>'; }).join(''));
-            if (!r.itens || !r.itens.length) { $sinais.html('<tr><td colspan="5" class="sol-vazio">' + esc(ui.s_vazio) + '</td></tr>'); return; }
-            $sinais.html(r.itens.map(function (s) {
-                return '<tr><td>' + data(s.quando, true) + '</td><td>' + esc(s.usuario) + '</td><td>' + esc(s.tela) + '</td><td>' + motivo(s.motivo) + '</td><td class="sol-col-titulo">' + esc(s.pergunta) + (s.necessidade ? '<div class="sol-cartao-meta">' + esc(s.necessidade) + '</div>' : '') + '</td></tr>';
+            gridLinhas('solSinaisGrid', (r.itens || []).map(function (s) {
+                return '<tr data-row>' + celula('QUANDO', data(s.quando, true), s.quando || '') + celula('USUARIO', esc(s.usuario)) + celula('TELA', esc(s.tela)) + celula('SINAL', motivo(s.motivo))
+                    + celula('PERGUNTA', esc(s.pergunta) + (s.necessidade ? '<div class="sol-cartao-meta">' + esc(s.necessidade) + '</div>' : ''), null, s.pergunta) + '</tr>';
             }).join(''));
-        }).fail(function (xhr) { $sinais.html('<tr><td colspan="5"><div class="alert alert-danger py-2 mb-0">' + esc(erro(xhr)) + '</div></td></tr>'); });
+        }).fail(function (xhr) { if (window.GPDialogo) window.GPDialogo.aviso(erro(xhr), 'erro'); });
     };
     $('[data-sol-aba-sinais]').on('shown.bs.tab', function () { if (!sinaisCarregados) carregarSinais(); });
     $('[data-sol-dias]').on('change', carregarSinais);

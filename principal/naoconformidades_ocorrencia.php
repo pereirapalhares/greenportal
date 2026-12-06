@@ -436,7 +436,7 @@ body{background:var(--bs-body-bg,#fff)}.nc-main{padding:.75rem 1rem}.nc-cab{disp
 #ncStatus:empty{display:none}
 </style>
 </head>
-<body>
+<body data-transacao="naoconformidades_ocorrencia">
 <main class="nc-main" data-nc>
   <span hidden data-help-transaction="nc_ocorrencia_<?= $e($abaInicial) ?>" data-nc-ajuda-aba></span><?php /* migração 356: chave da Ajuda (F1) da aba aberta */ ?>
   <header class="nc-cab">

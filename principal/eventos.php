@@ -369,7 +369,8 @@ html,body{height:100%}body{background:#f5f7fa;overflow:hidden}.eventos-scroll{ma
 .event-calendar-picker:hover,.event-calendar-picker:focus{color:var(--gp-primary-dark);background:var(--gp-primary-soft);outline:0}
 .event-native-date-picker{position:absolute!important;right:5px;bottom:1px;width:1px!important;height:1px!important;padding:0!important;border:0!important;opacity:0;pointer-events:none}
 </style>
-<?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?></head>
+<?php require_once dirname(__DIR__) . '/components/grid_local.php'; greenPortalGridLocalHead(); ?>
+<style>.event-agenda-pane.active{display:flex;flex-direction:column;height:calc(100vh - 110px)}.event-agenda-pane .grid-local-fragment{flex:1 1 auto;min-height:0;padding:0;background:transparent}</style></head>
 <body class="p-3">
 <main class="container-fluid">
 <?php if($auditMode && $audit): ?><div class="d-flex align-items-center gap-2 mb-2 small text-muted"><i class="bi bi-clipboard-check"></i><span><strong><?= $h('auditoria.titulo', ['pt' => 'Cronograma da auditoria', 'en' => 'Audit schedule', 'es' => 'Cronograma de la auditoría']) ?>:</strong> <?= $e($audit['RAZAOSOCIAL']) ?> · <?= $e($audit['DSCTIPO'] ?? '') ?><?php if (($audit['NECESSITA_AUDITORIA'] ?? '') !== 'Sim'): ?> · <span class="text-danger"><?= $h('auditoria.nao_exige', ['pt' => 'este tipo não exige auditoria (só consulta e exclusão)', 'en' => 'this type does not require an audit (view and delete only)', 'es' => 'este tipo no exige auditoría (solo consulta y eliminación)']) ?></span><?php endif; ?></span></div><?php endif; ?>
@@ -381,10 +382,37 @@ html,body{height:100%}body{background:#f5f7fa;overflow:hidden}.eventos-scroll{ma
   <?php if(!empty($permission['pode_incluir']) || !empty($permission['pode_editar'])): ?><li class="nav-item" role="presentation"><button class="nav-link<?= $initialTab === 'form' ? ' active' : '' ?>" type="button" data-event-tab="form"><i class="bi bi-pencil-square"></i><span data-form-tab-label><?= $h('novo', ['pt' => 'Novo evento', 'en' => 'New event', 'es' => 'Nuevo evento']) ?></span></button></li><?php endif; ?>
 </ul>
 <section class="event-pane event-agenda-pane<?= $initialTab === 'agenda' ? ' active' : '' ?>" data-event-pane="agenda">
-  <div class="agenda-toolbar"><div class="crud-actions"><?php if(!empty($permission['pode_incluir'])):?><button class="btn btn-primary grid-icon-button" type="button" id="newAgendaEvent" title="<?= $h('novo', ['pt' => 'Novo evento', 'en' => 'New event', 'es' => 'Nuevo evento']) ?>" aria-label="<?= $h('novo', ['pt' => 'Novo evento', 'en' => 'New event', 'es' => 'Nuevo evento']) ?>"><i class="bi bi-plus-lg"></i></button><?php endif;?><button class="btn btn-outline-secondary grid-icon-button" type="button" id="reloadAgenda" title="<?= $h('recarregar', ['pt' => 'Recarregar', 'en' => 'Reload', 'es' => 'Recargar']) ?>" aria-label="<?= $h('recarregar', ['pt' => 'Recarregar', 'en' => 'Reload', 'es' => 'Recargar']) ?>"><i class="bi bi-arrow-clockwise"></i></button></div><div class="crud-search"><i class="bi bi-search"></i><input type="search" id="agendaSearch" placeholder="<?= $h('buscar_agenda', ['pt' => 'Buscar na agenda', 'en' => 'Search the agenda', 'es' => 'Buscar en la agenda']) ?>" aria-label="<?= $h('buscar_agenda', ['pt' => 'Buscar na agenda', 'en' => 'Search the agenda', 'es' => 'Buscar en la agenda']) ?>"></div></div>
-  <div class="agenda-scroll"><table class="table table-sm table-hover align-middle agenda-table"><thead><tr><th><?= $h('coluna.inicio', ['pt' => 'Data/hora inicial', 'en' => 'Start date/time', 'es' => 'Fecha/hora inicial']) ?></th><th><?= $h('coluna.fim', ['pt' => 'Data/hora final', 'en' => 'End date/time', 'es' => 'Fecha/hora final']) ?></th><th><?= $h('coluna.descricao', ['pt' => 'Descrição', 'en' => 'Description', 'es' => 'Descripción']) ?></th><th><?= $h('coluna.localizacao', ['pt' => 'Localização', 'en' => 'Location', 'es' => 'Ubicación']) ?></th><th><?= $h('coluna.participantes', ['pt' => 'Participantes', 'en' => 'Participants', 'es' => 'Participantes']) ?></th></tr></thead><tbody>
-  <?php foreach($events as $event): ?><tr class="event-row" data-event-row data-event='<?= $e(json_encode($event, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>'><td><?= $e(date($dateDisplayFormat,strtotime((string)$event['datainicial']))) ?></td><td><?= $e(date($dateDisplayFormat,strtotime((string)$event['datafim']))) ?></td><td><?= $e($event['dscevento']) ?></td><td><?= $e($event['dsclocalisacao']) ?></td><td><?= $e($participantNames((string)($event['codusuario_envolvidos'] ?? ''))) ?></td></tr><?php endforeach; ?>
-  <?php if(!$events): ?><tr><td colspan="5" class="text-center text-muted py-4"><?= $auditMode ? $h('msg.vazio_auditoria', ['pt' => 'Nenhum evento no cronograma desta auditoria.', 'en' => 'No events in this audit schedule.', 'es' => 'No hay eventos en el cronograma de esta auditoría.']) : $h('msg.vazio', ['pt' => 'Nenhum evento cadastrado para este monitoramento.', 'en' => 'No events registered for this monitoring.', 'es' => 'No hay eventos registrados para este monitoreo.']) ?></td></tr><?php endif; ?></tbody></table></div>
+<?php
+// 06/12/2026: grid padrão do portal (barra de ícones + Ajuda, Buscar no grid, filtro e ordenação por coluna, Colunas, paginação);
+// Novo e Editar na barra (Editar = linha selecionada; duplo clique também edita)
+$fmtEv = static fn($v): array => ($ts = strtotime((string)$v)) ? ['text' => date($dateDisplayFormat, $ts), 'sort' => date('Y-m-d H:i:s', $ts)] : ['text' => '', 'sort' => ''];
+$podeEditarEv = !empty($permission['pode_incluir']) || !empty($permission['pode_editar']);
+$txtEditar = IdiomaService::t('eventos.editar_curto', ['pt' => 'Editar', 'en' => 'Edit', 'es' => 'Editar']);
+$evRows = [];
+foreach ($calendarEvents as $k => $ce) {
+    $ev = $events[$k];
+    $evRows[] = ['attrs' => 'data-event-row data-event=\'' . $e(json_encode($ce, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT)) . '\'', 'cells' => [
+        'INICIO' => $fmtEv($ev['datainicial'] ?? ''), 'FIM' => $fmtEv($ev['datafim'] ?? ''),
+        'DESCRICAO' => ['text' => (string)$ev['dscevento'], 'html' => $e($ev['dscevento']) . ($podeEditarEv ? greenPortalGridLocalLinha('<button type="button" data-linha-acao="editar" data-event-edit></button>') : ''), 'title' => (string)$ev['dscevento']],
+        'LOCAL' => ['text' => (string)($ev['dsclocalisacao'] ?? '')],
+        'PARTICIPANTES' => ['text' => $participantNames((string)($ev['codusuario_envolvidos'] ?? ''))],
+    ]];
+}
+greenPortalGridLocal([
+    'transaction' => $eventsTransaction, 'fragment_class' => 'event-agenda-grid', 'id' => 'eventosAgendaGrid',
+    'columns' => [
+        'INICIO' => ['label' => IdiomaService::t('eventos.coluna.inicio', ['pt' => 'Data/hora inicial', 'en' => 'Start date/time', 'es' => 'Fecha/hora inicial']), 'width' => '150px'],
+        'FIM' => ['label' => IdiomaService::t('eventos.coluna.fim', ['pt' => 'Data/hora final', 'en' => 'End date/time', 'es' => 'Fecha/hora final']), 'width' => '150px'],
+        'DESCRICAO' => ['label' => IdiomaService::t('eventos.coluna.descricao', ['pt' => 'Descrição', 'en' => 'Description', 'es' => 'Descripción'])],
+        'LOCAL' => ['label' => IdiomaService::t('eventos.coluna.localizacao', ['pt' => 'Localização', 'en' => 'Location', 'es' => 'Ubicación']), 'width' => '180px'],
+        'PARTICIPANTES' => ['label' => IdiomaService::t('eventos.coluna.participantes', ['pt' => 'Participantes', 'en' => 'Participants', 'es' => 'Participantes'])],
+    ],
+    'rows' => $evRows, 'default_sort' => ['INICIO', 'asc'], 'double_click_action' => $podeEditarEv ? 'editar' : '',
+    'buttons' => ['new' => !empty($permission['pode_incluir']), 'new_attribute' => 'id="newAgendaEvent"', 'columns' => true, 'permission' => ['pode_incluir' => !empty($permission['pode_incluir'])]],
+    'extras' => $podeEditarEv ? '<button type="button" class="btn btn-sm btn-outline-primary grid-crud-button" data-grid-acao-linha="editar" disabled title="' . $e($txtEditar) . '" aria-label="' . $e($txtEditar) . '"><i class="bi bi-pencil"></i></button>' : '',
+    'empty' => $auditMode ? IdiomaService::t('eventos.msg.vazio_auditoria', ['pt' => 'Nenhum evento no cronograma desta auditoria.', 'en' => 'No events in this audit schedule.', 'es' => 'No hay eventos en el cronograma de esta auditoría.']) : IdiomaService::t('eventos.msg.vazio', ['pt' => 'Nenhum evento cadastrado para este monitoramento.', 'en' => 'No events registered for this monitoring.', 'es' => 'No hay eventos registrados para este monitoreo.']),
+]);
+?>
 </section>
 <section class="event-pane event-calendar-pane<?= $initialTab === 'calendar' ? ' active' : '' ?>" data-event-pane="calendar">
   <div class="calendar-toolbar">
@@ -416,7 +444,8 @@ html,body{height:100%}body{background:#f5f7fa;overflow:hidden}.eventos-scroll{ma
   if(cancel){cancel.title=<?= $j('cancelar', ['pt' => 'Cancelar', 'en' => 'Cancel', 'es' => 'Cancelar']) ?>;cancel.setAttribute('aria-label',<?= $j('cancelar', ['pt' => 'Cancelar', 'en' => 'Cancel', 'es' => 'Cancelar']) ?>);cancel.innerHTML='<i class="bi bi-x-lg"></i>';}
 }());
 </script>
-<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script><script src="../assets/js/grid-sort.js?v=3"></script>
+<?php greenPortalGridLocalScripts(); ?>
+<script src="../assets/js/dialogo-portal.js?v=1"></script>
 <script>
 (function(){
   var grid=document.querySelector('[data-event-pane="list"] table');
@@ -480,12 +509,10 @@ html,body{height:100%}body{background:#f5f7fa;overflow:hidden}.eventos-scroll{ma
   function editEvent(data){if(!form)return;form.querySelectorAll('[data-ev-repetir]').forEach(function(x){x.style.display='none';});form.querySelector('[name="codevento"]').value=data.codevento||0;form.querySelector('[name="dscevento"]').value=data.dscevento||'';form.querySelector('[name="dsclocalisacao"]').value=data.dsclocalisacao||'';eventSetDateInput('datainicial',data.datainicial||'');eventSetDateInput('datafim',data.datafim||'');form.querySelector('[name="lembrar"]').value=data.lembrar||15;form.querySelector('[name="enviaremail"]').value=data.enviaremail||'N';var selected=String(data.codusuario_envolvidos||'').split(',');var multi=form.querySelector('[name="codusuario_envolvidos[]"]');if(multi)Array.from(multi.options).forEach(function(o){o.selected=selected.indexOf(o.value)>=0;});var fac=form.querySelector('[name="auditoria_facilidades_necessarias"]');if(fac)fac.value=data.auditoria_facilidades_necessarias||'';[['codusuarios_auditores[]','codusuarios_auditores'],['codchecklists[]','codchecklists']].forEach(function(p){var m=form.querySelector('[name="'+p[0]+'"]');if(!m)return;var sel=String(data[p[1]]||'').split(',');Array.from(m.options).forEach(function(o){o.selected=sel.indexOf(o.value)>=0;});});var action=form.querySelector('#eventAction');if(action)action.value='save';var remove=document.getElementById('deleteEvent');if(remove)remove.hidden=false;var label=document.querySelector('[data-form-tab-label]');if(label)label.textContent=<?= $j('editar', ['pt' => 'Editar evento', 'en' => 'Edit event', 'es' => 'Editar evento']) ?>+' ('+(data.dscevento||<?= $j('sem_titulo', ['pt' => 'Sem título', 'en' => 'Untitled', 'es' => 'Sin título']) ?>)+')';tab('form');}
   window.editEvent=editEvent;
   document.querySelectorAll('[data-event-tab]').forEach(function(button){button.addEventListener('click',function(){tab(button.dataset.eventTab);});});
-  document.querySelectorAll('[data-event-row]').forEach(function(row){row.addEventListener('click',function(event){if(event.target.closest('button,form,a'))return;editEvent(JSON.parse(row.dataset.event));});});
+  document.addEventListener('click',function(event){var b=event.target.closest('[data-event-edit]');if(!b)return;var row=b.closest('[data-event-row]');if(row)editEvent(JSON.parse(row.dataset.event));});
   document.getElementById('newEvent')?.addEventListener('click',function(){clearForm();var action=form&&form.querySelector('#eventAction');if(action)action.value='save';var remove=document.getElementById('deleteEvent');if(remove)remove.hidden=true;tab('form');});
   document.getElementById('newAgendaEvent')?.addEventListener('click',function(){document.getElementById('newEvent')?.click();});
-  document.getElementById('reloadAgenda')?.addEventListener('click',function(){window.location.reload();});
-  document.getElementById('agendaSearch')?.addEventListener('input',function(){var value=this.value.toLowerCase();document.querySelectorAll('.agenda-table tbody tr.event-row').forEach(function(row){row.style.display=String(row.innerText||'').toLowerCase().indexOf(value)>=0?'':'none';});});
-  document.getElementById('deleteEvent')?.addEventListener('click',function(){if(!form||!form.querySelector('[name="codevento"]').value||form.querySelector('[name="codevento"]').value==='0')return;if(!window.confirm(<?= $j('confirmar_exclusao', ['pt' => 'Confirma a exclusão do evento?', 'en' => 'Delete this event?', 'es' => '¿Confirma la eliminación del evento?']) ?>))return;form.querySelector('#eventAction').value='delete';form.submit();});
+    document.getElementById('deleteEvent')?.addEventListener('click',function(){if(!form||!form.querySelector('[name="codevento"]').value||form.querySelector('[name="codevento"]').value==='0')return;window.GPDialogo.confirmar(<?= $j('confirmar_exclusao', ['pt' => 'Confirma a exclusão do evento?', 'en' => 'Delete this event?', 'es' => '¿Confirma la eliminación del evento?']) ?>,function(){form.querySelector('#eventAction').value='delete';form.submit();});});
   document.getElementById('cancelEvent')?.addEventListener('click',function(){tab('agenda');});
 }());
 </script>

@@ -259,7 +259,8 @@ $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 500);
 <script>window.BUSCA_TEXTOS = <?= json_encode($T, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>; window.BUSCA_Q_INICIAL = <?= json_encode($q, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
 <script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script>
 <script src="../assets/js/ajuda-transacao.js?v=2"></script>
-<script src="../assets/js/busca-documentos.js?v=15"></script>
+<script src="../assets/js/dialogo-portal.js?v=1"></script>
+<script src="../assets/js/busca-documentos.js?v=16"></script>
 <?php if ($abasDoc): ?>
 <script>
 /* Abas Comentários / Confirmações de leitura / Assinaturas (migração 446): cada tela abre num quadro só na primeira vez que a aba é escolhida */

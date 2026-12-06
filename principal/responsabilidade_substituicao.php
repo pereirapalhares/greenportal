@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/classes/TransactionSecurity.php';
 require_once dirname(__DIR__) . '/classes/ResponsibilityService.php';
+require_once dirname(__DIR__) . '/classes/IdiomaService.php';
 
 $transaction = 'RESPONSABILIDADE_SUBSTITUICAO';
 $pdo = TransactionSecurity::connect($transaction);
@@ -12,12 +13,15 @@ $userId = (int)($_SESSION['usuario']['codusuario'] ?? 0);
 $e = static fn(mixed $value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $message = '';
 $error = '';
+// 06/12/2026: textos em PT/EN/ES (antes só português) e grid padrão do portal
+$idiomaRs = IdiomaService::idioma();
+$L = static fn(string $pt, string $en, string $es): string => ['pt' => $pt, 'en' => $en, 'es' => $es][$idiomaRs] ?? $pt;
 
 try {
     $action = (string)($_POST['action'] ?? '');
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'request') {
-            if (empty($permission['pode_incluir'])) throw new RuntimeException('Sem permissão para solicitar substituição.');
+            if (empty($permission['pode_incluir'])) throw new RuntimeException($L('Sem permissão para solicitar substituição.', 'Not allowed to request a substitution.', 'Sin permiso para solicitar sustitución.'));
             $id = $service->createSubstitution([
                 'CODATRIBUICAO' => (int)($_POST['CODATRIBUICAO'] ?? 0),
                 'CODMODULO' => (int)($_POST['CODMODULO'] ?? 0),
@@ -28,15 +32,15 @@ try {
                 'VALIDO_ATE' => $_POST['VALIDO_ATE'] ?? null,
                 'MOTIVO' => $_POST['MOTIVO'] ?? '',
             ], $userId);
-            $message = 'Substituição solicitada com sucesso. Código: ' . $id . '.';
+            $message = $L('Substituição solicitada com sucesso. Código: ', 'Substitution requested. Code: ', 'Sustitución solicitada. Código: ') . $id . '.';
         } elseif ($action === 'approve') {
-            if (empty($permission['pode_editar'])) throw new RuntimeException('Sem permissão para aprovar substituição.');
+            if (empty($permission['pode_editar'])) throw new RuntimeException($L('Sem permissão para aprovar substituição.', 'Not allowed to approve a substitution.', 'Sin permiso para aprobar sustitución.'));
             $service->approveSubstitution((int)($_POST['CODSUBSTITUICAO'] ?? 0), $userId);
-            $message = 'Substituição aprovada.';
+            $message = $L('Substituição aprovada.', 'Substitution approved.', 'Sustitución aprobada.');
         } elseif ($action === 'revoke') {
-            if (empty($permission['pode_editar'])) throw new RuntimeException('Sem permissão para revogar substituição.');
+            if (empty($permission['pode_editar'])) throw new RuntimeException($L('Sem permissão para revogar substituição.', 'Not allowed to revoke a substitution.', 'Sin permiso para revocar sustitución.'));
             $service->revokeSubstitution((int)($_POST['CODSUBSTITUICAO'] ?? 0), $userId);
-            $message = 'Substituição revogada.';
+            $message = $L('Substituição revogada.', 'Substitution revoked.', 'Sustitución revocada.');
         }
     }
 } catch (Throwable $exception) {
@@ -67,36 +71,78 @@ $substitutions = $pdo->query(
       ORDER BY s.CRIADO_EM DESC, s.CODSUBSTITUICAO DESC
       LIMIT 1000"
 )->fetchAll(PDO::FETCH_ASSOC);
+require_once dirname(__DIR__) . '/components/grid_local.php';
+$stTx = ['ATIVA' => $L('Ativa', 'Active', 'Activa'), 'PENDENTE' => $L('Pendente', 'Pending', 'Pendiente'), 'REVOGADA' => $L('Revogada', 'Revoked', 'Revocada'), 'EXPIRADA' => $L('Expirada', 'Expired', 'Expirada'), 'RECUSADA' => $L('Recusada', 'Declined', 'Rechazada')];
+$dt = static fn(?string $d): string => $d ? (($t = strtotime($d)) ? date($idiomaRs === 'en' ? 'm/d/Y' : 'd/m/Y', $t) : $d) : '';
+$rowsRs = [];
+foreach ($substitutions as $row) {
+    $st = (string)$row['STATUS'];
+    $acoes = '';
+    if (!empty($permission['pode_editar']) && $st === 'PENDENTE') $acoes .= '<button type="button" data-linha-acao="aprovar" data-rs-id="' . (int)$row['CODSUBSTITUICAO'] . '"></button>';
+    if (!empty($permission['pode_editar']) && $st === 'ATIVA') $acoes .= '<button type="button" data-linha-acao="revogar" data-rs-id="' . (int)$row['CODSUBSTITUICAO'] . '"></button>';
+    $vig = $dt($row['VALIDO_DE']) . ' ' . $L('a', 'to', 'a') . ' ' . ($row['VALIDO_ATE'] ? $dt($row['VALIDO_ATE']) : $L('indefinida', 'open-ended', 'indefinida'));
+    $rowsRs[] = ['cells' => [
+        'CODIGO' => ['text' => (string)$row['CODSUBSTITUICAO'], 'sort' => str_pad((string)(int)$row['CODSUBSTITUICAO'], 9, '0', STR_PAD_LEFT), 'html' => $e($row['CODSUBSTITUICAO']) . greenPortalGridLocalLinha($acoes)],
+        'MODULO' => ['text' => (string)$row['MODULO_NOME']],
+        'REGISTRO' => ['text' => $row['ENTIDADE'] . ' / ' . $row['REGISTRO_ID']],
+        'SUBSTITUTO' => ['text' => (string)$row['SUBSTITUTO']],
+        'VIGENCIA' => ['text' => $vig, 'sort' => (string)$row['VALIDO_DE']],
+        'STATUS' => ['text' => $stTx[$st] ?? $st, 'html' => '<span class="badge text-bg-' . ($st === 'ATIVA' ? 'success' : ($st === 'PENDENTE' ? 'warning' : 'secondary')) . '">' . $e($stTx[$st] ?? $st) . '</span>'],
+        'MOTIVO' => ['text' => (string)$row['MOTIVO'], 'title' => (string)$row['MOTIVO']],
+        'SOLICITANTE' => ['text' => (string)($row['SOLICITANTE'] ?? '')],
+    ]];
+}
+$bRs = static fn(string $acao, string $icone, string $cor, string $tit) => '<button type="button" class="btn btn-sm btn-outline-' . $cor . ' grid-crud-button" data-grid-acao-linha="' . $acao . '" disabled title="' . $e($tit) . '" aria-label="' . $e($tit) . '"><i class="bi ' . $icone . '"></i></button>';
+$extrasRs = !empty($permission['pode_editar']) ? $bRs('aprovar', 'bi-check2', 'success', $L('Aprovar a substituição selecionada', 'Approve the selected substitution', 'Aprobar la sustitución seleccionada')) . $bRs('revogar', 'bi-x-lg', 'danger', $L('Revogar a substituição selecionada', 'Revoke the selected substitution', 'Revocar la sustitución seleccionada')) : '';
+$sel = $L('Selecione', 'Select', 'Seleccione');
 ?><!doctype html>
-<html lang="pt-BR">
+<html lang="<?= $idiomaRs === 'pt' ? 'pt-BR' : $e($idiomaRs) ?>">
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Substituições de responsabilidades</title>
+    <title><?= $e($L('Substituições de responsabilidades', 'Responsibility substitutions', 'Sustituciones de responsabilidades')) ?></title>
     <link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2">
-    <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/bootstrap-icons.css?v=2">
-    <link rel="stylesheet" href="../assets/css/app.css?v=1">
-<?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?></head>
-<body class="p-3 bg-light"><main class="container-fluid">
-    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
-        <div><h4 class="mb-1"><i class="bi bi-person-arrows me-2"></i>Substituições de responsabilidades</h4><div class="text-muted small">Solicitação, aprovação e revogação com vigência e auditoria.</div></div>
-        <span class="badge text-bg-secondary align-self-center">GreenSolutions 4.0.1</span>
-    </div>
-    <?php if ($message !== ''): ?><div class="alert alert-success py-2"><?= $e($message) ?></div><?php endif; ?>
-    <?php if ($error !== ''): ?><div class="alert alert-danger py-2"><?= $e($error) ?></div><?php endif; ?>
+    <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2">
+    <?php greenPortalGridLocalHead(); ?>
+    <style>.rs{display:flex;flex-direction:column;height:100vh;padding:8px 12px;box-sizing:border-box}.rs .grid-local-fragment{flex:1 1 auto;min-height:0;padding:0;background:transparent}</style>
+</head>
+<body data-transacao="RESPONSABILIDADE_SUBSTITUICAO"><main class="rs">
+    <div class="text-muted small mb-2"><?= $e($L('Solicitação, aprovação e revogação de substituições de responsabilidade, com vigência e auditoria.', 'Request, approval and revocation of responsibility substitutions, with validity and audit.', 'Solicitud, aprobación y revocación de sustituciones de responsabilidad, con vigencia y auditoría.')) ?></div>
+    <?php if ($message !== ''): ?><div class="alert alert-success py-1 mb-2"><?= $e($message) ?></div><?php endif; ?>
+    <?php if ($error !== ''): ?><div class="alert alert-danger py-1 mb-2"><?= $e($error) ?></div><?php endif; ?>
+    <?php greenPortalGridLocal([
+        'transaction' => 'RESPONSABILIDADE_SUBSTITUICAO', 'fragment_class' => 'rs-grid', 'id' => 'substituicoesGrid',
+        'columns' => [
+            'CODIGO' => ['label' => $L('Código', 'Code', 'Código'), 'filter' => 'none', 'width' => '80px'], 'MODULO' => ['label' => $L('Módulo', 'Module', 'Módulo'), 'filter' => 'select'],
+            'REGISTRO' => ['label' => $L('Registro', 'Record', 'Registro')], 'SUBSTITUTO' => ['label' => $L('Substituto', 'Substitute', 'Sustituto'), 'filter' => 'select'],
+            'VIGENCIA' => ['label' => $L('Vigência', 'Validity', 'Vigencia'), 'filter' => 'none'], 'STATUS' => ['label' => $L('Situação', 'Status', 'Situación'), 'filter' => 'select', 'width' => '110px'],
+            'MOTIVO' => ['label' => $L('Motivo', 'Reason', 'Motivo')], 'SOLICITANTE' => ['label' => $L('Solicitante', 'Requester', 'Solicitante'), 'filter' => 'select'],
+        ],
+        'rows' => $rowsRs, 'default_sort' => ['CODIGO', 'desc'], 'extras' => $extrasRs,
+        'buttons' => ['new' => true, 'new_attribute' => 'data-rs-novo', 'columns' => true, 'permission' => ['pode_incluir' => !empty($permission['pode_incluir'])]],
+        'empty' => $L('Nenhuma solicitação encontrada.', 'No request found.', 'Ninguna solicitud encontrada.'),
+    ]); ?>
+    <form method="post" id="rsAcaoForm" hidden><input type="hidden" name="action"><input type="hidden" name="CODSUBSTITUICAO"></form>
     <?php if (!empty($permission['pode_incluir'])): ?>
-    <section class="card shadow-sm mb-3"><div class="card-body">
-        <h6 class="mb-3">Solicitar substituição</h6>
-        <form method="post" class="row g-2">
+    <div class="modal fade" id="rsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg"><form method="post" class="modal-content">
+        <div class="modal-header py-2"><h5 class="modal-title fs-6"><?= $e($L('Solicitar substituição', 'Request substitution', 'Solicitar sustitución')) ?></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= $e($L('Fechar', 'Close', 'Cerrar')) ?>"></button></div>
+        <div class="modal-body"><div class="row g-2">
             <input type="hidden" name="action" value="request"><input type="hidden" name="CODMODULO" id="substitutionModule" value="">
-            <div class="col-md-5"><label class="form-label small">Responsabilidade</label><select class="form-select form-select-sm" name="CODATRIBUICAO" required><option value="">Selecione</option><?php foreach ($attributions as $row): ?><option value="<?= $e($row['CODATRIBUICAO']) ?>" data-module="<?= $e($row['CODMODULO']) ?>"><?= $e($row['MODULO_NOME'].' — '.$row['ENTIDADE'].' / '.$row['REGISTRO_ID'].' — '.$row['REFERENCIA']) ?></option><?php endforeach; ?></select></div>
-            <div class="col-md-2"><label class="form-label small">Destino</label><select class="form-select form-select-sm" name="TIPO_DESTINO" id="substitutionDestination"><option value="USUARIO">Usuário</option><option value="GRUPO">Grupo</option></select></div>
-            <div class="col-md-5"><label class="form-label small">Substituto</label><select class="form-select form-select-sm" name="CODUSUARIO" id="substitutionUser"><option value="">Selecione</option><?php foreach ($users as $row): ?><option value="<?= $e($row['codusuario']) ?>"><?= $e(($row['nome'] ?: $row['userid']).' — '.$row['userid']) ?></option><?php endforeach; ?></select><select class="form-select form-select-sm d-none" name="CODGRUPO" id="substitutionGroup"><option value="">Selecione</option><?php foreach ($groups as $row): ?><option value="<?= $e($row['codgrupo']) ?>"><?= $e($row['nome']) ?></option><?php endforeach; ?></select></div>
-            <div class="col-md-2"><label class="form-label small">Início</label><input class="form-control form-control-sm" type="date" name="VALIDO_DE" value="<?= date('Y-m-d') ?>" required></div>
-            <div class="col-md-2"><label class="form-label small">Fim</label><input class="form-control form-control-sm" type="date" name="VALIDO_ATE"></div>
-            <div class="col-md-6"><label class="form-label small">Motivo</label><input class="form-control form-control-sm" name="MOTIVO" maxlength="1000" required></div>
-            <div class="col-md-2 d-flex align-items-end"><button class="btn btn-sm btn-primary w-100"><i class="bi bi-send me-1"></i>Solicitar</button></div>
-        </form>
-    </div></section>
+            <div class="col-12"><label class="form-label small"><?= $e($L('Responsabilidade', 'Responsibility', 'Responsabilidad')) ?></label><select class="form-select form-select-sm" name="CODATRIBUICAO" required><option value=""><?= $e($sel) ?></option><?php foreach ($attributions as $row): ?><option value="<?= $e($row['CODATRIBUICAO']) ?>" data-module="<?= $e($row['CODMODULO']) ?>"><?= $e($row['MODULO_NOME'] . ' — ' . $row['ENTIDADE'] . ' / ' . $row['REGISTRO_ID'] . ' — ' . $row['REFERENCIA']) ?></option><?php endforeach; ?></select></div>
+            <div class="col-md-4"><label class="form-label small"><?= $e($L('Destino', 'Target', 'Destino')) ?></label><select class="form-select form-select-sm" name="TIPO_DESTINO" id="substitutionDestination"><option value="USUARIO"><?= $e($L('Usuário', 'User', 'Usuario')) ?></option><option value="GRUPO"><?= $e($L('Grupo', 'Group', 'Grupo')) ?></option></select></div>
+            <div class="col-md-8"><label class="form-label small"><?= $e($L('Substituto', 'Substitute', 'Sustituto')) ?></label><select class="form-select form-select-sm" name="CODUSUARIO" id="substitutionUser"><option value=""><?= $e($sel) ?></option><?php foreach ($users as $row): ?><option value="<?= $e($row['codusuario']) ?>"><?= $e(($row['nome'] ?: $row['userid']) . ' — ' . $row['userid']) ?></option><?php endforeach; ?></select><select class="form-select form-select-sm d-none" name="CODGRUPO" id="substitutionGroup"><option value=""><?= $e($sel) ?></option><?php foreach ($groups as $row): ?><option value="<?= $e($row['codgrupo']) ?>"><?= $e($row['nome']) ?></option><?php endforeach; ?></select></div>
+            <div class="col-md-3"><label class="form-label small"><?= $e($L('Início', 'Start', 'Inicio')) ?></label><input class="form-control form-control-sm" type="date" name="VALIDO_DE" value="<?= date('Y-m-d') ?>" required></div>
+            <div class="col-md-3"><label class="form-label small"><?= $e($L('Fim', 'End', 'Fin')) ?></label><input class="form-control form-control-sm" type="date" name="VALIDO_ATE"></div>
+            <div class="col-md-6"><label class="form-label small"><?= $e($L('Motivo', 'Reason', 'Motivo')) ?></label><input class="form-control form-control-sm" name="MOTIVO" maxlength="1000" required></div>
+        </div></div>
+        <div class="modal-footer py-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal"><?= $e($L('Cancelar', 'Cancel', 'Cancelar')) ?></button><button class="btn btn-sm btn-success"><i class="bi bi-send me-1"></i><?= $e($L('Solicitar', 'Request', 'Solicitar')) ?></button></div>
+    </form></div></div>
     <?php endif; ?>
-    <section class="card shadow-sm"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-2"><h6 class="mb-0">Solicitações</h6><button type="button" class="btn btn-sm btn-outline-secondary" onclick="location.reload()" title="Recarregar"><i class="bi bi-arrow-clockwise"></i></button></div><div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead class="table-light"><tr><th>Código</th><th>Módulo</th><th>Registro</th><th>Substituto</th><th>Vigência</th><th>Status</th><th>Motivo</th><th>Ações</th></tr></thead><tbody><?php foreach ($substitutions as $row): ?><tr><td><?= $e($row['CODSUBSTITUICAO']) ?></td><td><?= $e($row['MODULO_NOME']) ?></td><td><?= $e($row['ENTIDADE'].' / '.$row['REGISTRO_ID']) ?></td><td><?= $e($row['SUBSTITUTO']) ?></td><td><?= $e($row['VALIDO_DE'].' a '.($row['VALIDO_ATE'] ?: 'indefinida')) ?></td><td><span class="badge text-bg-<?= $row['STATUS']==='ATIVA'?'success':($row['STATUS']==='PENDENTE'?'warning':'secondary') ?>"><?= $e($row['STATUS']) ?></span></td><td><?= $e($row['MOTIVO']) ?></td><td><?php if ($row['STATUS']==='PENDENTE' && !empty($permission['pode_editar'])): ?><form method="post" class="d-inline"><input type="hidden" name="action" value="approve"><input type="hidden" name="CODSUBSTITUICAO" value="<?= $e($row['CODSUBSTITUICAO']) ?>"><button class="btn btn-sm btn-outline-success" title="Aprovar"><i class="bi bi-check2"></i></button></form><?php endif; ?><?php if ($row['STATUS']==='ATIVA' && !empty($permission['pode_editar'])): ?><form method="post" class="d-inline"><input type="hidden" name="action" value="revoke"><input type="hidden" name="CODSUBSTITUICAO" value="<?= $e($row['CODSUBSTITUICAO']) ?>"><button class="btn btn-sm btn-outline-danger" title="Revogar"><i class="bi bi-x-lg"></i></button></form><?php endif; ?></td></tr><?php endforeach; if (!$substitutions): ?><tr><td colspan="8" class="text-muted">Nenhuma solicitação encontrada.</td></tr><?php endif; ?></tbody></table></div></div></section>
-</main><script>document.addEventListener('DOMContentLoaded',function(){var d=document.getElementById('substitutionDestination'),u=document.getElementById('substitutionUser'),g=document.getElementById('substitutionGroup'),a=document.querySelector('[name="CODATRIBUICAO"]'),m=document.getElementById('substitutionModule');function toggle(){var group=d.value==='GRUPO';u.classList.toggle('d-none',group);g.classList.toggle('d-none',!group);u.disabled=group;g.disabled=!group;}function module(){var option=a.options[a.selectedIndex];m.value=option?option.dataset.module||'':'';}d?.addEventListener('change',toggle);a?.addEventListener('change',module);toggle();module();});</script></body></html>
+</main>
+<?php greenPortalGridLocalScripts(); ?>
+<script>document.addEventListener('DOMContentLoaded',function(){var d=document.getElementById('substitutionDestination'),u=document.getElementById('substitutionUser'),g=document.getElementById('substitutionGroup'),a=document.querySelector('[name="CODATRIBUICAO"]'),m=document.getElementById('substitutionModule');function toggle(){if(!d)return;var group=d.value==='GRUPO';u.classList.toggle('d-none',group);g.classList.toggle('d-none',!group);u.disabled=group;g.disabled=!group;}function module(){if(!a)return;var option=a.options[a.selectedIndex];m.value=option?option.dataset.module||'':'';}d?.addEventListener('change',toggle);a?.addEventListener('change',module);toggle();module();
+document.addEventListener('click',function(ev){
+  if(ev.target.closest('[data-rs-novo]')&&!ev.target.closest('[data-rs-novo]').disabled){bootstrap.Modal.getOrCreateInstance(document.getElementById('rsModal')).show();return;}
+  var b=ev.target.closest('[data-linha-acao][data-rs-id]');if(!b)return;var acao=b.getAttribute('data-linha-acao'),f=document.getElementById('rsAcaoForm');
+  var msg=acao==='aprovar'?<?= json_encode($L('Aprovar esta substituição?', 'Approve this substitution?', '¿Aprobar esta sustitución?'), JSON_UNESCAPED_UNICODE) ?>:<?= json_encode($L('Revogar esta substituição?', 'Revoke this substitution?', '¿Revocar esta sustitución?'), JSON_UNESCAPED_UNICODE) ?>;
+  window.GPDialogo.confirmar(msg,function(){f.elements['action'].value=acao==='aprovar'?'approve':'revoke';f.elements['CODSUBSTITUICAO'].value=b.getAttribute('data-rs-id');f.submit();});
+});});</script></body></html>

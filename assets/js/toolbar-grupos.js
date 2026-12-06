@@ -99,7 +99,7 @@
                 try { if (window.bootstrap && window.bootstrap.Tooltip) { var dica = window.bootstrap.Tooltip.getInstance(el); if (dica) dica.dispose(); } } catch (e) { /* sem dica */ }
                 el.remove();
             });
-            Array.prototype.forEach.call(acoes.querySelectorAll('.crud-context-actions,[data-crud-context-actions]'), function (el) { if (!el.querySelector('button')) el.remove(); });
+            Array.prototype.forEach.call(acoes.querySelectorAll('.crud-context-actions,[data-crud-context-actions]'), function (el) { if (!el.querySelector('button, select, input')) el.remove(); }); // 06/12/2026: filtros (select) na barra também ficam
             // Envoltórios de dica soltos (fora dos grupos) que ainda têm botão também entram na verificação abaixo.
             // Botões não previstos na configuração continuam visíveis, num grupo sem rótulo.
             var soltos = Array.prototype.filter.call(acoes.children, function (el) { return el.tagName === 'BUTTON' || el.hasAttribute('data-disabled-tooltip-wrapper') || el.classList.contains('crud-context-actions') || el.hasAttribute('data-crud-context-actions'); });

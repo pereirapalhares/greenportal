@@ -6,6 +6,8 @@ declare(strict_types=1);
  * ou já venceu (até 1 ano), de todos os módulos — requisitos, licenças, medições, planos de ação de NC, tarefas,
  * responsabilidades e avaliações de fornecedor. Dados: vw_painel_prazos (migração 290) via classes/PainelLateralService.php.
  * Cada item abre o registro em popup (90% da tela, sempre na frente).
+ * 06/12/2026: grid padrão do portal (barra de ícones + Ajuda, Buscar no grid, filtro e ordenação por coluna, paginação); os cartões
+ * Atrasados / Vencem hoje / Próximos filtram o grid; Abrir na barra (linha selecionada) ou duplo clique.
  */
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -37,29 +39,66 @@ $dias = static function (?string $d) use ($L): string {
     if ($n === 0) return $L('hoje', 'today', 'hoy');
     return $n < 0 ? sprintf($L('há %d dia(s)', '%d day(s) ago', 'hace %d día(s)'), -$n) : sprintf($L('em %d dia(s)', 'in %d day(s)', 'en %d día(s)'), $n);
 };
+require_once dirname(__DIR__) . '/components/grid_local.php';
+$sinais = ['ATRASADO' => 'vencido', 'HOJE' => 'a-vencer', 'PROXIMO' => 'no-prazo'];
+$abrirTxt = $L('Abrir', 'Open', 'Abrir');
+$rows = [];
+foreach ($itens as $i) {
+    $tp = PainelLateralService::TIPOS_PRAZO[$i['TIPO']] ?? [[$idioma => $i['TIPO']], 'bi-dot'];
+    $nomeTipo = (string)($tp[0][$idioma] ?? $tp[0]['pt'] ?? $i['TIPO']);
+    $sit = (string)$i['SITUACAO'];
+    $prazo = $data($i['PRAZO']);
+    $acao = $i['LINK'] !== '' ? greenPortalGridLocalLinha('<button type="button" data-linha-acao="abrir" data-abrir="' . $e($i['LINK']) . '" data-titulo="' . $e($nomeTipo . ' - ' . $i['TITULO']) . '"></button>') : '';
+    $rows[] = ['attrs' => 'data-grupo="' . $e($sit) . '"', 'cells' => [
+        'SITUACAO' => ['text' => $titulos[$sit][0] ?? $sit, 'html' => '<span class="pz-sit pz-' . $e($titulos[$sit][2] ?? '') . '"><i class="bi ' . $e($titulos[$sit][1] ?? '') . ' me-1"></i>' . $e($titulos[$sit][0] ?? $sit) . '</span>', 'sort' => (string)array_search($sit, array_keys($titulos), true)],
+        'PRAZO' => ['text' => $prazo . ' ' . $dias($i['PRAZO']), 'html' => greenPortalGridLocalPrazo($prazo, $sinais[$sit] ?? '') . ' <small class="text-muted">' . $e($dias($i['PRAZO'])) . '</small>', 'sort' => substr((string)$i['PRAZO'], 0, 19)],
+        'TIPO' => ['text' => $nomeTipo, 'html' => '<i class="bi ' . $e($tp[1]) . ' me-1"></i>' . $e($nomeTipo)],
+        'ITEM' => ['text' => $i['TITULO'], 'html' => $e($i['TITULO']) . $acao, 'title' => $i['TITULO']],
+        'DETALHE' => ['text' => $i['DETALHE'], 'title' => $i['DETALHE']],
+    ]];
+}
+$extras = '<button type="button" class="btn btn-sm btn-outline-primary grid-crud-button" data-grid-acao-linha="abrir" disabled title="' . $e($abrirTxt) . '" aria-label="' . $e($abrirTxt) . '"><i class="bi bi-box-arrow-up-right"></i></button>'
+    . '<a class="btn btn-sm btn-outline-secondary grid-crud-button" href="painel_calendario.php" title="' . $e($L('Calendário', 'Calendar', 'Calendario')) . '" aria-label="' . $e($L('Calendário', 'Calendar', 'Calendario')) . '"><i class="bi bi-calendar3"></i></a>';
+$foco = ($_GET['foco'] ?? '') === 'hoje' ? ['HOJE', $titulos['HOJE'][0]] : ['', ''];
 ?>
 <!doctype html>
-<html lang="<?= $e($idioma) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="<?= $idioma === 'pt' ? 'pt-BR' : $e($idioma) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= $e($L('Próximos prazos', 'Upcoming deadlines', 'Próximos plazos')) ?></title>
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
-<link href="../assets/css/app.css" rel="stylesheet"><link href="../assets/css/main.css?v=15" rel="stylesheet"><link href="../assets/css/painel-lateral.css?v=2" rel="stylesheet">
-<?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?></head>
-<body><main class="dashboard-content painel-lista">
-<section class="dashboard-panel"><div class="panel-title"><div><h3><?= $e($L('Próximos prazos', 'Upcoming deadlines', 'Próximos plazos')) ?></h3>
-<p><?= $e($L('O que está sob a sua responsabilidade e vence nos próximos 30 dias ou já venceu.', 'What is under your responsibility and is due in the next 30 days or is already overdue.', 'Lo que está bajo su responsabilidad y vence en los próximos 30 días o ya venció.')) ?></p></div><a class="btn btn-sm btn-outline-secondary" href="painel_calendario.php"><i class="bi bi-calendar3 me-1"></i><?= $e($L('Calendário', 'Calendar', 'Calendario')) ?></a></div>
-<?php if (!$itens): ?><div class="empty-dashboard"><i class="bi bi-calendar2-check"></i><strong><?= $e($L('Nenhum prazo próximo', 'No upcoming deadlines', 'Ningún plazo próximo')) ?></strong><span><?= $e($L('Quando um item sob sua responsabilidade estiver perto de vencer, ele aparece aqui.', 'When an item under your responsibility is close to its due date, it shows here.', 'Cuando un ítem bajo su responsabilidad esté por vencer, aparecerá aquí.')) ?></span></div>
-<?php else: ?>
-<div class="painel-resumo"><?php foreach ($titulos as $sit => [$t, $ic, $cls]): ?><a class="painel-chip painel-<?= $cls ?>" href="#grupo-<?= $cls ?>"><i class="bi <?= $ic ?>"></i><?= $e($t) ?> <strong><?= count($grupos[$sit]) ?></strong></a><?php endforeach; ?></div>
-<?php foreach ($titulos as $sit => [$t, $ic, $cls]): if (!$grupos[$sit]) continue; ?>
-<h4 class="painel-grupo painel-<?= $cls ?>" id="grupo-<?= $cls ?>"><i class="bi <?= $ic ?>"></i><?= $e($t) ?> <span><?= count($grupos[$sit]) ?></span></h4>
-<div class="table-responsive"><table class="table table-sm painel-tabela"><thead><tr><th><?= $e($L('Prazo', 'Due', 'Plazo')) ?></th><th><?= $e($L('Tipo', 'Type', 'Tipo')) ?></th><th><?= $e($L('Item', 'Item', 'Ítem')) ?></th><th><?= $e($L('Detalhe', 'Detail', 'Detalle')) ?></th></tr></thead><tbody>
-<?php foreach ($grupos[$sit] as $i): $tp = PainelLateralService::TIPOS_PRAZO[$i['TIPO']] ?? [[$idioma => $i['TIPO']], 'bi-dot']; ?>
-<tr<?= $i['LINK'] !== '' ? ' data-abrir="' . $e($i['LINK']) . '" tabindex="0" role="link"' : '' ?> data-titulo="<?= $e(($tp[0][$idioma] ?? $i['TIPO']) . ' - ' . $i['TITULO']) ?>">
-<td class="painel-data"><?= $e($data($i['PRAZO'])) ?><small><?= $e($dias($i['PRAZO'])) ?></small></td>
-<td><i class="bi <?= $e($tp[1]) ?> me-1"></i><?= $e($tp[0][$idioma] ?? $i['TIPO']) ?></td>
-<td class="painel-item"><?= $e($i['TITULO']) ?><?php if ($i['LINK'] !== ''): ?> <i class="bi bi-box-arrow-up-right painel-abrir" aria-hidden="true"></i><?php endif; ?></td>
-<td class="text-muted"><?= $e($i['DETALHE']) ?></td></tr>
-<?php endforeach; ?></tbody></table></div>
-<?php endforeach; endif; ?>
-</section></main>
+<?php greenPortalGridLocalHead(); ?>
+<style>.page{padding:10px 12px;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}.page .grid-local-fragment{flex:1 1 auto;min-height:0;padding:0;background:transparent}
+.hint{color:var(--gp-muted)}.pz-chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}.pz-chip{border:1px solid var(--gp-border,#dce9e2);border-radius:16px;background:#fff;padding:3px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.pz-chip.ativo{outline:2px solid var(--gp-primary,#2e9d6a)}.pz-chip strong{font-size:13px}.pz-atrasado{color:#b42318}.pz-hoje{color:#a86b00}.pz-proximo{color:#226b40}.pz-sit{white-space:nowrap;font-weight:600}</style></head>
+<body data-transacao="painel_prazos"><main class="page">
+<h5 class="mb-1"><i class="bi bi-alarm me-2"></i><?= $e($L('Próximos prazos', 'Upcoming deadlines', 'Próximos plazos')) ?></h5>
+<div class="hint small"><?= $e($L('O que está sob a sua responsabilidade e vence nos próximos 30 dias ou já venceu.', 'What is under your responsibility and is due in the next 30 days or is already overdue.', 'Lo que está bajo su responsabilidad y vence en los próximos 30 días o ya venció.')) ?></div>
+<div class="pz-chips"><?php foreach ($titulos as $sit => [$tt, $ic, $cls]): ?><button type="button" class="pz-chip pz-<?= $cls ?>" data-pz-grupo="<?= $e($sit) ?>" data-pz-rotulo="<?= $e($tt) ?>"><i class="bi <?= $ic ?>"></i><?= $e($tt) ?> <strong><?= count($grupos[$sit]) ?></strong></button><?php endforeach; ?></div>
+<?php greenPortalGridLocal([
+    'transaction' => 'painel_prazos', 'fragment_class' => 'pz-grid', 'id' => 'prazosGrid',
+    'columns' => [
+        'SITUACAO' => ['label' => $L('Situação', 'Status', 'Situación'), 'filter' => 'select', 'width' => '150px'],
+        'PRAZO' => ['label' => $L('Prazo', 'Due', 'Plazo'), 'width' => '170px'],
+        'TIPO' => ['label' => $L('Tipo', 'Type', 'Tipo'), 'filter' => 'select', 'width' => '190px'],
+        'ITEM' => ['label' => $L('Item', 'Item', 'Ítem')],
+        'DETALHE' => ['label' => $L('Detalhe', 'Detail', 'Detalle')],
+    ],
+    'rows' => $rows, 'default_sort' => ['PRAZO', 'asc'], 'buttons' => ['columns' => true], 'extras' => $extras, 'double_click_action' => 'abrir',
+    'initial_group' => $foco,
+    'empty' => $L('Nenhum prazo próximo. Quando um item sob sua responsabilidade estiver perto de vencer, ele aparece aqui.', 'No upcoming deadlines. When an item under your responsibility is close to its due date, it shows here.', 'Ningún plazo próximo. Cuando un ítem bajo su responsabilidad esté por vencer, aparecerá aquí.'),
+]); ?>
+</main><?php greenPortalGridLocalScripts(); ?>
 <script src="../assets/js/painel-lateral.js?v=2"></script>
-<?php if (($_GET['foco'] ?? '') === 'hoje'): ?><script>(function(){var g=document.getElementById('grupo-hoje');if(g)g.scrollIntoView();})();</script><?php endif; ?></body></html>
+<script>
+(function () {
+  // Cartões: filtram o grid pela situação (clicar de novo limpa); o "×" da barra também limpa
+  var sec = document.querySelector('.pz-grid'), chips = [].slice.call(document.querySelectorAll('[data-pz-grupo]'));
+  function marcar(v) { chips.forEach(function (c) { c.classList.toggle('ativo', c.getAttribute('data-pz-grupo') === v); }); }
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      var v = c.classList.contains('ativo') ? '' : c.getAttribute('data-pz-grupo');
+      sec.dispatchEvent(new CustomEvent('grid-local-grupo', { detail: { valor: v, rotulo: c.getAttribute('data-pz-rotulo') } })); marcar(v);
+    });
+  });
+  sec.addEventListener('click', function (ev) { if (ev.target.closest('.grid-local-grupo-aviso')) marcar(''); });
+  marcar(<?= json_encode($foco[0]) ?>);
+}());
+</script></body></html>

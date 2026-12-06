@@ -6,6 +6,8 @@ declare(strict_types=1);
  * com filtro). Ações dos planos de ação em que o usuário logado é o responsável: Condicionantes de licenças (li_planodeacao),
  * Fornecedores (fo_planodeacao) e Não Conformidades (nc_planodeacao), pela vw_minhas_acoes. Só aparecem os módulos que o perfil
  * pode ver. Situação pelo % (100 = concluída) e pelo prazo. Clicar na ação abre o plano de ação no módulo, onde ela é atualizada.
+ * 06/12/2026: grid padrão do portal (barra de ícones + Ajuda, Buscar no grid, filtro e ordenação por coluna, Colunas, paginação);
+ * os cartões filtram pela situação (abre em "Em aberto"); Abrir na barra (linha selecionada) ou duplo clique, como aba do portal.
  */
 require_once dirname(__DIR__) . '/classes/IdiomaService.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
@@ -87,103 +89,82 @@ $rotSit = [
     'concluida' => $t('sit.concluida', ['pt' => 'Concluída', 'en' => 'Done', 'es' => 'Concluida']),
 ];
 $cont = array_fill_keys(array_keys($rotSit), 0); foreach ($itens as $i) $cont[$i['sit']]++;
-$fmt = static fn(?DateTimeImmutable $d): string => $d ? $d->format('d/m/Y') : '';
+$fmt = static fn(?DateTimeImmutable $d): string => $d ? $d->format($idioma === 'en' ? 'm/d/Y' : 'd/m/Y') : '';
 $theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
 session_write_close();
+require_once dirname(__DIR__) . '/components/grid_local.php';
+$sinal = ['atrasada' => 'vencido', 'vence' => 'a-vencer', 'no-prazo' => 'no-prazo'];
+$tituloAbrir = $t('abrir', ['pt' => 'Abrir o plano de ação no módulo', 'en' => 'Open the action plan in the module', 'es' => 'Abrir el plan de acción en el módulo']);
+$rows = [];
+foreach ($itens as $i) {
+    $modNome = $modulos[$i['mod']][0] ?? $i['mod'];
+    $acao = mb_strimwidth(trim($i['acao']), 0, 600, '…');
+    $rows[] = [
+        'attrs' => 'data-grupo="' . $e($i['sit'] . ($i['sit'] !== 'concluida' ? ' aberta' : '')) . '"',
+        'open' => $i['url'] !== '' ? ['url' => $i['url'], 'title' => $modNome . ': ' . mb_strimwidth(trim($i['acao']), 0, 40, '…')] : [],
+        'cells' => [
+            'SITUACAO' => ['text' => $rotSit[$i['sit']], 'html' => '<span class="mac-sit ' . $e($i['sit']) . '">' . $e($rotSit[$i['sit']]) . '</span>', 'sort' => (string)$ordemSit[$i['sit']]],
+            'MODULO' => ['text' => $modNome],
+            'ACAO' => ['text' => $acao, 'title' => $acao],
+            'ORIGEM' => ['text' => $i['origem'], 'title' => $i['origem']],
+            'INICIO' => ['text' => $fmt($i['ini']), 'sort' => $i['ini']?->format('Y-m-d') ?? ''],
+            'PRAZO' => ['text' => $fmt($i['fim']), 'html' => greenPortalGridLocalPrazo($fmt($i['fim']), $sinal[$i['sit']] ?? ''), 'sort' => $i['fim']?->format('Y-m-d') ?? '9999-12-31'],
+            'REALIZADO' => ['text' => $i['pct'] . '%', 'html' => '<span class="mac-pct"><i style="width:' . (int)$i['pct'] . '%"></i></span>' . (int)$i['pct'] . '%', 'sort' => sprintf('%03d', $i['pct'])],
+        ],
+    ];
+}
+$abertas = count(array_filter($itens, static fn($i) => $i['sit'] !== 'concluida'));
+$rotAbertas = $t('filtro.abertas', ['pt' => 'Em aberto (não concluídas)', 'en' => 'Open (not done)', 'es' => 'Abiertas (no concluidas)']);
 ?><!doctype html><html lang="<?= $idioma === 'pt' ? 'pt-BR' : $e($idioma) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $e($t('titulo', ['pt' => 'Minhas ações', 'en' => 'My actions', 'es' => 'Mis acciones'])) ?></title>
-<link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet"><link href="../assets/css/app.css?v=3" rel="stylesheet"><link href="../assets/css/main.css?v=15" rel="stylesheet">
+<link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
+<?php greenPortalGridLocalHead(); ?>
 <style>
-body{background:#fff;color:var(--gp-text);font-size:13px}.mac{padding:14px 16px}
-.mac-cards{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.mac-card{border:1px solid var(--gp-border);border-radius:8px;padding:8px 12px;min-width:118px;background:#fff;cursor:pointer;text-align:left}
-.mac-card b{display:block;font-size:20px;line-height:1.1}.mac-card small{color:var(--gp-muted)}.mac-card.ativo{outline:2px solid var(--gp-primary)}
-.mac-card[data-sit=atrasada] b{color:#c0392b}.mac-card[data-sit=vence] b{color:#c47f00}.mac-card[data-sit=concluida] b{color:#2e7d4f}
-.mac-filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.mac-filtros .form-select,.mac-filtros .form-control{width:auto;min-width:180px}
-.mac-tab{width:100%;border-collapse:collapse}.mac-tab th{position:sticky;top:0;background:var(--gp-surface,#f6f8f7);font-weight:600;font-size:12px;border-bottom:1px solid var(--gp-border);padding:7px 8px;text-align:left}
-.mac-tab td{border-bottom:1px solid var(--gp-border);padding:7px 8px;vertical-align:top}.mac-tab tr[data-url]:hover td{background:var(--gp-primary-soft);cursor:pointer}
-.mac-acao{max-width:520px;white-space:pre-line}.mac-orig{max-width:320px;color:var(--gp-muted)}
+.mac{padding:10px 12px;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}.mac .grid-local-fragment{flex:1 1 auto;min-height:0;padding:0;background:transparent}
+.mac-cards{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mac-card{border:1px solid var(--gp-border);border-radius:8px;padding:6px 12px;min-width:112px;background:#fff;cursor:pointer;text-align:left}
+.mac-card b{display:block;font-size:18px;line-height:1.1}.mac-card small{color:var(--gp-muted)}.mac-card.ativo{outline:2px solid var(--gp-primary)}
+.mac-card[data-sit=atrasada] b{color:#c0392b}.mac-card[data-sit=vence] b{color:#c47f00}.mac-card[data-sit=concluida] b{color:#2e7d4f}.mac-card[data-sit=avaliar] b{color:#1f4f9a}
 .mac-sit{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;white-space:nowrap;background:#eef2f0}
-.mac-sit.avaliar{background:#e3ecfb;color:#1f4f9a}.mac-card[data-sit=avaliar] b{color:#1f4f9a}.mac-sit.atrasada{background:#fde4e1;color:#a5281b}.mac-sit.vence{background:#fff1d1;color:#8a5a00}.mac-sit.concluida{background:#dff2e7;color:#226b40}
-.mac-pct{display:inline-block;width:70px;height:6px;border-radius:3px;background:#e5ebe8;vertical-align:middle;margin-right:5px;overflow:hidden}.mac-pct i{display:block;height:100%;background:var(--gp-primary,#3ba179)}
-.mac-vazio{color:var(--gp-muted);padding:20px 4px}
+.mac-sit.avaliar{background:#e3ecfb;color:#1f4f9a}.mac-sit.atrasada{background:#fde4e1;color:#a5281b}.mac-sit.vence{background:#fff1d1;color:#8a5a00}.mac-sit.concluida{background:#dff2e7;color:#226b40}
+.mac-pct{display:inline-block;width:56px;height:6px;border-radius:3px;background:#e5ebe8;vertical-align:middle;margin-right:5px;overflow:hidden}.mac-pct i{display:block;height:100%;background:var(--gp-primary,#3ba179)}
 </style></head>
 <body class="theme-<?= $e($theme) ?>" data-transacao="minhas_acoes"><main class="mac">
-<?php if ($erro): ?><div class="alert alert-warning"><?= $e($erro) ?></div><?php endif; ?>
+<?php if ($erro): ?><div class="alert alert-warning py-2"><?= $e($erro) ?></div><?php endif; ?>
 <div class="mac-cards">
+  <button type="button" class="mac-card" data-sit="aberta"><b><?= (int)$abertas ?></b><small><?= $e($t('filtro.abertas_curto', ['pt' => 'Em aberto', 'en' => 'Open', 'es' => 'Abiertas'])) ?></small></button>
   <?php foreach ($rotSit as $k => $r): ?><button type="button" class="mac-card" data-sit="<?= $e($k) ?>"><b><?= (int)$cont[$k] ?></b><small><?= $e($r) ?></small></button><?php endforeach; ?>
 </div>
-<div class="mac-filtros">
-  <select class="form-select form-select-sm" id="macModulo" aria-label="<?= $e($t('filtro.modulo', ['pt' => 'Módulo', 'en' => 'Module', 'es' => 'Módulo'])) ?>">
-    <option value=""><?= $e($t('filtro.todos_modulos', ['pt' => 'Todos os módulos', 'en' => 'All modules', 'es' => 'Todos los módulos'])) ?></option>
-    <?php foreach ($modulos as $k => $m) if ($m[1]): ?><option value="<?= $e($k) ?>"><?= $e($m[0]) ?></option><?php endif; ?>
-  </select>
-  <select class="form-select form-select-sm" id="macSituacao" aria-label="<?= $e($t('filtro.situacao', ['pt' => 'Situação', 'en' => 'Status', 'es' => 'Situación'])) ?>">
-    <option value="abertas" selected><?= $e($t('filtro.abertas', ['pt' => 'Em aberto (não concluídas)', 'en' => 'Open (not done)', 'es' => 'Abiertas (no concluidas)'])) ?></option>
-    <option value=""><?= $e($t('filtro.todas', ['pt' => 'Todas', 'en' => 'All', 'es' => 'Todas'])) ?></option>
-    <?php foreach ($rotSit as $k => $r): ?><option value="<?= $e($k) ?>"><?= $e($r) ?></option><?php endforeach; ?>
-  </select>
-  <input type="search" class="form-control form-control-sm" id="macBusca" placeholder="<?= $e($t('filtro.busca', ['pt' => 'Buscar na ação ou na origem', 'en' => 'Search action or source', 'es' => 'Buscar en la acción o el origen'])) ?>">
-  <small class="text-muted" id="macTotal"></small>
-  <button type="button" class="btn btn-sm btn-link ms-auto p-0" data-open-ajuda title="<?= $e($t('ajuda', ['pt' => 'Ajuda desta tela (F1)', 'en' => 'Help for this screen (F1)', 'es' => 'Ayuda de esta pantalla (F1)'])) ?>"><i class="bi bi-question-circle me-1"></i><?= $e($t('ajuda_curta', ['pt' => 'Ajuda', 'en' => 'Help', 'es' => 'Ayuda'])) ?></button>
-</div>
-<table class="mac-tab">
-  <thead><tr>
-    <th><?= $e($t('col.situacao', ['pt' => 'Situação', 'en' => 'Status', 'es' => 'Situación'])) ?></th>
-    <th><?= $e($t('col.modulo', ['pt' => 'Módulo', 'en' => 'Module', 'es' => 'Módulo'])) ?></th>
-    <th><?= $e($t('col.acao', ['pt' => 'Ação', 'en' => 'Action', 'es' => 'Acción'])) ?></th>
-    <th><?= $e($t('col.origem', ['pt' => 'Origem', 'en' => 'Source', 'es' => 'Origen'])) ?></th>
-    <th><?= $e($t('col.inicio', ['pt' => 'Início', 'en' => 'Start', 'es' => 'Inicio'])) ?></th>
-    <th><?= $e($t('col.prazo', ['pt' => 'Prazo', 'en' => 'Deadline', 'es' => 'Plazo'])) ?></th>
-    <th><?= $e($t('col.realizado', ['pt' => 'Realizado', 'en' => 'Progress', 'es' => 'Realizado'])) ?></th>
-  </tr></thead>
-  <tbody>
-  <?php foreach ($itens as $i): ?>
-    <tr data-mod="<?= $e($i['mod']) ?>" data-sit="<?= $e($i['sit']) ?>"<?= $i['url'] ? ' data-url="' . $e($i['url']) . '" title="' . $e($t('abrir', ['pt' => 'Abrir o plano de ação no módulo', 'en' => 'Open the action plan in the module', 'es' => 'Abrir el plan de acción en el módulo'])) . '"' : '' ?>>
-      <td><span class="mac-sit <?= $e($i['sit']) ?>"><?= $e($rotSit[$i['sit']]) ?></span></td>
-      <td><?= $e($modulos[$i['mod']][0] ?? $i['mod']) ?></td>
-      <td class="mac-acao"><?= $e(mb_strimwidth(trim($i['acao']), 0, 600, '…')) ?></td>
-      <td class="mac-orig"><?= $e($i['origem']) ?></td>
-      <td><?= $e($fmt($i['ini'])) ?></td>
-      <td><?= $e($fmt($i['fim'])) ?></td>
-      <td><span class="mac-pct"><i style="width:<?= (int)$i['pct'] ?>%"></i></span><?= (int)$i['pct'] ?>%</td>
-    </tr>
-  <?php endforeach; ?>
-  </tbody>
-</table>
-<div class="mac-vazio" id="macVazio" hidden><?= $e($t('vazio', ['pt' => 'Nenhuma ação com estes filtros.', 'en' => 'No actions with these filters.', 'es' => 'Ninguna acción con estos filtros.'])) ?></div>
-</main>
+<?php greenPortalGridLocal([
+    'transaction' => 'minhas_acoes', 'fragment_class' => 'mac-grid', 'id' => 'minhasAcoesGrid',
+    'columns' => [
+        'SITUACAO' => ['label' => $t('col.situacao', ['pt' => 'Situação', 'en' => 'Status', 'es' => 'Situación']), 'filter' => 'select', 'width' => '140px'],
+        'MODULO' => ['label' => $t('col.modulo', ['pt' => 'Módulo', 'en' => 'Module', 'es' => 'Módulo']), 'filter' => 'select', 'width' => '170px'],
+        'ACAO' => ['label' => $t('col.acao', ['pt' => 'Ação', 'en' => 'Action', 'es' => 'Acción'])],
+        'ORIGEM' => ['label' => $t('col.origem', ['pt' => 'Origem', 'en' => 'Source', 'es' => 'Origen'])],
+        'INICIO' => ['label' => $t('col.inicio', ['pt' => 'Início', 'en' => 'Start', 'es' => 'Inicio']), 'width' => '100px'],
+        'PRAZO' => ['label' => $t('col.prazo', ['pt' => 'Prazo', 'en' => 'Deadline', 'es' => 'Plazo']), 'width' => '110px'],
+        'REALIZADO' => ['label' => $t('col.realizado', ['pt' => 'Realizado', 'en' => 'Progress', 'es' => 'Realizado']), 'filter' => 'none', 'width' => '110px'],
+    ],
+    'rows' => $rows, 'open_button' => true, 'open_in_tab' => true, 'buttons' => ['columns' => true],
+    'initial_group' => ['aberta', $rotAbertas],
+    'empty' => $t('vazio', ['pt' => 'Nenhuma ação com estes filtros.', 'en' => 'No actions with these filters.', 'es' => 'Ninguna acción con estos filtros.']),
+]); ?>
+</main><?php greenPortalGridLocalScripts(); ?>
 <script>
 (function () {
-  var mod = document.getElementById('macModulo'), sit = document.getElementById('macSituacao'), busca = document.getElementById('macBusca'),
-      linhas = [].slice.call(document.querySelectorAll('.mac-tab tbody tr')), total = document.getElementById('macTotal'), vazio = document.getElementById('macVazio'),
-      rotTotal = <?= json_encode($t('total', ['pt' => '{n} ação(ões)', 'en' => '{n} action(s)', 'es' => '{n} acción(es)']), JSON_UNESCAPED_UNICODE) ?>;
-  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
-  function aplicar() {
-    var m = mod.value, s = sit.value, q = norm(busca.value), n = 0;
-    linhas.forEach(function (tr) {
-      var ok = (!m || tr.getAttribute('data-mod') === m)
-        && (!s || (s === 'abertas' ? tr.getAttribute('data-sit') !== 'concluida' : tr.getAttribute('data-sit') === s))
-        && (!q || norm(tr.textContent).indexOf(q) >= 0);
-      tr.hidden = !ok; if (ok) n++;
+  // Cartões: filtram o grid pela situação (clicar de novo volta para "Em aberto"); o "×" da barra mostra todas
+  var sec = document.querySelector('.mac-grid'), cards = [].slice.call(document.querySelectorAll('.mac-card'));
+  function marcar(v) { cards.forEach(function (c) { c.classList.toggle('ativo', c.getAttribute('data-sit') === v); }); }
+  cards.forEach(function (c) {
+    c.addEventListener('click', function () {
+      var v = c.classList.contains('ativo') && c.getAttribute('data-sit') !== 'aberta' ? 'aberta' : c.getAttribute('data-sit');
+      var alvo = cards.filter(function (x) { return x.getAttribute('data-sit') === v; })[0];
+      sec.dispatchEvent(new CustomEvent('grid-local-grupo', { detail: { valor: v, rotulo: alvo ? alvo.querySelector('small').textContent : v } })); marcar(v);
     });
-    [].forEach.call(document.querySelectorAll('.mac-card'), function (c) { c.classList.toggle('ativo', c.getAttribute('data-sit') === s); });
-    total.textContent = rotTotal.replace('{n}', n); vazio.hidden = n > 0;
-  }
-  [mod, sit].forEach(function (el) { el.addEventListener('change', aplicar); });
-  busca.addEventListener('input', aplicar);
-  [].forEach.call(document.querySelectorAll('.mac-card'), function (c) {
-    c.addEventListener('click', function () { sit.value = sit.value === c.getAttribute('data-sit') ? 'abertas' : c.getAttribute('data-sit'); aplicar(); });
   });
-  document.querySelector('.mac-tab tbody').addEventListener('click', function (ev) {
-    var tr = ev.target.closest('tr[data-url]'); if (!tr) return;
-    var url = tr.getAttribute('data-url'), titulo = tr.children[1].textContent + ' — ' + tr.children[2].textContent.slice(0, 40), host = window.top || window;
-    try {
-      if (typeof host.greenPortalOpenTab === 'function') { host.greenPortalOpenTab('acao-' + tr.getAttribute('data-mod') + '-' + url.replace(/[^a-z0-9]+/gi, '-').slice(-40), '../principal/' + url, titulo); return; }
-    } catch (e) {}
-    window.open(url, '_blank');
-  });
-  aplicar();
+  sec.addEventListener('click', function (ev) { if (ev.target.closest('.grid-local-grupo-aviso')) marcar(''); });
+  marcar('aberta');
 }());
 </script></body></html>

@@ -69,34 +69,52 @@ if ($perm['ver_todas']) $filtros[] = 'TODAS';
 <title><?= $h($T['titulo']) ?></title>
 <link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2">
 <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2">
-<link rel="stylesheet" href="../assets/css/design-system.css?v=3">
+<?php require_once dirname(__DIR__) . '/components/grid_local.php'; greenPortalGridLocalHead(); ?>
 <link rel="stylesheet" href="../assets/css/comentarios-documentos.css?v=3">
-<style>.cd-sit-lido{background:#d1e7dd;color:#0f5132}.cd-sit-atrasado{background:#f8d7da;color:#842029}.ld-agrupar{display:inline-flex;align-items:center;gap:5px;color:#33463e}.ld-barra{display:inline-block;width:70px;height:6px;background:#eef2f0;border-radius:3px;vertical-align:middle;margin-right:5px;overflow:hidden}.ld-barra span{display:block;height:100%;background:#2f7d5b}</style>
+<style>.dp{padding:10px 12px;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}.dp .grid-local-fragment{flex:1 1 auto;min-height:0;padding:0;background:transparent}.dp .grid-local-fragment[hidden]{display:none!important}
+.dp .cd-topo{margin-bottom:6px}.dp-filtros .btn{white-space:nowrap}.dp td[data-column="DOCUMENTO"] .cd-ctx{margin-top:2px}
+.cd-sit-lido,.cd-sit-concluido{background:#d1e7dd;color:#0f5132}.cd-sit-atrasado,.cd-sit-recusado,.cd-sit-erro{background:#f8d7da;color:#842029}.cd-sit-em_andamento,.cd-sit-preparando,.cd-sit-finalizando{background:#e0ecff;color:#1a3d7c}
+.ld-agrupar{display:inline-flex;align-items:center;gap:5px;color:#33463e;font-size:12px;white-space:nowrap}.ld-barra{display:inline-block;width:56px;height:6px;background:#eef2f0;border-radius:3px;vertical-align:middle;margin-right:5px;overflow:hidden}.ld-barra span{display:block;height:100%;background:#2f7d5b}</style>
 </head>
-<body>
-<div class="cd">
+<body data-transacao="LEITURA_DOCUMENTOS">
+<main class="dp cd">
     <header class="cd-topo"<?= $embutida ? ' hidden' : '' ?>>
         <div class="cd-titulo"><span class="cd-icone" aria-hidden="true"><i class="bi bi-person-check"></i></span><div><h1><?= $h($T['titulo']) ?></h1><p><?= $h($T['subtitulo']) ?></p></div></div>
-        <button type="button" class="btn btn-sm btn-outline-info" data-open-transacao-ajuda data-help-transaction="LEITURA_DOCUMENTOS" title="<?= $h($T['ajuda']) ?>" aria-label="<?= $h($T['ajuda']) ?>"><i class="bi bi-question-circle" aria-hidden="true"></i></button>
     </header>
-    <div class="cd-barra">
-        <div class="btn-group btn-group-sm" role="group">
-            <?php foreach ($filtros as $i => $f): ?><button type="button" class="btn btn-outline-success<?= $i === 0 ? ' active' : '' ?>" data-ld-filtro="<?= $f ?>"><?= $h($T[$f]) ?></button><?php endforeach; ?>
-        </div>
-        <label class="ld-agrupar" data-ld-agrupar-caixa hidden><input type="checkbox" class="form-check-input m-0" data-ld-agrupar> <?= $h($T['agrupar']) ?></label>
-        <input type="search" class="form-control form-control-sm cd-busca" data-ld-busca placeholder="<?= $h($T['buscar']) ?>" aria-label="<?= $h($T['buscar']) ?>">
-        <span class="cd-total" data-ld-total></span>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-ld-csv><i class="bi bi-filetype-csv me-1" aria-hidden="true"></i><?= $h($T['csv']) ?></button>
-    </div>
-    <div class="cd-tabela-caixa">
-        <table class="cd-tabela">
-            <thead data-ld-cabecalho></thead>
-            <tbody data-ld-linhas><tr><td class="cd-msg"><?= $h($T['carregando']) ?></td></tr></tbody>
-        </table>
-    </div>
-</div>
+<?php
+// 06/12/2026: grid padrão do portal (barra de ícones + Ajuda, Buscar no grid, filtro e ordenação por coluna, Colunas, paginação);
+// os filtros da lista ficam na barra; Abrir na barra (linha selecionada) ou duplo clique
+$txtAbrir = IdiomaService::t('home.abrir', ['pt' => 'Abrir', 'en' => 'Open', 'es' => 'Abrir']);
+$botaoAbrir = '<button type="button" class="btn btn-sm btn-outline-primary grid-crud-button" data-grid-acao-linha="abrir" disabled title="' . $h($txtAbrir) . '" aria-label="' . $h($txtAbrir) . '"><i class="bi bi-box-arrow-up-right"></i></button>';
+$grupoFiltros = '<span class="btn-group btn-group-sm dp-filtros" role="group">';
+foreach ($filtros as $i => $f) $grupoFiltros .= '<button type="button" class="btn btn-outline-success' . ($i === 0 ? ' active' : '') . '" data-ld-filtro="' . $h($f) . '">' . $h($T[$f]) . '</button>';
+$grupoFiltros .= '</span>';
+$botaoCsv = '<button type="button" class="btn btn-sm btn-outline-secondary grid-crud-button" data-ld-csv title="' . $h($T['csv']) . '" aria-label="' . $h($T['csv']) . '"><i class="bi bi-filetype-csv"></i></button>';
+$agrupar = '<label class="ld-agrupar" data-ld-agrupar-caixa hidden><input type="checkbox" class="form-check-input m-0" data-ld-agrupar> ' . $h($T['agrupar']) . '</label>';
+greenPortalGridLocal([
+    'transaction' => 'LEITURA_DOCUMENTOS', 'fragment_class' => 'ld-grid', 'id' => 'leiturasGrid', 'rows' => [],
+    'columns' => [
+        'DOCUMENTO' => ['label' => $T['documento']], 'PESSOA' => ['label' => $T['pessoa'], 'filter' => 'select', 'width' => '160px'],
+        'SITUACAO' => ['label' => $T['situacao'], 'filter' => 'select', 'width' => '115px'], 'PEDIDO_POR' => ['label' => $T['pedido_por'], 'filter' => 'select', 'width' => '150px'],
+        'PEDIDO_EM' => ['label' => $T['pedido_em'], 'width' => '100px'], 'PRAZO' => ['label' => $T['prazo'], 'width' => '100px'], 'LIDO_EM' => ['label' => $T['lido_em'], 'width' => '125px'],
+    ],
+    'buttons' => ['columns' => true], 'extras' => $botaoAbrir . $botaoCsv . $grupoFiltros . $agrupar, 'double_click_action' => 'abrir', 'empty' => $T['carregando'],
+]);
+// visão agrupada por documento (Pedidas por mim / Todas): segundo grid, mostrado quando "Agrupar por documento" está marcado
+echo str_replace('<section ', '<section hidden ', (static function () use ($T, $botaoAbrir, $botaoCsv, $grupoFiltros, $agrupar): string { ob_start(); greenPortalGridLocal([
+    'transaction' => 'LEITURA_DOCUMENTOS', 'fragment_class' => 'ld-grid-doc', 'id' => 'leiturasDocGrid', 'rows' => [],
+    'columns' => [
+        'DOCUMENTO' => ['label' => $T['documento']], 'PEDIDOS' => ['label' => $T['pedidos'], 'filter' => 'none', 'width' => '90px'],
+        'LERAM' => ['label' => $T['leram'], 'filter' => 'none', 'width' => '90px'], 'FALTAM' => ['label' => $T['faltam'], 'filter' => 'none', 'width' => '90px'],
+        'ATRASADOS' => ['label' => $T['atrasados'], 'filter' => 'none', 'width' => '90px'], 'PROGRESSO' => ['label' => '%', 'filter' => 'none', 'width' => '120px'],
+    ],
+    'extras' => $botaoAbrir . $botaoCsv . $grupoFiltros . $agrupar, 'double_click_action' => 'abrir', 'empty' => $T['carregando'],
+]); return (string)ob_get_clean(); })());
+?>
+</main>
+<?php greenPortalGridLocalScripts(); ?>
 <script>window.LD = <?= json_encode(['api' => 'api/visualizador_leitura.php', 'idioma' => $idioma, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
-<script src="../assets/js/ajuda-transacao.js?v=2"></script>
-<script src="../assets/js/leituras-documentos.js?v=3"></script>
+<script src="../assets/js/documentos-painel.js?v=1"></script>
+<script src="../assets/js/leituras-documentos.js?v=4"></script>
 </body>
 </html>

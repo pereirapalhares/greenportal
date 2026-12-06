@@ -67,10 +67,14 @@
     $('[data-clear-alerts]').on('click', function (event) {
         event.preventDefault();
         var idioma = window.greenPortalIdioma || 'pt', question = idioma === 'en' ? 'Clear all alerts?' : idioma === 'es' ? '¿Limpiar todas las alertas?' : 'Limpar todos os alertas?';
-        if (!window.confirm(question)) return;
         var $button = $(this);
-        $button.prop('disabled', true);
-        $.post((window.greenPortalBaseUrl || '') + '/principal/alertas_limpar.php', { limpar: 1 }).always(function () { $button.prop('disabled', false); loadAlerts(); });
+        var limpar = function () {
+            $button.prop('disabled', true);
+            $.post((window.greenPortalBaseUrl || '') + '/principal/alertas_limpar.php', { limpar: 1 }).always(function () { $button.prop('disabled', false); loadAlerts(); });
+        };
+        // 06/12/2026: confirmação na mensagem do portal (sem o confirm() nativo)
+        if (window.GreenPortalPopups && window.GreenPortalPopups.mensagem && document.getElementById('greenPortalMensagemModal')) window.GreenPortalPopups.mensagem({ titulo: question, mensagem: question, icone: 'bi-question-circle', confirmar: limpar });
+        else if (window.GPDialogo) window.GPDialogo.confirmar(question, limpar);
     });
 }(jQuery));
 

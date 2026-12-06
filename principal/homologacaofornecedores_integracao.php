@@ -187,7 +187,7 @@ if (isset($_GET['decisao'])) {
         $st = ['APROVADA' => $T('st.aprovada', ['pt' => 'Aprovada', 'en' => 'Approved', 'es' => 'Aprobada']), 'REPROVADA' => $T('st.reprovada', ['pt' => 'Reprovada', 'en' => 'Rejected', 'es' => 'Rechazada'])][(string)$i['STATUS']] ?? (string)$i['STATUS'];
         echo '<div class="alert alert-light border small">' . $e($st) . ($i['DECIDIDA_EM'] ? ' · ' . $e($dt((string)$i['DECIDIDA_EM'], true)) : '') . ($i['VALIDADE_ATE'] ? ' · ' . $e($T('valida_ate', ['pt' => 'válida até', 'en' => 'valid until', 'es' => 'válida hasta'])) . ' ' . $e($dt((string)$i['VALIDADE_ATE'])) : '') . ($i['MOTIVO'] ? '<br>' . $e($i['MOTIVO']) : '') . '</div>';
     }
-    echo '</main>' . $estadoJs() . '<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/js/integracao-funcionarios.js?v=1"></script></body></html>';
+    echo '</main>' . $estadoJs() . '<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/js/dialogo-portal.js?v=1"></script><script src="../assets/js/integracao-funcionarios.js?v=2"></script></body></html>';
     exit;
 }
 
@@ -217,7 +217,7 @@ if (isset($_GET['config'])) {
     echo '<table class="table table-sm ifn-cfg"><thead><tr><th>' . $e($T('config.c.tipo', ['pt' => 'Tipo de funcionário', 'en' => 'Employee type', 'es' => 'Tipo de empleado'])) . '</th><th>' . $e($T('config.c.questionario', ['pt' => 'Questionário', 'en' => 'Questionnaire', 'es' => 'Cuestionario'])) . '</th><th style="width:100px">' . $e($T('config.c.nota', ['pt' => 'Nota mínima (%)', 'en' => 'Minimum (%)', 'es' => 'Nota mínima (%)'])) . '</th><th style="width:100px">' . $e($T('config.c.validade', ['pt' => 'Validade (meses)', 'en' => 'Validity (months)', 'es' => 'Validez (meses)'])) . '</th><th style="width:90px">' . $e($T('config.c.link', ['pt' => 'Link (dias)', 'en' => 'Link (days)', 'es' => 'Enlace (días)'])) . '</th><th style="width:60px">' . $e($T('config.c.ativo', ['pt' => 'Ativo', 'en' => 'Active', 'es' => 'Activo'])) . '</th><th style="width:90px"></th></tr></thead><tbody data-ifn-cfg-linhas>';
     foreach ($cfgs as $c) echo $linha($c);
     echo '</tbody></table>' . ($podeEditar ? '<button type="button" class="btn btn-sm btn-outline-success" data-ifn-cfg-nova><i class="bi bi-plus-lg me-1"></i>' . $e($T('config.nova', ['pt' => 'Nova linha', 'en' => 'New row', 'es' => 'Nueva fila'])) . '</button><template data-ifn-cfg-modelo>' . $linha([]) . '</template>' : '')
-        . '<div class="small mt-2" data-ifn-msg></div></main>' . $estadoJs() . '<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/js/integracao-funcionarios.js?v=1"></script></body></html>';
+        . '<div class="small mt-2" data-ifn-msg></div></main>' . $estadoJs() . '<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/js/dialogo-portal.js?v=1"></script><script src="../assets/js/integracao-funcionarios.js?v=2"></script></body></html>';
     exit;
 }
 
@@ -297,4 +297,4 @@ greenPortalGridLocal(['transaction' => 'homologacaofornecedores_integracao', 'fr
     'empty' => $T('vazio', ['pt' => 'Nenhum funcionário.', 'en' => 'No employees.', 'es' => 'Ningún empleado.'])]);
 echo $estadoJs(['abrir' => max(0, (int)($_GET['integracao'] ?? 0))]);
 greenPortalGridLocalScripts();
-echo '<script src="../assets/js/integracao-funcionarios.js?v=1"></script></body></html>';
+echo '<script src="../assets/js/dialogo-portal.js?v=1"></script><script src="../assets/js/integracao-funcionarios.js?v=2"></script></body></html>';

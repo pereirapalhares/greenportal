@@ -231,10 +231,11 @@
   var bImp = raiz.querySelector('[data-imprimir]'); if (bImp) bImp.addEventListener('click', function () { window.print(); });
   var bCobrar = raiz.querySelector('[data-cobrar]'), confirmar = false, tConf = null;
   if (bCobrar) {
-    var textoCobrar = bCobrar.innerHTML;
+    // 06/12/2026: confirmação pela mensagem do portal (o botão agora é só ícone, na barra do grid)
+    var msgCobrar = (C.textos && C.textos.confirmar_cobrar) || (document.documentElement.lang === 'en' ? 'Notify the owners of the items in this list?' : document.documentElement.lang === 'es' ? '¿Avisar a los responsables de los ítems de esta lista?' : 'Avisar os responsáveis dos itens desta lista?');
     bCobrar.addEventListener('click', function () {
-      if (!confirmar) { confirmar = true; bCobrar.textContent = 'Clique de novo para avisar os responsáveis'; tConf = window.setTimeout(function () { confirmar = false; bCobrar.innerHTML = textoCobrar; }, 5000); return; }
-      window.clearTimeout(tConf); confirmar = false; bCobrar.innerHTML = textoCobrar; bCobrar.disabled = true;
+      if (!confirmar && window.GPDialogo) { window.GPDialogo.confirmar(msgCobrar, function () { confirmar = true; bCobrar.click(); }); return; }
+      confirmar = false; bCobrar.disabled = true;
       var corpoReq = filtros(); corpoReq.consulta = estado.consulta;
       fetch(C.url + '?acao=cobrar', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': C.csrf }, body: JSON.stringify(corpoReq) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j.message || 'Não foi possível avisar.'); return j; }); })

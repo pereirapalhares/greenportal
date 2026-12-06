@@ -107,7 +107,7 @@
     render();
   }
   function closeDrawer() { try { var top = window.top || window, drawer = top.document.getElementById('greenPortalGuideDrawer'); if (drawer) { drawer.style.display = 'none'; drawer.setAttribute('aria-hidden', 'true'); } } catch (e) {} }
-  function startGuided(index) { var target = reqFrame(); if (!target) { window.alert('A tela de Requisitos Legais não está disponível nesta sessão.'); return; } current = index; step = 0; makeCard(target); closeDrawer(); }
+  function startGuided(index) { var target = reqFrame(); if (!target) { (window.GPDialogo ? window.GPDialogo.aviso('A tela de Requisitos Legais não está disponível nesta sessão.', 'aviso') : null); return; } current = index; step = 0; makeCard(target); closeDrawer(); }
   function openSteps(index) { current = index; step = 0; home.style.display = 'none'; view.classList.add('active'); renderPanelStep(); }
   function backHome() { current = null; view.classList.remove('active'); home.style.display = 'block'; }
   root.addEventListener('click', function (event) {

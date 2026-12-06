@@ -59,34 +59,57 @@ $cont = [];
 foreach ($linhas as $l) { $k = $l['situacao'] !== '' ? $l['situacao'] : '—'; $cont[$k] = ($cont[$k] ?? 0) + 1; }
 $tom = static fn(string $s): string => match (true) { str_starts_with($s, 'Atendido') => 'success', str_starts_with($s, 'Parcial') => 'warning', str_starts_with($s, 'Não') => 'danger', default => 'secondary' };
 $titulo = $T('titulo', 'Atendimento legal do fornecedor', 'Supplier legal compliance', 'Atención legal del proveedor') . ($codForn > 0 && $linhas ? ' — ' . $linhas[0]['forn'] : '');
+// 06/12/2026: grid padrão do portal (barra de ícones + Ajuda, Buscar no grid, filtro e ordenação por coluna, paginação); CSV e
+// impressão na barra; o CSV leva as linhas filtradas
+require_once dirname(__DIR__) . '/components/grid_local.php';
+$idiomaAl = IdiomaService::idioma();
+$naoAval = $T('nao_avaliado', 'Não avaliado', 'Not assessed', 'No evaluado');
+$colsAl = [];
+if ($codForn <= 0) $colsAl['FORN'] = ['label' => $T('c.forn', 'Fornecedor', 'Supplier', 'Proveedor'), 'filter' => 'select'];
+$colsAl += [
+    'UNIDADE' => ['label' => $T('c.unidade', 'Unidade', 'Unit', 'Unidad'), 'filter' => 'select'], 'LEI' => ['label' => $T('c.lei', 'Lei', 'Law', 'Ley'), 'width' => '120px'],
+    'REQUISITO' => ['label' => $T('c.requisito', 'Requisito', 'Requirement', 'Requisito')], 'ATENDIDO' => ['label' => $T('c.atendido', 'Avaliação', 'Assessment', 'Evaluación'), 'filter' => 'select'],
+    'SITUACAO' => ['label' => $T('c.situacao', 'Situação consolidada', 'Consolidated status', 'Situación consolidada'), 'filter' => 'select'], 'PCT' => ['label' => '%', 'filter' => 'none', 'width' => '60px'],
+    'RISCO' => ['label' => $T('c.risco', 'Risco', 'Risk', 'Riesgo'), 'filter' => 'select', 'width' => '100px'],
+];
+$rowsAl = [];
+foreach ($linhas as $l) {
+    $at = $l['atendido'] === 'Não avaliado' ? $naoAval : $l['atendido'];
+    $cells = [
+        'UNIDADE' => ['text' => $l['unidade']], 'LEI' => ['text' => $l['lei']], 'REQUISITO' => ['text' => $l['requisito'], 'title' => $l['requisito']], 'ATENDIDO' => ['text' => $at],
+        'SITUACAO' => ['text' => $l['situacao'] ?: '—', 'html' => '<span class="badge text-bg-' . $tom($l['situacao']) . '">' . $e($l['situacao'] ?: '—') . '</span>'],
+        'PCT' => ['text' => $l['pct'], 'sort' => str_pad((string)(int)$l['pct'], 3, '0', STR_PAD_LEFT)], 'RISCO' => ['text' => $l['risco']],
+    ];
+    if ($codForn <= 0) $cells = ['FORN' => ['text' => $l['forn']]] + $cells;
+    $rowsAl[] = ['cells' => $cells];
+}
+$btnAl = '<button type="button" class="btn btn-sm btn-outline-success grid-crud-button" id="alCsv" title="CSV" aria-label="CSV"><i class="bi bi-filetype-csv"></i></button>'
+    . '<button type="button" class="btn btn-sm btn-outline-secondary grid-crud-button" onclick="window.print()" title="' . $e($T('imprimir', 'Imprimir / PDF', 'Print / PDF', 'Imprimir / PDF')) . '" aria-label="' . $e($T('imprimir', 'Imprimir / PDF', 'Print / PDF', 'Imprimir / PDF')) . '"><i class="bi bi-printer"></i></button>';
 ?><!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title><?= $e($titulo) ?></title>
-<link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet"><link href="../assets/css/app.css?v=2" rel="stylesheet">
-<style>body{font-size:12.5px;padding:12px}table td,table th{vertical-align:top}@media print{.no-print{display:none!important}body{padding:0}}</style></head>
-<body>
-<div class="d-flex align-items-center gap-2 mb-2">
-  <h5 class="mb-0 me-auto"><i class="bi bi-journal-check me-1"></i><?= $e($titulo) ?></h5>
-  <button type="button" class="btn btn-sm btn-outline-success no-print" id="alCsv"><i class="bi bi-filetype-csv me-1"></i>CSV</button>
-  <button type="button" class="btn btn-sm btn-outline-secondary no-print" onclick="window.print()"><i class="bi bi-printer me-1"></i><?= $e($T('imprimir', 'Imprimir / PDF', 'Print / PDF', 'Imprimir / PDF')) ?></button>
-</div>
-<p class="text-muted small mb-2"><?= $e($T('explica', 'Leis vinculadas ao fornecedor (botão Fornecedores nos Requisitos legais) com a situação de cada requisito na unidade. Emitido em', 'Laws linked to the supplier with the status of each requirement at the unit. Issued on', 'Leyes vinculadas al proveedor con la situación de cada requisito en la unidad. Emitido el')) ?> <?= date('d/m/Y H:i') ?>.</p>
-<?php if ($erro !== ''): ?><div class="alert alert-danger"><?= $e($erro) ?></div><?php endif; ?>
-<?php if ($linhas): ?>
-<div class="d-flex flex-wrap gap-2 mb-2"><?php foreach ($cont as $k => $n): ?><span class="badge text-bg-<?= $tom($k) ?>"><?= $e($k) ?>: <?= $n ?></span><?php endforeach; ?><span class="badge text-bg-light border"><?= $e($T('total', 'Total', 'Total', 'Total')) ?>: <?= count($linhas) ?></span></div>
-<table class="table table-sm table-striped" id="alTabela"><thead><tr>
-<?php if ($codForn <= 0): ?><th><?= $e($T('c.forn', 'Fornecedor', 'Supplier', 'Proveedor')) ?></th><?php endif; ?>
-<th><?= $e($T('c.unidade', 'Unidade', 'Unit', 'Unidad')) ?></th><th><?= $e($T('c.lei', 'Lei', 'Law', 'Ley')) ?></th><th><?= $e($T('c.requisito', 'Requisito', 'Requirement', 'Requisito')) ?></th>
-<th><?= $e($T('c.atendido', 'Avaliação', 'Assessment', 'Evaluación')) ?></th><th><?= $e($T('c.situacao', 'Situação consolidada', 'Consolidated status', 'Situación consolidada')) ?></th><th>%</th><th><?= $e($T('c.risco', 'Risco', 'Risk', 'Riesgo')) ?></th></tr></thead><tbody>
-<?php foreach ($linhas as $l): ?><tr>
-<?php if ($codForn <= 0): ?><td><?= $e($l['forn']) ?></td><?php endif; ?>
-<td><?= $e($l['unidade']) ?></td><td class="text-nowrap"><?= $e($l['lei']) ?></td><td><?= $e($l['requisito']) ?></td><td><?= $e($l['atendido']) ?></td>
-<td><span class="badge text-bg-<?= $tom($l['situacao']) ?>"><?= $e($l['situacao'] ?: '—') ?></span></td><td><?= $e($l['pct']) ?></td><td><?= $e($l['risco']) ?></td></tr>
-<?php endforeach; ?></tbody></table>
-<?php elseif ($erro === ''): ?><div class="alert alert-info"><?= $e($T('vazio', 'Nenhuma lei vinculada a este fornecedor. Vincule em Requisitos legais › Fornecedores.', 'No law linked to this supplier.', 'Ninguna ley vinculada a este proveedor.')) ?></div><?php endif; ?>
+<html lang="<?= $idiomaAl === 'pt' ? 'pt-BR' : $e($idiomaAl) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= $e($titulo) ?></title>
+<link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
+<?php greenPortalGridLocalHead(); ?>
+<style>.al{display:flex;flex-direction:column;height:100vh;padding:8px 12px;box-sizing:border-box}.al .grid-local-fragment{flex:1 1 auto;min-height:0;padding:0;background:transparent}.al td[data-column="REQUISITO"]{white-space:normal}
+@media print{.al{height:auto}.crud-toolbar,.grid-pagination,.column-filter{display:none!important}.al .grid-local-fragment .menu-grid-form{height:auto!important;overflow:visible!important}.menu-grid-scroll{overflow:visible!important}tr[data-row][hidden]{display:table-row!important}}</style></head>
+<body data-transacao="HOMOLOGACAO_FORNECEDOR_FORNECEDOR"><main class="al">
+<p class="text-muted small mb-1"><strong><?= $e($titulo) ?></strong> — <?= $e($T('explica', 'Leis vinculadas ao fornecedor (botão Fornecedores nos Requisitos legais) com a situação de cada requisito na unidade. Emitido em', 'Laws linked to the supplier with the status of each requirement at the unit. Issued on', 'Leyes vinculadas al proveedor con la situación de cada requisito en la unidad. Emitido el')) ?> <?= date($idiomaAl === 'en' ? 'm/d/Y H:i' : 'd/m/Y H:i') ?>.</p>
+<?php if ($erro !== ''): ?><div class="alert alert-danger py-1"><?= $e($erro) ?></div><?php endif; ?>
+<?php if ($linhas): ?><div class="d-flex flex-wrap gap-2 mb-1"><?php foreach ($cont as $k => $n): ?><span class="badge text-bg-<?= $tom($k) ?>"><?= $e($k) ?>: <?= $n ?></span><?php endforeach; ?><span class="badge text-bg-light border"><?= $e($T('total', 'Total', 'Total', 'Total')) ?>: <?= count($linhas) ?></span></div><?php endif; ?>
+<?php greenPortalGridLocal([
+    'transaction' => 'HOMOLOGACAO_FORNECEDOR_FORNECEDOR', 'fragment_class' => 'al-grid', 'id' => 'alTabela',
+    'columns' => $colsAl, 'rows' => $rowsAl, 'buttons' => ['columns' => true], 'extras' => $linhas ? $btnAl : '',
+    'empty' => $T('vazio', 'Nenhuma lei vinculada a este fornecedor. Vincule em Requisitos legais › Fornecedores.', 'No law linked to this supplier. Link it in Legal requirements › Suppliers.', 'Ninguna ley vinculada a este proveedor. Vincúlela en Requisitos legales › Proveedores.'),
+]); ?>
+</main>
+<?php greenPortalGridLocalScripts(); ?>
 <script>
-document.getElementById('alCsv')?.addEventListener('click', function () {
-  var t = document.getElementById('alTabela'); if (!t) return;
-  var csv = Array.prototype.map.call(t.rows, function (r) { return Array.prototype.map.call(r.cells, function (c) { return '"' + c.innerText.replace(/"/g, '""').trim() + '"'; }).join(';'); }).join('\r\n');
+document.addEventListener('click', function (ev) {
+  if (!ev.target.closest('#alCsv')) return;
+  var t = document.getElementById('alTabela'), sec = t.closest('[data-grid-local]');
+  var linhas = sec && sec.gridLocalFiltradas ? sec.gridLocalFiltradas() : Array.prototype.slice.call(t.querySelectorAll('tbody tr[data-row]'));
+  var cab = Array.prototype.map.call(t.querySelectorAll('thead th[data-column] .column-heading > span'), function (s) { return s.textContent.trim(); });
+  var q = function (v) { return '"' + String(v).replace(/"/g, '""').trim() + '"'; };
+  var csv = [cab.map(q).join(';')].concat(linhas.map(function (r) { return Array.prototype.map.call(r.querySelectorAll('td[data-column]'), function (c) { return q(c.innerText); }).join(';'); })).join('\r\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'atendimento_legal_fornecedor.csv'; document.body.appendChild(a); a.click(); a.remove();
 });
 </script>

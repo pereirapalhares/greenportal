@@ -24,7 +24,7 @@ require_once dirname(__DIR__) . '/classes/PermissaoTransacao.php';
 require_once dirname(__DIR__) . '/classes/AuditService.php';
 require_once dirname(__DIR__) . '/classes/ResponsaveisRegras.php';
 $pdo = GreenPortalDatabase::connect(GreenPortalDatabase::env(), (string)$_SESSION['tenant']['banco_dados'], 'GPT');
-if (!UsuarioSessao::atualizar($pdo, $_SESSION)) $sair(401, 'Sessão expirada.');
+if (!UsuarioSessao::atualizar($pdo, $_SESSION)) $sair(401, IdiomaService::t('home.erro.sessao', ['pt' => 'Sessão expirada.', 'en' => 'Your session has expired.', 'es' => 'Su sesión expiró.']));
 $idioma = IdiomaService::idioma();
 $t = static fn(string $c, string $pt, string $en, string $es): string => IdiomaService::t('resp_regras.' . $c, ['pt' => $pt, 'en' => $en, 'es' => $es]);
 $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
@@ -174,10 +174,10 @@ if ($modoRegistro) {
         } else $quem[$u][] = $o === 'REGISTRO' ? $t('origem.registro', 'Responsável do registro', 'Record owner', 'Responsable del registro') : $t('origem.atribuicao', 'Atribuição', 'Assignment', 'Asignación');
     }
 }
-$nomeUsuario = static function (int $id) use ($usuarios, $pdo, $ler): string {
+$nomeUsuario = static function (int $id) use ($usuarios, $pdo, $ler, $t): string {
     if (isset($usuarios[$id])) return $usuarios[$id];
     $u = $ler('usuarios', ['codusuario' => $id])[0] ?? null;
-    return ($u ? (trim((string)($u['nome'] ?? '')) ?: (string)($u['userid'] ?? '')) : '#' . $id) . ' (inativo)';
+    return ($u ? (trim((string)($u['nome'] ?? '')) ?: (string)($u['userid'] ?? '')) : '#' . $id) . ' ' . $t('inativo', '(inativo)', '(inactive)', '(inactivo)');
 };
 $podeAlterar = !empty($perm['pode_incluir']) || !empty($perm['pode_editar']) || !empty($perm['pode_excluir']);
 $titulo = $t('titulo', 'Responsáveis e avisos', 'People responsible and alerts', 'Responsables y avisos') . ' — ' . $tr($cfg['nome']);
@@ -197,7 +197,8 @@ $linha = static function (string $chave, array $r) use ($e, $t, $opcoes, $usuari
     $cod = (int)($r['codregra'] ?? 0);
     $dis = $podeAlterar ? '' : ' disabled';
     $n = 'rows[' . $e($chave) . ']';
-    $h = '<tr data-linha="' . $e($chave) . '">';
+    // 06/12/2026: caixa de seleção (Excluir da barra) no lugar da lixeira de cada linha
+    $h = '<tr data-linha="' . $e($chave) . '"><td class="rr-sel">' . ($podeAlterar ? '<input class="form-check-input js-sel" type="checkbox" aria-label="' . $e($t('selecionar', 'Selecionar', 'Select', 'Seleccionar')) . '">' : '') . '</td>';
     if (!$modoRegistro) {
         if ($temTipo) $h .= '<td><select class="form-select form-select-sm" name="' . $n . '[CODTIPO]"' . $dis . '>' . $opcoes($tipos, (int)($r['codtipo'] ?? 0), $txtTodos, ' ' . $t('excluido', '(excluído)', '(deleted)', '(eliminado)')) . '</select></td>';
         $h .= '<td><select class="form-select form-select-sm" name="' . $n . '[CODUNIDADE]"' . $dis . '>' . $opcoes($unidades, (int)($r['codunidade'] ?? 0), $txtTodas, ' ' . $t('excluida', '(excluída)', '(deleted)', '(eliminada)')) . '</select></td>';
@@ -217,7 +218,7 @@ $linha = static function (string $chave, array $r) use ($e, $t, $opcoes, $usuari
         $c = $cobertura[$cod] ?? null;
         $h .= '<td class="text-nowrap small text-muted">' . ($cod ? $e(sprintf($t('cobre', '%d registro(s) · %d pessoa(s)', '%d record(s) · %d person(s)', '%d registro(s) · %d persona(s)'), (int)($c['registros'] ?? 0), (int)($c['pessoas'] ?? 0))) : '') . '</td>';
     }
-    $h .= '<td>' . ($podeAlterar ? '<button type="button" class="btn btn-sm btn-outline-danger js-excluir" title="' . $e($t('excluir', 'Excluir', 'Delete', 'Eliminar')) . '"><i class="bi bi-trash"></i></button>' : '') . '</td></tr>';
+    $h .= '</tr>';
     return $h;
 };
 ?><!doctype html><html lang="<?= $idioma === 'pt' ? 'pt-BR' : $e($idioma) ?>"><head>
@@ -226,13 +227,15 @@ $linha = static function (string $chave, array $r) use ($e, $t, $opcoes, $usuari
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet"><link href="../assets/css/app.css?v=3" rel="stylesheet">
 <?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?>
 <style>
-body{font-size:13px}.rr{padding:14px 16px}.rr-ajuda{color:var(--gp-muted,#6c757d);max-width:980px}
+html,body{height:100%}body{font-size:13px;margin:0}.rr{padding:14px 16px;height:100vh;box-sizing:border-box;display:flex;flex-direction:column}.rr-ajuda{color:var(--gp-muted,#6c757d);max-width:1180px}
+.rr form{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}.rr-barra{display:flex;align-items:center;margin-bottom:6px}.rr-tabela{flex:1 1 auto;min-height:120px;overflow:auto}
+.rr-tabela thead th{position:sticky;top:0;z-index:2;background:#f4f7f5;white-space:nowrap}.rr-sel{width:34px;text-align:center}.rr-sel .form-check-input{float:none;margin:0}
+.rr tr.rr-marcada td{background:#fdecea}
 .rr table select,.rr table input.form-control{min-width:140px}.rr-avisos .form-check-input{float:none}
 .rr-quem li{margin-bottom:2px}.rr-quem .badge{font-weight:500}
 </style></head>
 <body class="theme-<?= $e($theme) ?>" data-transacao="responsaveis_regras"><main class="rr">
-<h5 class="mb-1 d-flex align-items-center"><i class="bi bi-people me-2"></i><?= $e($titulo) ?>
-<button type="button" class="btn btn-sm btn-link ms-1 p-0" data-open-transacao-ajuda data-help-transaction="responsaveis_regras" title="<?= $e($t('ajuda', 'Ajuda — Responsáveis e avisos', 'Help — People responsible and alerts', 'Ayuda — Responsables y avisos')) ?>"><i class="bi bi-question-circle"></i></button></h5>
+<h5 class="mb-1 d-flex align-items-center"><i class="bi bi-people me-2"></i><?= $e($titulo) ?></h5>
 <?php if ($modoRegistro): ?>
 <div class="mb-2"><b><?= $e($t('registro', 'Registro', 'Record', 'Registro')) ?> <?= $e($registro) ?></b> — <?= $e($item['descricao'] ?? '') ?></div>
 <p class="rr-ajuda small mb-3"><?= $e($t('ajuda.registro', 'Quem você incluir aqui passa a responder só por este registro, somando com o Responsável do registro, as atribuições e as regras do módulo. Grupo: valem os usuários ativos do grupo. Os avisos marcados chegam nos Alertas (e por e-mail, conforme Minha conta › Alertas por e-mail).', 'People added here become responsible for this record only, in addition to the record owner, assignments and module rules. Group: its active users. The checked alerts arrive in Alerts (and by e-mail, per My account › E-mail alerts).', 'Quien incluya aquí pasa a responder solo por este registro, sumándose al Responsable, las asignaciones y las reglas del módulo. Grupo: valen los usuarios activos del grupo. Los avisos marcados llegan a Alertas (y por correo, según Mi cuenta › Alertas por correo).')) ?></p>
@@ -252,40 +255,69 @@ body{font-size:13px}.rr{padding:14px 16px}.rr-ajuda{color:var(--gp-muted,#6c757d
 </div></div>
 <?php endif; ?>
 <form method="post" id="rrForm"><input type="hidden" name="acao" value="salvar"><input type="hidden" name="csrf" value="<?= $e($csrf) ?>">
-<div class="table-responsive border rounded bg-white"><table class="table table-sm align-middle mb-0" id="rrTabela"><thead class="table-light"><tr>
+<?php /* 06/12/2026: barra padrão do portal (ícones: Salvar, Novo, Excluir, Recarregar, Ajuda) no lugar de "Adicionar regra" e "Salvar" */
+require_once dirname(__DIR__) . '/components/botoes_crud.php';
+echo '<div class="crud-toolbar menu-grid-toolbar rr-barra">';
+greenPortalCrudButtons(['transaction' => 'responsaveis_regras', 'form_id' => 'rrForm', 'save' => true, 'new' => true, 'new_attribute' => 'id="rrAdicionar"', 'duplicate' => false,
+    'delete' => true, 'delete_attribute' => 'id="rrExcluir"', 'reload' => true, 'export' => false, 'columns' => false,
+    'permission' => ['pode_incluir' => !empty($perm['pode_incluir']), 'pode_editar' => !empty($perm['pode_editar']) || !empty($perm['pode_incluir']), 'pode_excluir' => !empty($perm['pode_excluir'])]]);
+echo '<span class="small text-muted ms-2" id="rrPendente" hidden>' . $e($t('pendente', 'Alterações não salvas', 'Unsaved changes', 'Cambios sin guardar')) . '</span></div>'; ?>
+<div class="table-responsive border rounded bg-white rr-tabela"><table class="table table-sm align-middle mb-0" id="rrTabela"><thead class="table-light"><tr>
+<th class="rr-sel"><?php if ($podeAlterar): ?><input class="form-check-input" type="checkbox" id="rrTodos" title="<?= $e($t('selecionar_todas', 'Selecionar todas', 'Select all', 'Seleccionar todas')) ?>" aria-label="<?= $e($t('selecionar_todas', 'Selecionar todas', 'Select all', 'Seleccionar todas')) ?>"><?php endif; ?></th>
 <?php if (!$modoRegistro): ?><?php if ($temTipo): ?><th><?= $e($tr($cfg['tipo_rotulo'])) ?></th><?php endif; ?><th><?= $e($t('unidade', 'Unidade', 'Unit', 'Unidad')) ?></th><?php endif; ?>
 <th><?= $e($t('destino', 'Destino', 'Target', 'Destino')) ?></th><th><?= $e($t('responsavel', 'Responsável', 'Responsible', 'Responsable')) ?></th><th><?= $e($t('avisos', 'Avisos', 'Alerts', 'Avisos')) ?></th><th class="text-center"><?= $e($t('ativa', 'Ativa', 'Active', 'Activa')) ?></th><th><?= $e($t('observacao', 'Observação', 'Note', 'Observación')) ?></th>
-<?php if (!$modoRegistro): ?><th><?= $e($t('cobertura', 'Cobre hoje', 'Covers today', 'Cubre hoy')) ?></th><?php endif; ?><th></th></tr></thead>
+<?php if (!$modoRegistro): ?><th><?= $e($t('cobertura', 'Cobre hoje', 'Covers today', 'Cubre hoy')) ?></th><?php endif; ?></tr></thead>
 <tbody><?php foreach ($regras as $r) echo $linha((string)(int)$r['codregra'], $r); ?>
 <?php if (!$regras): ?><tr class="rr-vazio"><td colspan="10" class="text-muted py-3"><?= $e($modoRegistro ? $t('vazio.registro', 'Nenhum responsável próprio deste registro.', 'No people responsible for this record only.', 'Ningún responsable propio de este registro.') : $t('vazio.modulo', 'Nenhuma regra ainda.', 'No rules yet.', 'Ninguna regla aún.')) ?></td></tr><?php endif; ?>
 </tbody></table></div>
 <template id="rrModelo"><?= $linha('__N__', []) ?></template>
-<?php if ($podeAlterar): ?>
-<div class="d-flex justify-content-between mt-3">
-<?php if (!empty($perm['pode_incluir'])): ?><button type="button" class="btn btn-sm btn-outline-primary" id="rrAdicionar"><i class="bi bi-plus-lg me-1"></i><?= $e($modoRegistro ? $t('adicionar.pessoa', 'Adicionar responsável', 'Add person', 'Agregar responsable') : $t('adicionar.regra', 'Adicionar regra', 'Add rule', 'Agregar regla')) ?></button><?php else: ?><span></span><?php endif; ?>
-<button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1"></i><?= $e($t('salvar', 'Salvar', 'Save', 'Guardar')) ?></button></div>
-<?php else: ?><div class="alert alert-warning mt-3 py-2"><?= $e($t('so_consulta', 'Seu perfil só consulta os responsáveis deste módulo.', 'Your profile can only view the people responsible for this module.', 'Su perfil solo consulta los responsables de este módulo.')) ?></div><?php endif; ?>
+<?php if (!$podeAlterar): ?><div class="alert alert-warning mt-2 py-2"><?= $e($t('so_consulta', 'Seu perfil só consulta os responsáveis deste módulo.', 'Your profile can only view the people responsible for this module.', 'Su perfil solo consulta los responsables de este módulo.')) ?></div><?php endif; ?>
 </form></main>
 <script>
 (function () {
-  var tab = document.querySelector('#rrTabela tbody'), seq = 0;
+  // 06/12/2026: Novo, Excluir (linhas marcadas) e Recarregar pela barra padrão; a exclusão vale ao Salvar, como antes
+  var form = document.getElementById('rrForm'), tab = document.querySelector('#rrTabela tbody'), seq = 0, sujo = false,
+      excluir = document.getElementById('rrExcluir'), todos = document.getElementById('rrTodos'), aviso = document.getElementById('rrPendente');
+  function marcarSujo() { sujo = true; if (aviso) aviso.hidden = false; }
+  function marcadas() { return [].slice.call(tab.querySelectorAll('.js-sel:checked')).map(function (c) { return c.closest('tr'); }); }
+  function atualizar() {
+    var n = marcadas().length;
+    tab.querySelectorAll('tr[data-linha]').forEach(function (tr) { var c = tr.querySelector('.js-sel'); tr.classList.toggle('rr-marcada', !!(c && c.checked)); });
+    if (excluir && !excluir.hasAttribute('data-permission-locked')) excluir.disabled = n === 0;
+    if (todos) { var total = tab.querySelectorAll('.js-sel').length; todos.checked = total > 0 && n === total; todos.indeterminate = n > 0 && n < total; }
+  }
   function ligar(tr) {
     var d = tr.querySelector('.js-destino'); if (!d) return;
     d.addEventListener('change', function () { var g = d.value === 'GRUPO'; tr.querySelector('.js-usuario').classList.toggle('d-none', g); tr.querySelector('.js-grupo').classList.toggle('d-none', !g); });
   }
   tab.querySelectorAll('tr[data-linha]').forEach(ligar);
+  tab.addEventListener('change', function (ev) { if (ev.target.classList.contains('js-sel')) atualizar(); else marcarSujo(); });
+  tab.addEventListener('input', function (ev) { if (!ev.target.classList.contains('js-sel')) marcarSujo(); });
+  if (todos) todos.addEventListener('change', function () { tab.querySelectorAll('.js-sel').forEach(function (c) { c.checked = todos.checked; }); atualizar(); });
   var add = document.getElementById('rrAdicionar');
   if (add) add.addEventListener('click', function () {
     var vazio = tab.querySelector('.rr-vazio'); if (vazio) vazio.remove();
     var html = document.getElementById('rrModelo').innerHTML.split('__N__').join('novo_' + (++seq));
     var corpo = document.createElement('tbody'); corpo.innerHTML = html;
-    var tr = corpo.firstElementChild; tab.appendChild(tr); ligar(tr);
+    var tr = corpo.firstElementChild; tab.appendChild(tr); ligar(tr); marcarSujo(); atualizar();
+    tr.scrollIntoView({ block: 'nearest' }); var campo = tr.querySelector('select:not([disabled]),input.form-control'); if (campo) campo.focus();
   });
-  tab.addEventListener('click', function (ev) {
-    var b = ev.target.closest('.js-excluir'); if (!b) return;
-    var tr = b.closest('tr'), k = tr.getAttribute('data-linha');
-    if (/^\d+$/.test(k)) { var h = document.createElement('input'); h.type = 'hidden'; h.name = 'rows[' + k + '][_delete]'; h.value = '1'; document.getElementById('rrForm').appendChild(h); }
-    tr.remove();
+  if (excluir) excluir.addEventListener('click', function () {
+    marcadas().forEach(function (tr) {
+      var k = tr.getAttribute('data-linha');
+      if (/^\d+$/.test(k)) { var h = document.createElement('input'); h.type = 'hidden'; h.name = 'rows[' + k + '][_delete]'; h.value = '1'; form.appendChild(h); }
+      tr.remove();
+    });
+    marcarSujo(); atualizar();
   });
+  form.addEventListener('submit', function () { sujo = false; });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.rr-barra [data-reload-grid]'); if (!b) return;
+    ev.preventDefault();
+    var ir = function () { sujo = false; window.location.replace(String(window.location.href).replace(/#.*$/, '')); };
+    if (sujo && window.GPDialogo) window.GPDialogo.confirmar(<?= json_encode($t('recarregar_confirma', 'Há alterações não salvas. Recarregar e descartá-las?', 'There are unsaved changes. Reload and discard them?', 'Hay cambios sin guardar. ¿Recargar y descartarlos?'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>, ir);
+    else ir();
+  });
+  atualizar();
 }());
-</script><script src="../assets/js/ajuda-transacao.js?v=1"></script></body></html>
+</script></body></html>

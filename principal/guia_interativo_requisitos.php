@@ -51,6 +51,6 @@ $usuario = (string)($_SESSION['usuario']['nome'] ?? '');
   </section>
 </main>
 <script>window.greenGuideRequirements=<?= $json($tarefas) ?>;</script>
-<script src="../assets/js/guia-drawer.js?v=8"></script>
+<script src="../assets/js/dialogo-portal.js?v=1"></script><script src="../assets/js/guia-drawer.js?v=8d"></script>
 </body>
 </html>

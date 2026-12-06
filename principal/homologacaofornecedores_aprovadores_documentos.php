@@ -165,21 +165,26 @@ $linha = static function (string $chave, array $r) use ($e, $t, $opcoes, $criter
 <?php if ($msg !== ''): ?><div class="alert alert-success py-2"><?= $e($msg) ?></div><?php endif; ?>
 <?php foreach ($erros as $er): ?><div class="alert alert-danger py-2 mb-1"><?= $e($er) ?></div><?php endforeach; ?>
 <form method="post" id="haForm"><input type="hidden" name="acao" value="salvar"><input type="hidden" name="csrf" value="<?= $e($csrf) ?>">
+<?php
+// 06/12/2026: barra padrão do portal (ícones: Novo, Salvar, Recarregar, Ajuda) no lugar dos botões de texto
+require_once dirname(__DIR__) . '/components/botoes_crud.php';
+echo '<div class="crud-toolbar menu-grid-toolbar mb-2">';
+greenPortalCrudButtons(['transaction' => 'homologacaofornecedores_aprovadores_documentos', 'form_id' => 'haForm', 'save' => $podeAlterar, 'new' => $podeAlterar && !empty($perm['pode_incluir']),
+    'new_attribute' => 'id="haAdicionar"', 'duplicate' => false, 'delete' => false, 'reload' => true, 'export' => false, 'columns' => false]);
+echo '</div>';
+?>
 <div class="table-responsive border rounded bg-white"><table class="table table-sm align-middle mb-0" id="haTabela"><thead class="table-light"><tr>
 <th><?= $e($t('documento', 'Documento exigido', 'Required document', 'Documento exigido')) ?></th><th><?= $e($t('destino', 'Destino', 'Target', 'Destino')) ?></th><th><?= $e($t('aprovador', 'Aprovador', 'Approver', 'Aprobador')) ?></th><th class="text-center"><?= $e($t('ativa', 'Ativa', 'Active', 'Activa')) ?></th><th></th></tr></thead>
 <tbody><?php foreach ($regras as $r) echo $linha((string)(int)$r['codaprovador'], $r); ?>
 <?php if (!$regras): ?><tr class="ha-vazio"><td colspan="5" class="text-muted py-3"><?= $e($t('vazio', 'Nenhuma regra: os documentos ficam com o responsável pelo fornecedor.', 'No rules: documents stay with the supplier owner.', 'Ninguna regla: los documentos siguen con el responsable del proveedor.')) ?></td></tr><?php endif; ?>
 </tbody></table></div>
 <template id="haModelo"><?= $linha('__N__', []) ?></template>
-<?php if ($podeAlterar): ?>
-<div class="d-flex justify-content-between mt-3">
-<?php if (!empty($perm['pode_incluir'])): ?><button type="button" class="btn btn-sm btn-outline-primary" id="haAdicionar"><i class="bi bi-plus-lg me-1"></i><?= $e($t('adicionar', 'Adicionar aprovador', 'Add approver', 'Agregar aprobador')) ?></button><?php else: ?><span></span><?php endif; ?>
-<button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1"></i><?= $e($t('salvar', 'Salvar', 'Save', 'Guardar')) ?></button></div>
-<?php else: ?><div class="alert alert-warning mt-3 py-2"><?= $e($t('so_consulta', 'Seu perfil só consulta os aprovadores.', 'Your profile can only view the approvers.', 'Su perfil solo consulta los aprobadores.')) ?></div><?php endif; ?>
+<?php if (!$podeAlterar): ?><div class="alert alert-warning mt-3 py-2"><?= $e($t('so_consulta', 'Seu perfil só consulta os aprovadores.', 'Your profile can only view the approvers.', 'Su perfil solo consulta los aprobadores.')) ?></div><?php endif; ?>
 </form></main>
 <script>
 (function () {
   var tab = document.querySelector('#haTabela tbody'), seq = 0;
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-reload-grid]')) { e.preventDefault(); location.reload(); } });
   function ligar(tr) {
     var d = tr.querySelector('.js-destino'); if (!d) return;
     d.addEventListener('change', function () { var g = d.value === 'GRUPO'; tr.querySelector('.js-usuario').classList.toggle('d-none', g); tr.querySelector('.js-grupo').classList.toggle('d-none', !g); });

@@ -45,6 +45,8 @@ if (!function_exists('greenPortalCrudButtons')) {
         $lockedTitle = $escape($permissionTitle);
 
         echo '<link rel="stylesheet" href="../assets/css/botoes-crud.css?v=4">';
+        // 06/12/2026: diálogos do portal (GPDialogo) no lugar de alert/confirm/prompt nativos (o script ignora a segunda carga)
+        echo '<script src="../assets/js/dialogo-portal.js?v=1"></script>';
         echo '<div class="crud-actions crud-actions-standard" data-crud-buttons>';
         if ($include('save')) {
             $locked = !$allowed('pode_editar') && !$allowed('pode_incluir');

@@ -22,22 +22,27 @@
             render();
             var abrir = Number($m.attr('data-abrir')) || 0;
             if (abrir) { $m.attr('data-abrir', '0'); detalhe(abrir); }
-        }).fail(function (x) { $m.find('[data-pag-linhas]').html('<tr><td colspan="7" class="text-danger">' + esc((x.responseJSON || {}).message || T.erro) + '</td></tr>'); });
+        }).fail(function (x) { window.GPDialogo.aviso((x.responseJSON || {}).message || T.erro, 'erro'); });
     }
     function render() {
         var busca = $.trim(String($m.find('[data-pag-busca]').val() || '')).toLowerCase();
         var cont = {}; itens.forEach(function (i) { cont[i.situacao] = (cont[i.situacao] || 0) + 1; });
         $m.find('[data-pag-resumo]').html('<span data-pag-filtro=""' + (filtro ? '' : ' class="ativo"') + '>' + esc(fmt(T.total, { n: itens.length })) + '</span>'
             + ORDEM.filter(function (s) { return cont[s]; }).map(function (s) { return '<span data-pag-filtro="' + s + '"' + (filtro === s ? ' class="ativo"' : '') + '>' + situacao(s) + ' ' + cont[s] + '</span>'; }).join(''));
-        var lista = itens.filter(function (i) {
-            return (!filtro || i.situacao === filtro) && (!busca || (String(i.usuario) + ' ' + String(i.login) + ' ' + String(i.gestor || '')).toLowerCase().indexOf(busca) >= 0);
-        }).sort(function (a, b) { return (ORDEM.indexOf(a.situacao) - ORDEM.indexOf(b.situacao)) || String(a.usuario).localeCompare(String(b.usuario)); });
+        // 06/12/2026: grid padrão do portal (grid-local.js v9): busca, filtro e ordenação ficam no grid; o resumo filtra a coluna Situação
+        var ordem = function (s) { var n = ORDEM.indexOf(s); return n < 0 ? 9 : n; };
+        var lista = itens.slice().sort(function (a, b) { return (ordem(a.situacao) - ordem(b.situacao)) || String(a.usuario).localeCompare(String(b.usuario)); });
+        var td = function (col, html, sortv) { return '<td data-column="' + col + '"' + (sortv != null ? ' data-sort-value="' + esc(sortv) + '"' : '') + '>' + html + '</td>'; };
         var html = lista.map(function (i) {
-            var acao = i.codperfilatrib ? '<button type="button" class="btn btn-sm ' + (i.pode_decidir ? 'btn-success' : 'btn-outline-secondary') + '" data-pag-ver="' + i.codperfilatrib + '">' + esc(i.pode_decidir ? T.decidir : T.ver) + '</button>' : '';
-            return '<tr><td>' + esc(i.usuario) + ' <span class="text-muted small">' + esc(i.login) + '</span></td><td>' + (i.gestor ? esc(i.gestor) : '<span class="text-muted">' + esc(T.sem_gestor) + '</span>')
-                + '</td><td>' + situacao(i.situacao) + '</td><td>' + esc(data(i.enviado_em)) + '</td><td>' + esc(data(i.aprovado_em)) + '</td><td>' + esc(data(i.valido_ate)) + '</td><td class="text-end">' + acao + '</td></tr>';
+            return '<tr data-row>' + td('USUARIO', esc(i.usuario) + ' <span class="text-muted small">' + esc(i.login) + '</span>' + (i.codperfilatrib ? '<span class="d-none" data-linha-acoes><button type="button" data-linha-acao="ver" data-pag-ver="' + i.codperfilatrib + '"></button></span>' : ''))
+                + td('GESTOR', i.gestor ? esc(i.gestor) : '<span class="text-muted">' + esc(T.sem_gestor) + '</span>')
+                + td('SITUACAO', situacao(i.situacao), String(ordem(i.situacao)))
+                + td('ENVIADO', esc(data(i.enviado_em)), i.enviado_em || '') + td('APROVADO', esc(data(i.aprovado_em)), i.aprovado_em || '') + td('VALIDO', esc(data(i.valido_ate)), i.valido_ate || '') + '</tr>';
         }).join('');
-        $m.find('[data-pag-linhas]').html(html || '<tr><td colspan="7" class="text-muted">' + esc(T.nada) + '</td></tr>');
+        var sec = $('#perfisAtribuicoesGrid').closest('[data-grid-local]')[0];
+        if (sec && sec.gridLocalLinhas) sec.gridLocalLinhas(html);
+        var $sel = $('#perfisAtribuicoesGrid [data-column-filter="SITUACAO"]');
+        if ($sel.length) { $sel.val(filtro ? (T['s_' + filtro] || filtro) : ''); $sel.trigger('change'); }
     }
     function detalhe(id) {
         $.getJSON(api, { action: 'detalhe', id: id }).done(function (r) {
@@ -59,11 +64,11 @@
             $m.find('[data-pag-det-rodape]').prop('hidden', !r.pode_decidir);
             $m.find('[data-pag-motivo]').val(''); $m.find('[data-pag-msg]').text('');
             $m.find('[data-pag-detalhe]').prop('hidden', false);
-        }).fail(function (x) { window.alert((x.responseJSON || {}).message || T.erro); });
+        }).fail(function (x) { window.GPDialogo.aviso((x.responseJSON || {}).message || T.erro); });
     }
     function fechar() { $m.find('[data-pag-detalhe]').prop('hidden', true); atual = null; }
 
-    $m.on('input', '[data-pag-busca]', render);
+    $(document).on('grid-local-recarregar', function (ev) { ev.preventDefault(); carregar(); });
     $m.on('click', '[data-pag-filtro]', function () { filtro = String($(this).attr('data-pag-filtro') || ''); render(); });
     $m.on('click', '[data-pag-ver]', function () { detalhe(Number($(this).attr('data-pag-ver'))); });
     $m.on('click', '[data-pag-fechar]', fechar);

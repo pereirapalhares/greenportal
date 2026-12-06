@@ -41,7 +41,7 @@
                             else { $m.find('[data-ifn-link]').trigger('select'); try { host.document.execCommand('copy'); ok(); } catch (e) { /* seleção manual */ } }
                         });
                         $m.find('[data-ifn-abrir-aqui]').off('click').on('click', function () { popup(T.link_titulo + ' — ' + ($b.attr('data-nome') || ''), r.url); });
-                    } else window.prompt(T.link_titulo, r.url);
+                    } else if (window.GPDialogo) window.GPDialogo.copiar(r.url, T.link_titulo);
                     window.setTimeout(function () { window.location.reload(); }, 400);
                 });
             };
