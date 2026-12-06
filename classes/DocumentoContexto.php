@@ -33,6 +33,7 @@ final class DocumentoContexto
             'fornecedorcriterios' => self::x('fornecedor', 'Documento de fornecedor', 'Supplier document', 'Documento de proveedor'),
             'funcionariocriterios' => self::x('funcionario', 'Documento de funcionário', 'Employee document', 'Documento de empleado'),
             'funcionariotreinamentos' => self::x('func_trein', 'Treinamento de funcionário', 'Employee training', 'Capacitación de empleado'),
+            'ncocorrencia', 'naoconformidades' => self::x('nc', 'Não conformidade', 'Nonconformity', 'No conformidad'),
             default => self::x('registro', 'Registro', 'Record', 'Registro') . ' (' . $tipo . ')',
         };
     }
@@ -113,7 +114,7 @@ final class DocumentoContexto
                     if ($cfg !== null) {
                         $row = array_change_key_case(GreenPortalDatabase::call($pdo, 'CALL sp_crud_select(:t,:f,NULL,1,0)', ['t' => $cfg['table'], 'f' => json_encode([$cfg['field'] => $valor])])[0] ?? [], CASE_UPPER);
                         $nome = '';
-                        foreach (['CODIGO', 'TITULO', 'DSCTREINAMENTO', 'DSCINFRAESTRUTURA', 'NUMERO', 'DESCRICAO', 'NOME'] as $c) if (trim((string)($row[$c] ?? '')) !== '') $nome .= ($nome !== '' ? ' — ' : '') . trim((string)$row[$c]);
+                        foreach (['NRANO', 'CODIGO', 'TITULO', 'DSCLICENCA', 'DSCTREINAMENTO', 'DSCTIPONAOCONFORMIDADE', 'DSCINFRAESTRUTURA', 'NUMERO', 'DESCRICAO', 'NOME'] as $c) if (trim((string)($row[$c] ?? '')) !== '') $nome .= ($nome !== '' ? ' — ' : '') . trim((string)$row[$c]);
                         $ctx['texto'] = self::corta($nome, 160);
                     }
                     if ($ctx['texto'] === '') $ctx['texto'] = '#' . $valor;

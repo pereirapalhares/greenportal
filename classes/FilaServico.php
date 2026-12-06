@@ -224,6 +224,11 @@ final class FilaServico
                 try { require_once __DIR__ . '/VisualizadorAssinatura.php'; VisualizadorAssinatura::retornoFila($p); }
                 catch (Throwable $e) { $log('FILA assinatura ' . $id . ' retorno: ' . $e->getMessage()); }
             }
+            // Migração 448: relatório final da NC pronto → anexos da ocorrência + pedido de assinatura da política de documentos
+            if (($p['extra']['retorno'] ?? '') === 'politica' && is_file(__DIR__ . '/DocumentoPolitica.php')) {
+                try { require_once __DIR__ . '/DocumentoPolitica.php'; DocumentoPolitica::retornoFila($p); }
+                catch (Throwable $e) { $log('FILA politica ' . $id . ' retorno: ' . $e->getMessage()); }
+            }
             $feitos++;
         }
         return $feitos;

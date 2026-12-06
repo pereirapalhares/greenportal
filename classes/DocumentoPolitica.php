@@ -25,7 +25,14 @@ require_once __DIR__ . '/VisualizadorAssinatura.php';
 final class DocumentoPolitica
 {
     public const CLASSES = ['PUBLICA', 'INTERNA', 'CONFIDENCIAL', 'RESTRITA'];
-    public const ORIGENS = ['QUEM_ENVIOU', 'EMITENTE', 'REVISOR', 'APROVADOR', 'RESPONSAVEIS', 'USUARIO'];
+    public const ORIGENS = ['QUEM_ENVIOU', 'EMITENTE', 'REVISOR', 'APROVADOR', 'RESPONSAVEIS', 'USUARIO', 'RESP_PARTICIPANTES', 'GESTOR', 'RESPONSAVEL'];
+    /** Migração 448: áreas da política => origens de signatários que fazem sentido em cada uma */
+    public const AREAS = [
+        'CONTROLES' => ['QUEM_ENVIOU', 'EMITENTE', 'REVISOR', 'APROVADOR', 'RESPONSAVEIS', 'USUARIO'],
+        'LICENCAS' => ['RESPONSAVEIS', 'QUEM_ENVIOU', 'USUARIO'],
+        'TREINAMENTOS' => ['QUEM_ENVIOU', 'RESPONSAVEIS', 'RESP_PARTICIPANTES', 'USUARIO'],
+        'NC' => ['GESTOR', 'RESPONSAVEL', 'EMITENTE', 'USUARIO'],
+    ];
     private static array $cache = [];
 
     private static function call(PDO $pdo, string $sql, array $p = []): array
@@ -58,18 +65,47 @@ final class DocumentoPolitica
     }
 
     // ------------------------------------------------------------------ regras
-    /** Regras da empresa por codtipocontrole (0 = padrão), com os signatários já decodificados. */
-    public static function regras(PDO $pdo): array
+    /** Regras da área por código do tipo (0 = padrão), com os signatários já decodificados (sem a migração 448: tudo é CONTROLES). */
+    public static function regras(PDO $pdo, string $area = 'CONTROLES'): array
     {
         $k = spl_object_id($pdo) . ':regras';
-        if (isset(self::$cache[$k])) return self::$cache[$k];
-        $out = [];
-        if (self::disponivel($pdo)) foreach (self::sel($pdo, 'vw_doc_politica', [], 2000) as $r) {
-            $r['signatarios'] = json_decode((string)($r['signatarios'] ?? ''), true) ?: [];
-            $r['gatilhos'] = json_decode((string)($r['gatilhos'] ?? ''), true) ?: [];
-            $out[(int)$r['codtipocontrole']] = $r;
+        if (!isset(self::$cache[$k])) {
+            $todas = [];
+            if (self::disponivel($pdo)) foreach (self::sel($pdo, 'vw_doc_politica', [], 2000) as $r) {
+                $r['area'] = strtoupper((string)($r['area'] ?? 'CONTROLES')) ?: 'CONTROLES';
+                $r['signatarios'] = json_decode((string)($r['signatarios'] ?? ''), true) ?: [];
+                $r['gatilhos'] = json_decode((string)($r['gatilhos'] ?? ''), true) ?: [];
+                $todas[$r['area']][(int)$r['codtipocontrole']] = $r;
+            }
+            self::$cache[$k] = $todas;
         }
-        return self::$cache[$k] = $out;
+        return self::$cache[$k][strtoupper($area)] ?? [];
+    }
+
+    /** A migração 448 (coluna area em doc_politica) já foi aplicada nesta empresa? */
+    public static function temAreas(PDO $pdo): bool
+    {
+        $k = spl_object_id($pdo) . ':areas';
+        if (isset(self::$cache[$k])) return self::$cache[$k];
+        try { $q = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doc_politica' AND COLUMN_NAME = 'area'"); $n = (int)$q->fetchColumn(); $q->closeCursor(); }
+        catch (Throwable) { $n = 0; }
+        return self::$cache[$k] = $n > 0;
+    }
+
+    /** Todas as regras (as de todas as áreas), para a tela. */
+    public static function todasRegras(PDO $pdo): array
+    {
+        $out = [];
+        foreach (array_keys(self::AREAS) as $a) foreach (self::regras($pdo, $a) as $r) $out[] = $r;
+        return $out;
+    }
+
+    /** Regra ligada da área para o tipo (a do tipo, mesmo desligada, vale mais que a padrão). */
+    public static function regraDe(PDO $pdo, string $area, int $tipo): ?array
+    {
+        $regras = self::regras($pdo, $area);
+        $r = $regras[$tipo] ?? $regras[0] ?? null;
+        return $r !== null && (int)$r['ativo'] === 1 && (int)$r['nova_versao'] === 1 ? $r : null;
     }
 
     public static function limparCache(): void { self::$cache = []; }
@@ -151,9 +187,14 @@ final class DocumentoPolitica
      * $quemEnviou: QUEM_ENVIOU (gatilho 1); na revisão periódica QUEM_ENVIOU vira o Emitente.
      * Devolve também 'faltando' com as origens que não acharam ninguém (ex.: Revisor em branco no documento).
      */
-    public static function signatarios(PDO $pdo, string $banco, array $regra, int $coddoc, int $quemEnviou): array
+    public static function signatarios(PDO $pdo, string $banco, array $regra, int $coddoc, int $quemEnviou, string $area = 'CONTROLES'): array
     {
-        $doc = self::documento($pdo, $coddoc) ?? [];
+        // migração 448: $coddoc é o registro da área (documento, licença, treinamento ou ocorrência)
+        $area = strtoupper($area);
+        $doc = $area === 'CONTROLES' ? (self::documento($pdo, $coddoc) ?? []) : [];
+        $nc = [];
+        if ($area === 'NC') { try { $q = $pdo->prepare('SELECT CODUSUARIO_EMISSOR, CODUSUARIO_GESTOR, CODUSUARIO_RESPONSAVEL FROM vw_nc_ocorrencia WHERE CODOCORRENCIA = ?'); $q->execute([$coddoc]); $nc = $q->fetch(PDO::FETCH_ASSOC) ?: []; $q->closeCursor(); } catch (Throwable) {} }
+        $areaResp = ['CONTROLES' => 'CONTROLES', 'LICENCAS' => 'LICENCAS', 'TREINAMENTOS' => 'TREINAMENTOS'][$area] ?? 'CONTROLES';
         $porNome = self::usuarios($pdo, $banco);
         $ativos = (new VisualizadorAssinatura($pdo, $banco))->usuarios();
         $doNome = static function (string $nome) use ($porNome): array { $n = mb_strtolower(trim($nome)); return $n === '' ? [] : array_slice($porNome[$n] ?? [], 0, 1); };
@@ -164,11 +205,19 @@ final class DocumentoPolitica
             if (!in_array($papel, VisualizadorAssinatura::PAPEIS, true)) $papel = 'APROVOU';
             $us = match ($origem) {
                 'QUEM_ENVIOU' => $quemEnviou > 0 ? [$quemEnviou] : $doNome((string)($doc['EMITENTE'] ?? '')),
-                'EMITENTE', 'REVISOR', 'APROVADOR' => $doNome((string)($doc[$origem] ?? '')),
-                'USUARIO' => [(int)($item['codusuario'] ?? 0)],
-                'RESPONSAVEIS' => (static function () use ($pdo, $coddoc): array {
+                'EMITENTE' => $area === 'NC' ? [(int)($nc['CODUSUARIO_EMISSOR'] ?? 0)] : $doNome((string)($doc['EMITENTE'] ?? '')),
+                'REVISOR', 'APROVADOR' => $doNome((string)($doc[$origem] ?? '')),
+                'GESTOR' => [(int)($nc['CODUSUARIO_GESTOR'] ?? 0)],
+                'RESPONSAVEL' => [(int)($nc['CODUSUARIO_RESPONSAVEL'] ?? 0)],
+                'RESP_PARTICIPANTES' => (static function () use ($pdo, $coddoc): array {
                     $o = [];
-                    try { foreach (self::sel($pdo, 'vw_resp_acesso', ['AREA' => 'CONTROLES', 'REGISTRO_ID' => $coddoc], 2000) as $r) { $u = (int)(array_change_key_case($r, CASE_UPPER)['CODUSUARIO_ACESSO'] ?? 0); if ($u > 0) $o[$u] = $u; } } catch (Throwable) {}
+                    try { foreach (self::sel($pdo, 'ml_treinamentos_participantes', ['CODTREINAMENTO' => $coddoc], 5000) as $r) { $r = array_change_key_case($r, CASE_UPPER); if ((int)($r['CODTREINAMENTO'] ?? 0) === $coddoc && (int)($r['CODUSUARIO'] ?? 0) > 0) $o[(int)$r['CODUSUARIO']] = (int)$r['CODUSUARIO']; } } catch (Throwable) {}
+                    return array_values($o);
+                })(),
+                'USUARIO' => [(int)($item['codusuario'] ?? 0)],
+                'RESPONSAVEIS' => (static function () use ($pdo, $coddoc, $areaResp): array {
+                    $o = [];
+                    try { foreach (self::sel($pdo, 'vw_resp_acesso', ['AREA' => $areaResp, 'REGISTRO_ID' => $coddoc], 2000) as $r) { $u = (int)(array_change_key_case($r, CASE_UPPER)['CODUSUARIO_ACESSO'] ?? 0); if ($u > 0) $o[$u] = $u; } } catch (Throwable) {}
                     return array_values($o);
                 })(),
                 default => [],
@@ -373,6 +422,123 @@ final class DocumentoPolitica
             }
         }
         return $out;
+    }
+
+    // ------------------------------------------------------------------ etapa 3 (migração 448): licenças, treinamentos, NC
+    /** Código do tipo do registro na área (tipo documental da licença, tipo do treinamento, tipo da NC); 0 se não houver. */
+    private static function tipoDoRegistro(PDO $pdo, string $area, int $valor): int
+    {
+        try {
+            if ($area === 'LICENCAS') foreach (self::sel($pdo, 'li_licencas', ['CODLICENCA' => $valor], 5) as $r) { $r = array_change_key_case($r, CASE_UPPER); if ((int)$r['CODLICENCA'] === $valor) return (int)($r['CODTIPODOCUMENTO'] ?? 0); }
+            if ($area === 'TREINAMENTOS') foreach (self::sel($pdo, 'ml_treinamentos', ['CODTREINAMENTO' => $valor], 5) as $r) { $r = array_change_key_case($r, CASE_UPPER); if ((int)$r['CODTREINAMENTO'] === $valor) return (int)($r['CODTIPOTREINAMENTO'] ?? 0); }
+            if ($area === 'NC') { $q = $pdo->prepare('SELECT CODTIPONAOCONFORMIDADE FROM vw_nc_ocorrencia WHERE CODOCORRENCIA = ?'); $q->execute([$valor]); $t = (int)$q->fetchColumn(); $q->closeCursor(); return $t; }
+        } catch (Throwable) {}
+        return 0;
+    }
+
+    /** Cria o pedido de uma regra de área (sem nada a fazer no fim além de registrar). Devolve ['envelope'] ou ['erro', 'faltando']. */
+    private static function pedidoArea(PDO $pdo, string $banco, string $area, array $regra, string $tipoGed, int $valor, string $arquivo, string $caminho,
+        int $uid, string $nome, string $titulo, string $mensagem, array $ctx, array $origem, array $papelFixo = []): array
+    {
+        $r = self::signatarios($pdo, $banco, $regra, $valor, $uid, $area);
+        $chave = strtoupper($area) . ':' . $valor . ':' . substr(sha1($arquivo), 0, 16);   // chave única (até 120 caracteres)
+        if (!$r['signatarios']) {
+            self::call($pdo, 'CALL sp_doc_politica_aplicar(?,?,?,?,?)', [$chave . ':SEM', null, null, $area . '_SEM_SIGNATARIOS', json_encode(['faltando' => $r['faltando'], 'arquivo' => $arquivo], JSON_UNESCAPED_UNICODE)]);
+            return ['erro' => 'sem_signatarios', 'faltando' => $r['faltando']];
+        }
+        $prazo = (int)($regra['prazo_dias'] ?? 0) > 0 ? date('Y-m-d', strtotime('+' . (int)$regra['prazo_dias'] . ' days')) : null;
+        $svc = new VisualizadorAssinatura($pdo, $banco, $uid, $nome);
+        $env = $svc->criar($tipoGed, $valor, $arquivo, $caminho, [
+            'signatarios' => array_map(static fn($x) => ['codusuario' => $x['codusuario'], 'papel' => $papelFixo[$x['origem']] ?? $x['papel']], $r['signatarios']),
+            'modo' => (string)$regra['modo'], 'exige_leitura' => (int)$regra['exige_leitura'], 'prazo' => $prazo, 'titulo' => mb_substr($titulo, 0, 255), 'mensagem' => $mensagem,
+        ], ['ip' => (string)($ctx['ip'] ?? ''), 'base_url' => (string)($ctx['base_url'] ?? ''), 'rotulos' => (array)($ctx['rotulos'] ?? [])]);
+        $env = self::call($pdo, 'CALL sp_doc_assinatura_origem(?,?,?)', [(int)$env['codenvelope'], json_encode($origem + ['area' => $area, 'valor' => $valor, 'arquivo' => $arquivo, 'uid' => $uid], JSON_UNESCAPED_UNICODE), 'INTERNA'])[0] ?? $env;
+        self::call($pdo, 'CALL sp_doc_politica_aplicar(?,?,?,?,?)', [$chave, (int)$env['codenvelope'], null, $area . '_PEDIDO', json_encode(['codigo' => $env['codigo'], 'signatarios' => count($r['signatarios']), 'faltando' => $r['faltando']], JSON_UNESCAPED_UNICODE)]);
+        return ['envelope' => $env, 'faltando' => $r['faltando']];
+    }
+
+    /**
+     * Licença nova ou renovada (arquivo enviado na licença; api/gestao_arquivos.php depois de LicenseVersionService::createFromUpload):
+     * "Ciente" dos responsáveis da licença. $ctx: uid, nome, arquivo, caminho, ip, base_url, rotulos. null = sem regra.
+     */
+    public static function licencaNova(PDO $pdo, string $banco, int $codlicenca, array $ctx): ?array
+    {
+        if (!self::disponivel($pdo)) return null;
+        $regra = self::regraDe($pdo, 'LICENCAS', self::tipoDoRegistro($pdo, 'LICENCAS', $codlicenca));
+        if ($regra === null) return null;
+        $lic = [];
+        foreach (self::sel($pdo, 'li_licencas', ['CODLICENCA' => $codlicenca], 5) as $r) { $r = array_change_key_case($r, CASE_UPPER); if ((int)$r['CODLICENCA'] === $codlicenca) $lic = $r; }
+        $nomeLic = trim((string)($lic['DSCLICENCA'] ?? '')) ?: ('#' . $codlicenca);
+        $versao = trim((string)($lic['VERSAO'] ?? ''));
+        return self::pedidoArea($pdo, $banco, 'LICENCAS', $regra, 'licencas', $codlicenca, basename((string)$ctx['arquivo']), (string)$ctx['caminho'], (int)($ctx['uid'] ?? 0), (string)($ctx['nome'] ?? ''),
+            'Licença ' . $nomeLic . ($versao !== '' ? ' — versão ' . $versao : '') . ' — ciência',
+            'Licença nova ou renovada (política de documentos): leia o documento e as condicionantes e assine como Ciente.', $ctx, ['gatilho' => 'LICENCA']);
+    }
+
+    /**
+     * Arquivo enviado num treinamento (lista de presença / material; api/gestao_arquivos.php, tipo treinamentos): quem enviou "Elaborou";
+     * responsáveis do treinamento e responsáveis dos participantes (quando usuários) "Ciente". null = sem regra.
+     */
+    public static function treinamentoArquivo(PDO $pdo, string $banco, int $codtreinamento, array $ctx): ?array
+    {
+        if (!self::disponivel($pdo)) return null;
+        $regra = self::regraDe($pdo, 'TREINAMENTOS', self::tipoDoRegistro($pdo, 'TREINAMENTOS', $codtreinamento));
+        if ($regra === null) return null;
+        $tr = [];
+        foreach (self::sel($pdo, 'ml_treinamentos', ['CODTREINAMENTO' => $codtreinamento], 5) as $r) { $r = array_change_key_case($r, CASE_UPPER); if ((int)$r['CODTREINAMENTO'] === $codtreinamento) $tr = $r; }
+        $nomeTr = trim((string)($tr['DSCTREINAMENTO'] ?? '')) ?: ('#' . $codtreinamento);
+        $arq = basename((string)$ctx['arquivo']);
+        return self::pedidoArea($pdo, $banco, 'TREINAMENTOS', $regra, 'treinamentos', $codtreinamento, $arq, (string)$ctx['caminho'], (int)($ctx['uid'] ?? 0), (string)($ctx['nome'] ?? ''),
+            'Treinamento ' . $nomeTr . ' — ' . (string)preg_replace('/^\d{8}_\d{6}_[0-9a-f]{8}_/', '', $arq),
+            'Lista de presença / material do treinamento (política de documentos): quem enviou confirma o conteúdo; os responsáveis dão ciência.', $ctx, ['gatilho' => 'TREINAMENTO']);
+    }
+
+    /**
+     * Não conformidade finalizada (naoconformidades_ocorrencia.php, eficácia "finalizar" → Finalizado): com regra ligada para o tipo da NC,
+     * pede ao serviço o PDF do relatório final ($html, o mesmo do botão PDF); quando fica pronto (retornoFila), o PDF vai para os anexos
+     * da ocorrência e é pedida a assinatura do gestor ("Aprovou"). $ctx: uid, nome, html, nrano, base_url. Devolve o id do pedido ou null.
+     */
+    public static function ncFinalizada(PDO $pdo, string $banco, int $cod, array $ctx): ?string
+    {
+        if (!self::disponivel($pdo)) return null;
+        $regra = self::regraDe($pdo, 'NC', self::tipoDoRegistro($pdo, 'NC', $cod));
+        if ($regra === null || trim((string)($ctx['html'] ?? '')) === '') return null;
+        require_once __DIR__ . '/FilaServico.php';
+        require_once __DIR__ . '/GedStorageService.php';
+        require_once __DIR__ . '/GedTipos.php';
+        // a pasta dos anexos da ocorrência é resolvida aqui, com a sessão (GED legado da empresa); o serviço só copia
+        $storage = new GedStorageService($pdo, GreenPortalDatabase::env(), (array)($ctx['sessao'] ?? []));
+        $pasta = (string)($storage->folders((string)(GedTipos::config('ncocorrencia')['folder'] ?? 'nc_indicacao_ocorrencia'), $cod)[0] ?? '');
+        if ($pasta === '') return null;
+        $dir = FilaServico::pastaArquivos();
+        $base = $dir . DIRECTORY_SEPARATOR . 'nc_final_' . $cod . '_' . bin2hex(random_bytes(4));
+        file_put_contents($base . '.html', (string)$ctx['html']);
+        return FilaServico::pedir('pdf_html', [$base . '.html', $base . '.pdf', 'A4', 'portrait', 'Arial'], $base . '.pdf', null,
+            ['retorno' => 'politica', 'gatilho' => 'NC_ENCERRAMENTO', 'banco' => $banco, 'cod' => $cod, 'uid' => (int)($ctx['uid'] ?? 0), 'nome' => (string)($ctx['nome'] ?? ''),
+             'nrano' => (string)($ctx['nrano'] ?? $cod), 'base_url' => (string)($ctx['base_url'] ?? ''), 'pasta' => $pasta]);
+    }
+
+    /** Retorno do serviço (FilaServico, extra.retorno = 'politica'): relatório final da NC pronto → anexos da ocorrência + pedido de assinatura. */
+    public static function retornoFila(array $job): void
+    {
+        $x = (array)($job['extra'] ?? []);
+        if (($x['gatilho'] ?? '') !== 'NC_ENCERRAMENTO' || ($job['status'] ?? '') !== 'CONCLUIDO') return;
+        $banco = (string)($x['banco'] ?? ''); $cod = (int)($x['cod'] ?? 0);
+        if ($cod < 1 || !preg_match('/^[a-z0-9_]+$/i', $banco) || !is_file((string)$job['saida'])) return;
+        $pasta = (string)($x['pasta'] ?? '');
+        if ($pasta === '' || !preg_match('~[\\\\/]' . $cod . '$~', rtrim($pasta, '\\/'))) return;
+        $pdo = GreenPortalDatabase::connect(GreenPortalDatabase::env(), $banco, 'GPT');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $regra = self::regraDe($pdo, 'NC', self::tipoDoRegistro($pdo, 'NC', $cod));
+        if ($regra === null) return;
+        if (!is_dir($pasta)) @mkdir($pasta, 0775, true);
+        $nr = (string)preg_replace('/[^0-9A-Za-z]+/', '-', (string)($x['nrano'] ?? $cod));
+        $arquivo = date('Ymd_His') . '_' . substr(sha1_file((string)$job['saida']) ?: '00000000', 0, 8) . '_RNC_' . $nr . '_relatorio_final.pdf';
+        $caminho = $pasta . DIRECTORY_SEPARATOR . $arquivo;
+        if (!@copy((string)$job['saida'], $caminho)) { error_log('DocumentoPolitica NC: não copiou o relatório para ' . $pasta); return; }
+        self::pedidoArea($pdo, $banco, 'NC', $regra, 'ncocorrencia', $cod, $arquivo, $caminho, (int)($x['uid'] ?? 0), (string)($x['nome'] ?? ''),
+            'RNC ' . ($x['nrano'] ?? $cod) . ' — relatório final', 'Encerramento da não conformidade (política de documentos): confira o relatório final e assine.',
+            ['base_url' => (string)($x['base_url'] ?? '')], ['gatilho' => 'NC_ENCERRAMENTO']);
     }
 
     // ------------------------------------------------------------------ apoio

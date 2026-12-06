@@ -80,6 +80,34 @@ $T = [
     'a_REVISAO_PEDIDA' => $x('a_rev_ped', 'Revisão pedida', 'Review requested', 'Revisión pedida'),
     'a_REVISAO_SEM_ARQUIVO' => $x('a_rev_sa', 'Revisão sem arquivo vigente', 'Review with no current file', 'Revisión sin archivo vigente'),
     'a_REVISAO_SEM_SIGNATARIOS' => $x('a_rev_ss', 'Revisão sem signatários', 'Review with no signers', 'Revisión sin firmantes'),
+    // Migração 448: áreas
+    'area_CONTROLES' => $x('area_controles', 'Controle de documentos', 'Document control', 'Control de documentos'),
+    'area_LICENCAS' => $x('area_licencas', 'Licenças', 'Licenses', 'Licencias'),
+    'area_TREINAMENTOS' => $x('area_treinamentos', 'Treinamentos', 'Trainings', 'Capacitaciones'),
+    'area_NC' => $x('area_nc', 'Não conformidades', 'Nonconformities', 'No conformidades'),
+    'intro_LICENCAS' => $x('intro_licencas', 'Licença nova ou renovada (arquivo enviado na licença): os responsáveis da licença recebem o pedido para assinar como Ciente. Regra por tipo documental da licença; a Padrão vale para os tipos sem regra própria.', 'New or renewed license (file uploaded to the license): the license owners get a request to sign as Acknowledged. Rule per license document type; the Default applies to types without their own rule.', 'Licencia nueva o renovada (archivo subido a la licencia): los responsables de la licencia reciben el pedido para firmar como Enterado. Regla por tipo documental de la licencia; la Predeterminada vale para los tipos sin regla propia.'),
+    'intro_TREINAMENTOS' => $x('intro_treinamentos', 'Arquivo enviado no treinamento (lista de presença, material): quem enviou assina como Elaborou; os responsáveis do treinamento e os responsáveis dos participantes (quando são usuários do portal) assinam como Ciente. Regra por tipo de treinamento.', 'File uploaded to a training (attendance list, material): the uploader signs as Prepared; the training owners and the participants\' responsible users sign as Acknowledged. Rule per training type.', 'Archivo subido a la capacitación (lista de asistencia, material): quien subió firma como Elaboró; los responsables de la capacitación y los responsables de los participantes (cuando son usuarios del portal) firman como Enterado. Regla por tipo de capacitación.'),
+    'intro_NC' => $x('intro_nc', 'Não conformidade finalizada: o relatório final em PDF vai para os anexos da ocorrência e o gestor recebe o pedido para assinar como Aprovou. Regra por tipo de não conformidade.', 'Nonconformity finalized: the final PDF report goes to the occurrence attachments and the manager gets a request to sign as Approved. Rule per nonconformity type.', 'No conformidad finalizada: el informe final en PDF va a los adjuntos de la ocurrencia y el gestor recibe el pedido para firmar como Aprobó. Regla por tipo de no conformidad.'),
+    'tipo_LICENCAS' => $x('tipo_licencas', 'Tipo documental da licença', 'License document type', 'Tipo documental de la licencia'),
+    'tipo_TREINAMENTOS' => $x('tipo_treinamentos', 'Tipo de treinamento', 'Training type', 'Tipo de capacitación'),
+    'tipo_NC' => $x('tipo_nc', 'Tipo de não conformidade', 'Nonconformity type', 'Tipo de no conformidad'),
+    'g_LICENCAS' => $x('g_licencas', 'Pedir ciência na licença nova ou renovada', 'Ask for acknowledgment on new or renewed license', 'Pedir enterado en licencia nueva o renovada'),
+    'g_TREINAMENTOS' => $x('g_treinamentos', 'Pedir assinatura do arquivo enviado no treinamento', 'Ask for signature of the file uploaded to the training', 'Pedir firma del archivo subido a la capacitación'),
+    'g_NC' => $x('g_nc', 'Relatório final assinado ao finalizar a NC', 'Signed final report when the NC is finalized', 'Informe final firmado al finalizar la NC'),
+    'sigs_d_area' => $x('sigs_d_area', 'Quem não for achado é pulado; sem nenhum signatário, nada é pedido e fica registrado no histórico abaixo.', 'Anyone not found is skipped; with no signer, nothing is requested and it is logged below.', 'Quien no se encuentre se omite; sin ningún firmante, no se pide nada y queda registrado abajo.'),
+    'o_RESPONSAVEIS_LICENCAS' => $x('o_resp_lic', 'Responsáveis da licença (todos)', 'License owners (all)', 'Responsables de la licencia (todos)'),
+    'o_RESPONSAVEIS_TREINAMENTOS' => $x('o_resp_tr', 'Responsáveis do treinamento (todos)', 'Training owners (all)', 'Responsables de la capacitación (todos)'),
+    'o_RESP_PARTICIPANTES' => $x('o_resp_part', 'Responsáveis dos participantes (usuários)', 'Participants\' responsible users', 'Responsables de los participantes (usuarios)'),
+    'o_GESTOR' => $x('o_gestor', 'Gestor da NC', 'NC manager', 'Gestor de la NC'),
+    'o_RESPONSAVEL' => $x('o_responsavel', 'Responsável da NC', 'NC owner', 'Responsable de la NC'),
+    'o_EMITENTE_NC' => $x('o_emitente_nc', 'Emitente da NC', 'NC issuer', 'Emisor de la NC'),
+    'o_QUEM_ENVIOU_AREA' => $x('o_quem_enviou_area', 'Quem enviou o arquivo', 'Who uploaded the file', 'Quien subió el archivo'),
+    'a_LICENCAS_PEDIDO' => $x('a_lic_ped', 'Licença: ciência pedida', 'License: acknowledgment requested', 'Licencia: enterado pedido'),
+    'a_TREINAMENTOS_PEDIDO' => $x('a_tr_ped', 'Treinamento: assinatura pedida', 'Training: signature requested', 'Capacitación: firma pedida'),
+    'a_NC_PEDIDO' => $x('a_nc_ped', 'NC: relatório final para assinar', 'NC: final report to sign', 'NC: informe final para firmar'),
+    'a_LICENCAS_SEM_SIGNATARIOS' => $x('a_lic_ss', 'Licença sem signatários', 'License with no signers', 'Licencia sin firmantes'),
+    'a_TREINAMENTOS_SEM_SIGNATARIOS' => $x('a_tr_ss', 'Treinamento sem signatários', 'Training with no signers', 'Capacitación sin firmantes'),
+    'a_NC_SEM_SIGNATARIOS' => $x('a_nc_ss', 'NC sem signatários', 'NC with no signers', 'NC sin firmantes'),
     'a_SEM_SIGNATARIOS' => $x('a_sem_sig', 'Nova versão sem signatários (seguiu como antes)', 'New version with no signers (went ahead as before)', 'Nueva versión sin firmantes (siguió como antes)'),
 ];
 ?><!doctype html>
@@ -117,12 +145,16 @@ body { background: transparent; font-size: 12.5px; }
 .pd-hist { margin-top: 14px; background: #fff; border: 1px solid #dfe7e3; border-radius: 8px; padding: 8px 10px; }
 .pd-hist table { width: 100%; font-size: 11.5px; } .pd-hist th { color: #4f665c; } .pd-hist td, .pd-hist th { padding: 3px 6px; border-bottom: 1px solid #f0f4f2; vertical-align: top; }
 .pd-msg { margin: 6px 0; }
+.pd-areas { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; border-bottom: 1px solid #dfe7e3; }
+.pd-areas button { border: 1px solid transparent; border-bottom: 0; background: none; padding: 5px 12px; border-radius: 6px 6px 0 0; color: #4f665c; font-size: 12.5px; }
+.pd-areas button.ativa { background: #fff; border-color: #dfe7e3; color: #1d3a2f; font-weight: 600; margin-bottom: -1px; }
 @media (max-width: 900px) { .pd-dupla { grid-template-columns: 1fr; } .pd-sig { grid-template-columns: 22px 1fr; } }
 </style>
 </head>
 <body>
 <div class="pd">
-    <p class="pd-intro"><?= $h($T['intro']) ?></p>
+    <div class="pd-areas" data-pd-areas role="tablist" hidden></div>
+    <p class="pd-intro" data-pd-intro><?= $h($T['intro']) ?></p>
     <div class="alert py-1 px-2 pd-msg" data-pd-msg hidden></div>
     <div class="pd-dupla">
         <div class="pd-lista">
@@ -137,6 +169,6 @@ body { background: transparent; font-size: 12.5px; }
     </div>
 </div>
 <script>window.PD = <?= json_encode(['api' => 'api/politica_documentos.php', 'csrf' => $csrf, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
-<script src="../assets/js/politica-documentos.js?v=1"></script>
+<script src="../assets/js/politica-documentos.js?v=2"></script>
 </body>
 </html>

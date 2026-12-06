@@ -216,7 +216,25 @@ if (isset($_GET['acao'])) {
                 $exigir('eficacia');
                 if (!in_array($sub, ['salvar', 'finalizar', 'recusar'], true)) throw new RuntimeException(ncT('comum.acao_invalida'));
                 $r = $W::chamar($pdo, 'sp_nc_eficacia_salvar', [$codigo, $json, $uid, $sub, $exigePrazo ? 1 : 0, $ad]);
-                $msg = ['salvar' => ncT('oc.msg_verif_gravada'), 'finalizar' => ncT('oc.msg_resultado_aplicado'), 'recusar' => ncT('oc.msg_devolvida_resp')][$sub]; break;
+                $msg = ['salvar' => ncT('oc.msg_verif_gravada'), 'finalizar' => ncT('oc.msg_resultado_aplicado'), 'recusar' => ncT('oc.msg_devolvida_resp')][$sub];
+                // Migração 448 (política de documentos): NC finalizada com regra para o tipo → relatório final em PDF nos anexos + assinatura do gestor
+                if ($sub === 'finalizar' && (string)($r['ETAPA'] ?? '') === 'Finalizado' && is_file(dirname(__DIR__) . '/classes/DocumentoPolitica.php')) {
+                    try {
+                        require_once dirname(__DIR__) . '/classes/DocumentoPolitica.php';
+                        if (DocumentoPolitica::regraDe($pdo, 'NC', (int)$tipo) !== null) {
+                            require_once dirname(__DIR__) . '/classes/NaoConformidadeRelatorio.php';
+                            require_once __DIR__ . '/naoconformidade_relatoriopdftemplate.php';
+                            $relNc = NaoConformidadeRelatorio::montar($pdo, (int)$codigo, GreenPortalDatabase::env(), $_SESSION);
+                            $httpsNc = !empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off';
+                            $idNc = $relNc ? DocumentoPolitica::ncFinalizada($pdo, (string)($_SESSION['tenant']['banco_dados'] ?? ''), (int)$codigo, [
+                                'uid' => $uid, 'nome' => (string)($_SESSION['usuario']['nome'] ?? ''), 'html' => renderNaoConformidadeRelatorioPdf($relNc), 'nrano' => (string)($r['NRANO'] ?? $codigo),
+                                'base_url' => ($httpsNc ? 'https' : 'http') . '://' . (string)($_SERVER['HTTP_HOST'] ?? 'localhost') . rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/principal/x.php'), 2)), '/'),
+                                'sessao' => $_SESSION]) : null;
+                            if ($idNc !== null) $msg .= IdiomaService::t('nc.politica.relatorio_final', ['pt' => ' O relatório final será anexado à ocorrência em instantes e o gestor receberá o pedido de assinatura (política de documentos).', 'en' => ' The final report will be attached to the occurrence shortly and the manager will receive the signature request (document policy).', 'es' => ' El informe final se adjuntará a la ocurrencia en breve y el gestor recibirá el pedido de firma (política de documentos).']);
+                        }
+                    } catch (Throwable $ePol) { error_log('politica NC ' . $codigo . ': ' . $ePol->getMessage()); }
+                }
+                break;
             default: throw new RuntimeException(ncT('comum.acao_invalida'));
         }
         AuditService::record($pdo, 'naoconformidades_ocorrencia', 'SALVAR', 'SUCESSO', 'nc_indicacao_ocorrencia.' . $acao . '.' . $sub, (string)($r['CODOCORRENCIA'] ?? $codigo));
