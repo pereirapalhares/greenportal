@@ -107,7 +107,7 @@ $gridLog = DashboardGrid::grid('trLog', [
     'MOTIVO' => ['label' => 'Motivo'], 'DETALHE' => ['label' => 'Detalhe'],
 ], $rowsLog, ['transacao' => 'transferencia_responsabilidades', 'ordem' => ['QUANDO', 'desc'], 'por_pagina' => 50, 'vazio' => 'Nada registrado ainda.']);
 $recebidasDaOrigem = $origem > 0 ? array_values(array_filter($lista, static fn($r) => (int)$r['CODUSUARIO_DESTINO'] === $origem && $r['ESTADO'] === 'EM_VIGOR')) : [];
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 session_write_close();
 ob_start(); ?>
 <form method="get" class="tr-linha">
@@ -147,7 +147,7 @@ ob_start(); ?>
 </form>
 <?php endif;
 $htmlNova = (string)ob_get_clean();
-?><!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Transferência de responsabilidades</title>
+?><!doctype html><html lang="<?php require_once dirname(__DIR__) . '/classes/IdiomaService.php'; echo IdiomaService::langHtml(); ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Transferência de responsabilidades</title>
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet"><?php DashboardGrid::head(); ?>
 <style>
 html,body{height:auto}body{background:#fff;font-size:13px}.tr{padding:14px 16px}.tr-desc{color:var(--gp-muted);max-width:1050px;margin-bottom:10px}

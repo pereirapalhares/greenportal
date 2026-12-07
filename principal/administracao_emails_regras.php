@@ -276,17 +276,17 @@ try { if (!/[?&]aba=/.test(location.search)) history.replaceState(null, '', loca
 <script>// 28/11/2026 (layout): as colunas de detalhe e do legado começam ocultas (botão Colunas mostra); a escolha do usuário continua valendo depois
 try { if (!localStorage.getItem('rgColunasPadrao:v1')) { localStorage.setItem('gridLocalColunas:administracao_emails_regras', JSON.stringify(['EVENTO', 'SUPERIOR', 'ENVIOS', 'COND', 'CONDICAO', 'PARA_USU', 'PARA_GRP', 'LEGADO', 'ORIGEM', 'OBS'])); localStorage.setItem('rgColunasPadrao:v1', '1'); } } catch (e) {}</script>
 <style>
-.rg-abas{font-size:12px}.rg-abas .nav-link{padding:.35rem .8rem;color:#294a3f}.rg-abas .nav-link.active{font-weight:600}
+.rg-abas{font-size:12px}.rg-abas .nav-link{padding:.35rem .8rem;color:var(--gp-text, #062143)}.rg-abas .nav-link.active{font-weight:600}
 .rg-info{font-size:12px}
-.rg-topo{font-size:12px;background:#fbfdfc;border:1px solid #dce9e2;border-radius:8px;padding:6px 10px}.rg-topo .badge{font-weight:500}
+.rg-topo{font-size:12px;background:var(--gp-surface, #ffffff);border:1px solid var(--gp-border, #e1e1d8);border-radius:8px;padding:6px 10px}.rg-topo .badge{font-weight:500}
 .rg-mostrar .btn{font-size:11px;padding:1px 10px}
 .rg-grid-fragment td[data-column="NOME"] .grid-local-campo,.rg-grid-fragment td[data-column="QUANDO"] .grid-local-campo{white-space:normal;line-height:15px;max-height:36px;overflow:hidden}
-.rg-grid-fragment .rg-nome{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rg-grid-fragment .rg-evento{display:block;color:#6c7f77;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg-grid-fragment .rg-nome{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rg-grid-fragment .rg-evento{display:block;color:var(--gp-muted, #5f6878);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rgModal .form-label,#rgPrevia .small{font-size:12px}#rgModal .form-control,#rgModal .form-select{font-size:12px}
-.rg-chip{display:inline-flex;align-items:center;gap:4px;background:#eef5f1;border:1px solid #cfe3d8;border-radius:12px;padding:1px 8px;font-size:11px;margin:2px}
+.rg-chip{display:inline-flex;align-items:center;gap:4px;background:var(--gp-page, #f0f0e8);border:1px solid var(--gp-border, #e1e1d8);border-radius:12px;padding:1px 8px;font-size:11px;margin:2px}
 .rg-chip button{border:0;background:none;padding:0;line-height:1;color:#7a2d2d}
 .rg-busca{position:relative}.rg-sug{position:absolute;z-index:1060;left:0;right:0;top:100%;max-height:220px;overflow:auto;background:#fff;border:1px solid #ccd;border-radius:4px;font-size:12px}
-.rg-sug div{padding:3px 8px;cursor:pointer}.rg-sug div:hover,.rg-sug div.ativo{background:#e8f1ec}
+.rg-sug div{padding:3px 8px;cursor:pointer}.rg-sug div:hover,.rg-sug div.ativo{background:var(--gp-border, #e1e1d8)}
 .rg-legado{background:#fbf8ef;border:1px solid #eadfb8;border-radius:6px;font-size:12px}
 .rg-previa-num{font-size:18px;font-weight:600;line-height:1.1}
 </style>
@@ -403,7 +403,7 @@ else greenPortalGridLocal([
 <!-- Modelo do e-mail -->
 <div class="modal fade" id="rgModelo" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
   <div class="modal-header py-2"><h6 class="modal-title"><i class="bi bi-envelope-open me-1"></i><?= $e($T('md.titulo', 'Modelo do e-mail (nada é enviado)', 'E-mail preview (nothing is sent)', 'Modelo del correo (no se envía nada)')) ?></h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= $e($T('fechar', 'Fechar', 'Close', 'Cerrar')) ?>"></button></div>
-  <div class="modal-body p-2"><div class="small text-muted mb-1" data-md-info></div><iframe data-md-frame title="<?= $e($T('b.modelo', 'Modelo do e-mail', 'E-mail preview', 'Modelo del correo')) ?>" sandbox="" style="width:100%;height:60vh;border:1px solid #dce9e2;border-radius:6px;background:#fff"></iframe></div>
+  <div class="modal-body p-2"><div class="small text-muted mb-1" data-md-info></div><iframe data-md-frame title="<?= $e($T('b.modelo', 'Modelo do e-mail', 'E-mail preview', 'Modelo del correo')) ?>" sandbox="" style="width:100%;height:60vh;border:1px solid var(--gp-border, #e1e1d8);border-radius:6px;background:#fff"></iframe></div>
 </div></div></div>
 <!-- Prévia -->
 <div class="modal fade" id="rgPrevia" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">

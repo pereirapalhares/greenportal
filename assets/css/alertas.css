@@ -1,12 +1,24 @@
 .alert-header-actions { display: flex; align-items: center; gap: 8px; }
-.alert-clear-button { padding: 2px 4px; border: 0; color: #91a29b; background: transparent; font-size: 13px; }
+.alert-clear-button { padding: 2px 4px; border: 0; color: var(--gp-muted, #5f6878); background: transparent; font-size: 13px; }
 .alert-clear-button:hover { color: #d96b58; }
-.alert-dropdown-item .alert-date { display: block; margin-top: 5px; color: #9aa9a3; font-size: 9px; }
-.alert-dropdown-item .alert-status-link, .alert-dropdown-item .alert-download-link { display: inline-block; margin: 6px 8px 0 0; color: #176b50; font-size: 10px; text-decoration: underline; }
-.alert-dropdown-item .alert-status-link:hover, .alert-dropdown-item .alert-download-link:hover { color: #0f4937; }
-.alert-list { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 8px; width: 100%; max-width: none; max-height: min(65vh, 420px); overflow-x: hidden; overflow-y: auto; padding: 8px; scrollbar-width: auto; scrollbar-color: #8eb9a7 #eef5f1; }
+.alert-dropdown-item .alert-date { display: block; margin-top: 5px; color: var(--gp-muted, #5f6878); font-size: 9px; }
+.alert-dropdown-item .alert-status-link, .alert-dropdown-item .alert-download-link { display: inline-block; margin: 6px 8px 0 0; color: var(--gp-primary-dark, #0a152e); font-size: 10px; text-decoration: underline; }
+.alert-dropdown-item .alert-status-link:hover, .alert-dropdown-item .alert-download-link:hover { color: var(--gp-primary-dark, #0a152e); }
+.alert-list { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 8px; width: 100%; max-width: none; max-height: min(65vh, 420px); overflow-x: hidden; overflow-y: auto; padding: 8px; scrollbar-width: auto; scrollbar-color: var(--gp-muted, #5f6878) var(--gp-page, #f0f0e8); }
 .alert-list::-webkit-scrollbar { width: 12px; height: 0; }
-.alert-list::-webkit-scrollbar-track { background: #eef5f1; border-radius: 8px; }
-.alert-list::-webkit-scrollbar-thumb { background: #8eb9a7; border-radius: 8px; border: 2px solid #eef5f1; }
-.alert-dropdown-item { flex: 0 0 auto; width: 100%; min-height: 92px; white-space: normal; overflow-wrap: anywhere; padding: 8px; border: 1px solid #e0ebe5; border-radius: 6px; background: #fff; }
+.alert-list::-webkit-scrollbar-track { background: var(--gp-page, #f0f0e8); border-radius: 8px; }
+.alert-list::-webkit-scrollbar-thumb { background: var(--gp-muted, #5f6878); border-radius: 8px; border: 2px solid var(--gp-page, #f0f0e8); }
+.alert-dropdown-item { flex: 0 0 auto; width: 100%; min-height: 92px; white-space: normal; overflow-wrap: anywhere; padding: 8px; border: 1px solid var(--gp-border, #e1e1d8); border-radius: 6px; background: #fff; }
 .alert-list .alert-empty { flex: 0 0 auto; width: 100%; }
+/* 07/12/2026: ícone de detalhes à direita do alerta e quadro com os detalhes (assets/js/alertas.js, principal/alertas_detalhe.php) */
+.alert-dropdown-item { position: relative; }
+.alert-dropdown-item > strong { display: block; padding-right: 26px; }
+.alert-dropdown-item .alert-info-btn { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--gp-muted, #5f6878); font-size: 14px; line-height: 22px; cursor: help; }
+.alert-dropdown-item .alert-info-btn:hover, .alert-dropdown-item .alert-info-btn:focus-visible { color: var(--gp-primary, #062143); background: var(--gp-soft, #e2f3fa); outline: none; }
+.alert-info-quadro { position: fixed; z-index: 2000; width: 320px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; padding: 10px 12px; border: 1px solid var(--gp-border, #e1e1d8); border-radius: 8px; background: #fff; box-shadow: 0 8px 24px rgba(6, 33, 67, .18); color: var(--gp-text, #062143); font-size: 12px; }
+.alert-info-quadro .alert-info-titulo { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+.alert-info-quadro .alert-info-msg { color: var(--gp-muted, #5f6878); margin-bottom: 6px; white-space: normal; overflow-wrap: anywhere; }
+.alert-info-quadro .alert-info-secao { margin: 8px 0 4px; padding-top: 6px; border-top: 1px solid var(--gp-border, #e1e1d8); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--gp-muted, #5f6878); }
+.alert-info-quadro dl { display: grid; grid-template-columns: 112px 1fr; gap: 3px 8px; margin: 0; }
+.alert-info-quadro dt { font-weight: 600; color: var(--gp-muted, #5f6878); }
+.alert-info-quadro dd { margin: 0; overflow-wrap: anywhere; }

@@ -50,7 +50,7 @@
                     $('#homChatModal').remove();
                     $('body').append('<div class="modal fade" id="homChatModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"><div class="modal-content">'
                         + '<div class="modal-header py-2"><h5 class="modal-title"><i class="bi bi-chat-dots me-1"></i>' + esc(T('titulo', 'Mensagens')) + (nome ? ' — ' + esc(nome.substring(0, 80)) : '') + '</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>'
-                        + '<div class="modal-body" data-hom-chat-lista style="min-height:220px;background:#f6f9f7"></div>'
+                        + '<div class="modal-body" data-hom-chat-lista style="min-height:220px;background:var(--gp-page, #f0f0e8)"></div>'
                         + '<div class="modal-footer py-2 d-block"><div class="alert alert-danger py-1 px-2 small d-none mb-1" data-hom-chat-erro></div><div class="d-flex gap-2"><textarea class="form-control form-control-sm" rows="2" maxlength="4000" data-hom-chat-texto placeholder="' + esc(T('escreva', 'Escreva a mensagem...')) + '"></textarea>'
                         + '<button type="button" class="btn btn-sm btn-success" data-hom-chat-enviar><i class="bi bi-send"></i> ' + esc(T('enviar', 'Enviar')) + '</button></div></div></div></div></div>');
                     var $m = $('#homChatModal');
@@ -58,7 +58,7 @@
                         if (!res || !res.ok) { $m.find('[data-hom-chat-lista]').html('<div class="alert alert-danger">' + esc((res && res.message) || 'Erro') + '</div>'); return; }
                         var html = res.mensagens.length ? res.mensagens.map(function (x) {
                             var meu = x.lado === res.meu_lado;
-                            return '<div class="d-flex ' + (meu ? 'justify-content-end' : 'justify-content-start') + ' mb-2"><div class="p-2 rounded-3 shadow-sm" style="max-width:78%;background:' + (x.automatica ? '#fff3cd' : (meu ? '#d1e7dd' : '#fff')) + '">'
+                            return '<div class="d-flex ' + (meu ? 'justify-content-end' : 'justify-content-start') + ' mb-2"><div class="p-2 rounded-3 shadow-sm" style="max-width:78%;background:' + (x.automatica ? '#fff3cd' : (meu ? 'var(--gp-primary-soft, #e2f3fa)' : '#fff')) + '">'
                                 + '<div class="small text-muted mb-1">' + esc(x.autor || (x.lado === 'FORNECEDOR' ? T('fornecedor', 'Fornecedor') : T('empresa', 'Empresa'))) + ' · ' + esc(x.lado === 'FORNECEDOR' ? T('fornecedor', 'Fornecedor') : T('empresa', 'Empresa')) + ' · ' + esc(data(x.quando)) + '</div>'
                                 + '<div style="white-space:pre-wrap">' + esc(x.texto) + '</div>' + (meu ? '<div class="text-end small text-muted">' + (x.pode_excluir ? '<button type="button" class="btn btn-link btn-sm p-0 me-2 text-danger" data-hom-chat-excluir="' + x.id + '" title="' + esc(T('excluir', 'Excluir (só enquanto não foi lida)')) + '"><i class="bi bi-trash"></i></button>' : '') + (x.lida ? '<i class="bi bi-check2-all"></i> ' + esc(T('lida', 'lida')) : '<i class="bi bi-check2"></i>') + '</div>' : '') + '</div></div>';
                         }).join('') : '<p class="text-muted small text-center mt-4">' + esc(T('vazio', 'Nenhuma mensagem sobre este documento. Escreva abaixo para começar a conversa.')) + '</p>';

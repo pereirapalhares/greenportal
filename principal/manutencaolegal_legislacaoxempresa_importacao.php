@@ -214,19 +214,19 @@ $resultadoTd = static function (array $it) use ($e, $aplicado): string {
 body{background:transparent;font-size:13px}
 .li-pagina{padding:10px 14px 70px}
 .li-cartoes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
-.li-cartao{border:1px solid var(--gp-border,#d9e4df);border-radius:8px;padding:8px 12px;min-width:130px;background:#fff}
-.li-cartao b{display:block;font-size:20px;line-height:1.1;color:var(--gp-primary,#2f7d5b)}
+.li-cartao{border:1px solid var(--gp-border,#e1e1d8);border-radius:8px;padding:8px 12px;min-width:130px;background:#fff}
+.li-cartao b{display:block;font-size:20px;line-height:1.1;color:var(--gp-primary,#062143)}
 .li-cartao.alerta b{color:#b45309}.li-cartao.perigo b{color:#b91c1c}
-.li-abas{display:flex;gap:4px;border-bottom:1px solid var(--gp-border,#d9e4df);flex-wrap:wrap}
-.li-aba{border:1px solid transparent;border-bottom:0;background:none;padding:6px 12px;color:var(--gp-muted,#6b8279);border-radius:6px 6px 0 0;white-space:nowrap}
-.li-aba.active{background:#fff;border-color:var(--gp-border,#d9e4df);color:var(--gp-primary,#2f7d5b);font-weight:600;margin-bottom:-1px}
+.li-abas{display:flex;gap:4px;border-bottom:1px solid var(--gp-border,#e1e1d8);flex-wrap:wrap}
+.li-aba{border:1px solid transparent;border-bottom:0;background:none;padding:6px 12px;color:var(--gp-muted,#5f6878);border-radius:6px 6px 0 0;white-space:nowrap}
+.li-aba.active{background:#fff;border-color:var(--gp-border,#e1e1d8);color:var(--gp-primary,#062143);font-weight:600;margin-bottom:-1px}
 .li-aba .badge{font-weight:500}
-.li-painel{background:#fff;border:1px solid var(--gp-border,#d9e4df);border-top:0;padding:10px}
+.li-painel{background:#fff;border:1px solid var(--gp-border,#e1e1d8);border-top:0;padding:10px}
 .li-painel[hidden]{display:none}
 .li-tabela{max-height:calc(100vh - 330px);min-height:160px;overflow:auto}
 .li-tabela table{margin:0}
-.li-tabela thead th{position:sticky;top:0;background:#f4f8f6;z-index:1;white-space:nowrap}
-.li-barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--gp-border,#d9e4df);padding:8px 14px;display:flex;gap:8px;align-items:center;z-index:5}
+.li-tabela thead th{position:sticky;top:0;background:var(--gp-page, #f0f0e8);z-index:1;white-space:nowrap}
+.li-barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--gp-border,#e1e1d8);padding:8px 14px;display:flex;gap:8px;align-items:center;z-index:5}
 .li-msg{margin-bottom:8px}
 .li-msg .alert{white-space:pre-line}
 .li-problema.aviso{color:#92400e}

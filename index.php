@@ -116,7 +116,8 @@ $e = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
     <meta name="application-name" content="<?php echo $e(ApplicationIdentity::LABEL); ?>">
     <title><?php echo $e(ApplicationIdentity::title($T('login.titulo_pagina'))); ?></title>
     <link rel="icon" type="image/x-icon" href="imagens/GreenIco.ico">
-    <link href="assets/css/login-vitrine.css?v=5" rel="stylesheet">
+    <link href="assets/css/login-vitrine.css?v=6" rel="stylesheet">
+    <link href="assets/css/login-kinea.css?v=1" rel="stylesheet">
 </head>
 <body class="gl-body"<?php echo $previa ? ' data-previa="' . $e($modoPrevia) . '"' : ''; ?>>
 <?php if ($previa): ?><div class="gl-previa" role="status"><?php echo $e(IdiomaService::t('login.previa_' . ($modoPrevia === 'tela' ? 'tela' : ($modoPrevia === 'publicado' ? 'publicado' : 'aviso')), [
@@ -203,13 +204,13 @@ $e = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
         <div class="gl-mapa">
             <div class="gl-palco">
                 <svg class="gl-linhas" viewBox="0 0 868 560" aria-hidden="true" focusable="false">
-                    <defs><marker id="gl-ponta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#b9ecd0"></path></marker></defs>
-                    <g fill="none" stroke="#7cc7a2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <defs><marker id="gl-ponta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#a9ddf2"></path></marker></defs>
+                    <g fill="none" stroke="#39bae5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M434 96 V176"></path><path d="M434 264 V344"></path><path d="M176 220 H316"></path><path d="M552 220 H692"></path>
                         <path d="M176 68 H250 V205 H316"></path><path d="M176 372 H250 V235 H316"></path>
                         <path d="M692 68 H618 V205 H552"></path><path d="M692 372 H618 V235 H552"></path>
                     </g>
-                    <g fill="none" stroke="#b9ecd0" stroke-width="2" stroke-dasharray="6 6" stroke-linecap="round" stroke-linejoin="round">
+                    <g fill="none" stroke="#a9ddf2" stroke-width="2" stroke-dasharray="6 6" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M176 498 H343" marker-end="url(#gl-ponta)"></path>
                         <path d="M780 400 V436 H463 V467" marker-end="url(#gl-ponta)"></path>
                     </g>

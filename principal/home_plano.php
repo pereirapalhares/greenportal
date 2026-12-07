@@ -79,24 +79,24 @@ $util = $dados['plano']['UTIL'] ?? null;
 <link href="../assets/css/app.css?v=5" rel="stylesheet">
 <?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?>
 <style>
-body{background:var(--gp-page,#f3f7f4);color:var(--gp-text,#203f35)}
+body{background:var(--gp-page,#f0f0e8);color:var(--gp-text,#062143)}
 .gp-plano{padding:16px;display:flex;flex-direction:column;gap:14px;max-width:1240px;margin:0 auto}
 .gp-plano-topo{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
-.gp-plano-num{display:flex;gap:10px;flex-wrap:wrap}.gp-plano-num div{background:#fff;border:1px solid var(--gp-border,#dce9e2);border-radius:10px;padding:8px 14px;min-width:120px}
-.gp-plano-num b{display:block;font-size:22px;line-height:1.2}.gp-plano-num span{font-size:12px;color:#5c7268}
+.gp-plano-num{display:flex;gap:10px;flex-wrap:wrap}.gp-plano-num div{background:#fff;border:1px solid var(--gp-border,#e1e1d8);border-radius:10px;padding:8px 14px;min-width:120px}
+.gp-plano-num b{display:block;font-size:22px;line-height:1.2}.gp-plano-num span{font-size:12px;color:var(--gp-muted, #5f6878)}
 .gp-plano-corpo{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-.gp-plano-card{flex:999 1 600px;min-width:0;background:#fff;border:1px solid var(--gp-border,#dce9e2);border-radius:12px;overflow:hidden}
-.gp-plano-lado{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:14px}.gp-plano-lado .box{background:#fff;border:1px solid var(--gp-border,#dce9e2);border-radius:12px;padding:14px 16px}
-.gp-plano-cab{padding:14px 18px;border-bottom:1px solid #e8f0eb;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
-.gp-plano-resumo{padding:12px 18px;background:var(--gp-primary-soft,#e8f5ee);font-size:14px;line-height:1.55}
-.gp-plano-aviso{padding:10px 18px;background:#f6f7f8;font-size:13px;color:#5c7268}
+.gp-plano-card{flex:999 1 600px;min-width:0;background:#fff;border:1px solid var(--gp-border,#e1e1d8);border-radius:12px;overflow:hidden}
+.gp-plano-lado{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:14px}.gp-plano-lado .box{background:#fff;border:1px solid var(--gp-border,#e1e1d8);border-radius:12px;padding:14px 16px}
+.gp-plano-cab{padding:14px 18px;border-bottom:1px solid var(--gp-border, #e1e1d8);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.gp-plano-resumo{padding:12px 18px;background:var(--gp-primary-soft,#e2f3fa);font-size:14px;line-height:1.55}
+.gp-plano-aviso{padding:10px 18px;background:#f6f7f8;font-size:13px;color:var(--gp-muted, #5f6878)}
 .gp-plano-grupo{padding:6px 18px 2px;margin-top:8px;font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
-.gp-plano-g-primeiro{color:#a33a1f}.gp-plano-g-semana{color:#8a5300}.gp-plano-g-aguardando{color:#5c7268}
-.gp-plano-item{display:flex;gap:12px;padding:10px 18px;border-bottom:1px solid #eef3f0;align-items:flex-start}
+.gp-plano-g-primeiro{color:#a33a1f}.gp-plano-g-semana{color:#8a5300}.gp-plano-g-aguardando{color:var(--gp-muted, #5f6878)}
+.gp-plano-item{display:flex;gap:12px;padding:10px 18px;border-bottom:1px solid var(--gp-page, #f0f0e8);align-items:flex-start}
 .gp-plano-item:last-child{border-bottom:0}.gp-plano-pilar{font-size:11px;font-weight:600;border-radius:6px;padding:3px 7px;white-space:nowrap;background:#edf0f2;color:#3f5159}
-.gp-plano-item .tit{font-weight:600;font-size:14px}.gp-plano-item .txt{font-size:13px;color:#5c7268;margin-top:2px}
+.gp-plano-item .tit{font-weight:600;font-size:14px}.gp-plano-item .txt{font-size:13px;color:var(--gp-muted, #5f6878);margin-top:2px}
 .gp-plano-prazo{font-size:12px;white-space:nowrap}.gp-plano-prazo.vencido{color:#a33a1f;font-weight:600}.gp-plano-prazo.a-vencer{color:#8a5300;font-weight:600}
-.gp-plano-rodape{padding:10px 18px;border-top:1px solid #e8f0eb;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:13px;color:#5c7268}
+.gp-plano-rodape{padding:10px 18px;border-top:1px solid var(--gp-border, #e1e1d8);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:13px;color:var(--gp-muted, #5f6878)}
 .gp-plano-dia{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}.gp-plano-dia.hoje{font-weight:700}
 </style>
 </head><body data-transacao="home_plano" data-csrf="<?= $e($_SESSION['plano_semana_csrf']) ?>">

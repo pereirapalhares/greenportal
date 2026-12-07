@@ -181,7 +181,7 @@ $nomeUsuario = static function (int $id) use ($usuarios, $pdo, $ler, $t): string
 };
 $podeAlterar = !empty($perm['pode_incluir']) || !empty($perm['pode_editar']) || !empty($perm['pode_excluir']);
 $titulo = $t('titulo', 'Responsáveis e avisos', 'People responsible and alerts', 'Responsables y avisos') . ' — ' . $tr($cfg['nome']);
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 session_write_close();
 
 /** <option>s com o valor atual, mesmo que não esteja mais na lista. */
@@ -229,7 +229,7 @@ $linha = static function (string $chave, array $r) use ($e, $t, $opcoes, $usuari
 <style>
 html,body{height:100%}body{font-size:13px;margin:0}.rr{padding:14px 16px;height:100vh;box-sizing:border-box;display:flex;flex-direction:column}.rr-ajuda{color:var(--gp-muted,#6c757d);max-width:1180px}
 .rr form{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}.rr-barra{display:flex;align-items:center;margin-bottom:6px}.rr-tabela{flex:1 1 auto;min-height:120px;overflow:auto}
-.rr-tabela thead th{position:sticky;top:0;z-index:2;background:#f4f7f5;white-space:nowrap}.rr-sel{width:34px;text-align:center}.rr-sel .form-check-input{float:none;margin:0}
+.rr-tabela thead th{position:sticky;top:0;z-index:2;background:var(--gp-page, #f0f0e8);white-space:nowrap}.rr-sel{width:34px;text-align:center}.rr-sel .form-check-input{float:none;margin:0}
 .rr tr.rr-marcada td{background:#fdecea}
 .rr table select,.rr table input.form-control{min-width:140px}.rr-avisos .form-check-input{float:none}
 .rr-quem li{margin-bottom:2px}.rr-quem .badge{font-weight:500}

@@ -7,12 +7,11 @@ declare(strict_types=1);
  *
  * GET  leg, unid                         → {ok, grupos:[{id,nome,palavras,qtd,membro}], pode_editar, csrf}
  * GET  acao=grupo, id                    → {ok, grupo, leis:[{leg,codigo}]}
+ * GET  acao=leis, id                     → {ok, leis:[{leg,codigo,requisitos (assuntos),padrao,palavras[]}]} (seta da tela, 07/12/2026)
  * POST acao=sugerir, leg                 → a IA gera {nome, palavras[]} a partir da lei (prompt LEGISLACAO_GRUPO_PALAVRAS)
  * POST acao=buscar, palavras (JSON)      → leis da empresa que contêm alguma palavra: [{leg,codigo,termos,padrao}]
  * POST acao=salvar, id?, nome, palavras, leis (JSON), origem → cria/atualiza o grupo e as leis dele
  * POST acao=excluir, id                  → apaga o grupo (as leis não mudam)
- * POST acao=vinculos, leg, unid          → vínculos da lei na unidade por área (licenças, medições, treinamentos, ...)
- * POST acao=compartilhar, id, leg, unid, areas[] → copia esses vínculos para as demais leis do grupo na mesma unidade
  * Permissão: Requisitos legais (REQUISITOS_LEGAIS) — visualizar para ler, editar para gravar. Escrita por sp_crud_*.
  */
 require_once dirname(__DIR__, 2) . '/classes/GreenPortalDatabase.php';
@@ -62,6 +61,21 @@ try {
         $leis = array_map(static fn($r) => ['leg' => (int)$r['CODLEGISLACAO'], 'codigo' => (string)$r['CODIGO']], $sel('vw_legislacao_grupoxlei', ['CODGRUPO' => $exato($id)], 1000));
         usort($leis, static fn($a, $b) => strnatcasecmp($a['codigo'], $b['codigo']));
         $json(['ok' => true, 'grupo' => ['id' => (int)$g['CODGRUPO'], 'nome' => (string)$g['NOME'], 'palavras' => (string)($g['PALAVRAS_CHAVE'] ?? ''), 'origem' => (string)$g['ORIGEM']], 'leis' => $leis]);
+    }
+    // 07/12/2026: leis do grupo com o detalhe para a seta da tela (código, assuntos = Requisitos, palavras-chave da lei e padrão)
+    if ($metodo === 'GET' && $acao === 'leis') {
+        $id = (int)($_GET['id'] ?? 0);
+        $membros = [];
+        foreach ($sel('vw_legislacao_grupoxlei', ['CODGRUPO' => $exato($id)], 2000) as $r) if ((int)$r['CODGRUPO'] === $id) $membros[(int)$r['CODLEGISLACAO']] = (string)($r['CODIGO'] ?? '');
+        $resumo = [];
+        try { require_once dirname(__DIR__, 2) . '/classes/LegislacaoAssociacoes.php'; $resumo = LegislacaoAssociacoes::resumoLeis(array_slice(array_keys($membros), 0, 500)); } catch (Throwable $e) { error_log('[legislacao_grupos leis] ' . $e->getMessage()); }
+        $leis = [];
+        foreach (array_slice($membros, 0, 500, true) as $l => $cod) {
+            $r = $resumo[$l] ?? [];
+            $leis[] = ['leg' => $l, 'codigo' => ($r['codigo'] ?? '') !== '' ? $r['codigo'] : $cod, 'requisitos' => (string)($r['assuntos'] ?? ''), 'padrao' => (string)($r['padrao'] ?? ''), 'palavras' => $r['palavras'] ?? [], 'campos' => $r['campos'] ?? []];
+        }
+        usort($leis, static fn($a, $b) => strnatcasecmp($a['codigo'], $b['codigo']));
+        $json(['ok' => true, 'leis' => $leis]);
     }
     if ($metodo === 'GET') {
         $leg = (int)($_GET['leg'] ?? 0);
@@ -129,47 +143,7 @@ try {
         try { $call('CALL sp_auditoria_registrar(:u,:t,:a,:en,:r,:res,:d)', ['u' => $uid, 't' => 'modulolegal_requisitoslegais', 'a' => 'GRUPO_LEIS_EXCLUIR', 'en' => 'legislacao_grupo', 'r' => (string)$id, 'res' => 'SUCESSO', 'd' => '{}']); } catch (Throwable) {}
         $json(['ok' => true]);
     }
-    // vínculos e compartilhamento (item 34)
-    $vinculosDe = static function (int $l, int $u, string $area) use ($sel, $exato): array {
-        [$t, , $cu] = LG_AREAS[$area];
-        try { return $sel($t, ['CODLEGISLACAO' => $exato($l), $cu => $exato($u)], 1000); } catch (Throwable) { return []; }
-    };
-    if ($acao === 'vinculos') {
-        $out = [];
-        foreach (LG_AREAS as $area => [$t, $ci, , $rot]) $out[] = ['area' => $area, 'rotulo' => IdiomaService::t('legislacao_grupos.area.' . strtolower($area), $rot), 'qtd' => count($vinculosDe($leg, $unid, $area))];
-        $json(['ok' => true, 'areas' => $out]);
-    }
-    if ($acao === 'compartilhar') {
-        $id = (int)($_POST['id'] ?? 0);
-        $areas = array_values(array_intersect(array_keys(LG_AREAS), (array)($_POST['areas'] ?? [])));
-        $membros = array_map(static fn($r) => (int)$r['CODLEGISLACAO'], $sel('vw_legislacao_grupoxlei', ['CODGRUPO' => $exato($id)], 2000));
-        if (!in_array($leg, $membros, true)) $json(['ok' => false, 'message' => 'A lei de origem não é do grupo.'], 422);
-        // só as leis do grupo que são requisito nesta unidade
-        $alvos = [];
-        foreach ($membros as $l) if ($l !== $leg && $sel('legislacaoxempresa', ['CODLEGISLACAO' => $exato($l), 'codunidade' => $exato($unid)], 1)) $alvos[] = $l;
-        $auto = static function (string $t) use ($pdo): ?string { $s = $pdo->prepare("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND EXTRA LIKE '%auto_increment%'"); $s->execute([$t]); $c = $s->fetchColumn(); $s->closeCursor(); return $c !== false ? (string)$c : null; };
-        $criados = 0; $jaTinham = 0;
-        foreach ($areas as $area) {
-            [$t, $ci, $cu] = LG_AREAS[$area];
-            $origem = $vinculosDe($leg, $unid, $area); if (!$origem) continue;
-            $pk = $auto($t);
-            foreach ($origem as $o) {
-                $chaveItem = null; foreach ($o as $k => $v) if (strcasecmp($k, $ci) === 0) { $chaveItem = $k; break; }
-                if ($chaveItem === null) continue;
-                foreach ($alvos as $l) {
-                    if ($sel($t, ['CODLEGISLACAO' => $exato($l), $cu => $exato($unid), $ci => $exato($o[$chaveItem])], 1)) { $jaTinham++; continue; }
-                    $novo = [];
-                    foreach ($o as $k => $v) { if ($pk !== null && strcasecmp($k, $pk) === 0) continue; $novo[$k] = $v; }
-                    foreach ($novo as $k => $v) if (strcasecmp($k, 'CODLEGISLACAO') === 0) $novo[$k] = $l;
-                    $call('CALL sp_crud_insert(:t,:d)', ['t' => $t, 'd' => json_encode($novo, JSON_UNESCAPED_UNICODE)]);
-                    $criados++;
-                }
-            }
-        }
-        try { $call('CALL sp_auditoria_registrar(:u,:t,:a,:en,:r,:res,:d)', ['u' => $uid, 't' => 'modulolegal_requisitoslegais', 'a' => 'GRUPO_LEIS_COMPARTILHAR', 'en' => 'legislacao_grupo', 'r' => $id . ':' . $leg . ':' . $unid, 'res' => 'SUCESSO', 'd' => json_encode(['areas' => $areas, 'alvos' => $alvos, 'criados' => $criados])]); } catch (Throwable) {}
-        $json(['ok' => true, 'criados' => $criados, 'ja_tinham' => $jaTinham, 'leis' => count($alvos),
-            'message' => str_replace(['{c}', '{l}', '{j}'], [(string)$criados, (string)count($alvos), (string)$jaTinham], $T('compartilhado', ['pt' => '{c} vínculo(s) criado(s) em {l} lei(s) do grupo nesta unidade ({j} já existiam).', 'en' => '{c} link(s) created in {l} group law(s) at this unit ({j} already existed).', 'es' => '{c} vínculo(s) creado(s) en {l} ley(es) del grupo en esta unidad ({j} ya existían).']))]);
-    }
+    // 07/12/2026: "Compartilhar documentos" (acao=vinculos e acao=compartilhar, Revisão G item 34) retirado a pedido do usuário
     $json(['ok' => false, 'message' => 'Ação inválida.'], 400);
 } catch (Throwable $e) {
     $json(['ok' => false, 'message' => $T('erro', ['pt' => 'Não foi possível concluir.', 'en' => 'Could not complete.', 'es' => 'No fue posible concluir.']) . ' (' . mb_strimwidth($e->getMessage(), 0, 200, '…') . ')'], 500);

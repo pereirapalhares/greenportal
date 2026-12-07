@@ -71,13 +71,13 @@ $acoes = ['BAIXAR' => $x('baixada', 'Baixada', 'Downloaded', 'Descargada'), 'IMP
 <link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2">
 <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2">
 <style>
-body { background: #f3f6f4; font-size: 15px; }
+body { background: var(--gp-page, #f0f0e8); font-size: 15px; }
 .vc { max-width: 620px; margin: 28px auto; padding: 0 14px; }
-.vc-caixa { background: #fff; border: 1px solid #dfe7e3; border-radius: 12px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
-.vc h1 { font-size: 1.25rem; margin: 0 0 4px; } .vc p.sub { color: #5d6f68; margin: 0 0 14px; font-size: .9rem; }
+.vc-caixa { background: #fff; border: 1px solid var(--gp-border, #e1e1d8); border-radius: 12px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+.vc h1 { font-size: 1.25rem; margin: 0 0 4px; } .vc p.sub { color: var(--gp-muted, #5f6878); margin: 0 0 14px; font-size: .9rem; }
 .vc-sit { display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; padding: 12px 14px; margin: 14px 0; font-weight: 600; }
 .vc-sit i { font-size: 1.4rem; line-height: 1; } .vc-ok { background: #e7f5ec; color: #1b5e20; } .vc-alerta { background: #fff4e0; color: #8a5300; } .vc-erro { background: #fdecea; color: #b71c1c; }
-.vc dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0; font-size: .92rem; } .vc dt { color: #5d6f68; font-weight: 500; } .vc dd { margin: 0; word-break: break-word; }
+.vc dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0; font-size: .92rem; } .vc dt { color: var(--gp-muted, #5f6878); font-weight: 500; } .vc dd { margin: 0; word-break: break-word; }
 @media (max-width: 520px) { .vc dl { grid-template-columns: 1fr; } .vc dt { margin-top: 6px; } }
 </style>
 </head>

@@ -19,17 +19,17 @@ if (!function_exists('renderNaoConformidadeRelatorioPdf')) {
         ob_start(); ?>
 <!doctype html><html lang="<?= $lang ?>"><head><meta charset="UTF-8"><title><?= $e($titulo . ($tipo !== '' ? ' - ' . $tipo : '')) ?></title>
 <style>
-@page{size:A4;margin:14mm 12mm 16mm}body{margin:0;color:#24332a;font:9.5px/1.4 DejaVu Sans,Arial,Helvetica,sans-serif}
-.cab{width:100%;border-collapse:collapse;background:#1f5638;color:#fff}.cab td{padding:10px 12px;vertical-align:middle}.marca{font-size:15px;font-weight:bold}.sub{font-size:9px;color:#d9ebdf}
+@page{size:A4;margin:14mm 12mm 16mm}body{margin:0;color:#1d2537;font:9.5px/1.4 DejaVu Sans,Arial,Helvetica,sans-serif}
+.cab{width:100%;border-collapse:collapse;background:#0a152e;color:#fff}.cab td{padding:10px 12px;vertical-align:middle}.marca{font-size:15px;font-weight:bold}.sub{font-size:9px;color:#e1e1d8}
 .cab .dir{text-align:right;font-size:9px}.cab .dir b{font-size:12px;display:block}
-.resumo{width:100%;border-collapse:collapse;background:#edf5ef;border:1px solid #d4e5d8}.resumo td{padding:6px 10px;font-size:9px;vertical-align:top}.resumo b{color:#1f5638}
-h2{margin:14px 0 6px;padding:5px 8px;color:#1f5638;background:#e7f1e9;border-left:4px solid #2d7c50;font-size:10.5px;text-transform:uppercase;page-break-after:avoid}
-table.campos{width:100%;border-collapse:collapse;table-layout:fixed}table.campos td{padding:4px 6px;border-bottom:1px solid #e2e9e3;vertical-align:top;word-wrap:break-word}
-table.campos .rot{width:19%;color:#5c6d63;font-size:8px;font-weight:bold;text-transform:uppercase}table.campos .val{width:31%}
-table.grade{width:100%;border-collapse:collapse;table-layout:fixed}table.grade th{padding:4px 3px;color:#fff;background:#2c6947;font-size:6.5px;word-wrap:break-word;text-align:left;text-transform:uppercase}
-table.grade td{padding:3px 4px;border:1px solid #d8e2da;vertical-align:top;font-size:8px;word-wrap:break-word}table.grade tr{page-break-inside:avoid}table.grade tbody tr:nth-child(even) td{background:#f6faf7}
-thead{display:table-header-group}.vazio{color:#9aa69e}.aviso{padding:7px;color:#69766d;border:1px dashed #cbd8ce;background:#fbfcfb}
-.rodape{margin-top:16px;padding-top:6px;color:#718077;border-top:1px solid #dbe5dd;font-size:7.5px}
+.resumo{width:100%;border-collapse:collapse;background:#f3f3ec;border:1px solid #e1e1d8}.resumo td{padding:6px 10px;font-size:9px;vertical-align:top}.resumo b{color:#0a152e}
+h2{margin:14px 0 6px;padding:5px 8px;color:#0a152e;background:#e1e1d8;border-left:4px solid #062143;font-size:10.5px;text-transform:uppercase;page-break-after:avoid}
+table.campos{width:100%;border-collapse:collapse;table-layout:fixed}table.campos td{padding:4px 6px;border-bottom:1px solid #e1e1d8;vertical-align:top;word-wrap:break-word}
+table.campos .rot{width:19%;color:#1d2537;font-size:8px;font-weight:bold;text-transform:uppercase}table.campos .val{width:31%}
+table.grade{width:100%;border-collapse:collapse;table-layout:fixed}table.grade th{padding:4px 3px;color:#fff;background:#062143;font-size:6.5px;word-wrap:break-word;text-align:left;text-transform:uppercase}
+table.grade td{padding:3px 4px;border:1px solid #e1e1d8;vertical-align:top;font-size:8px;word-wrap:break-word}table.grade tr{page-break-inside:avoid}table.grade tbody tr:nth-child(even) td{background:#f3f3ec}
+thead{display:table-header-group}.vazio{color:#5f6878}.aviso{padding:7px;color:#69766d;border:1px dashed #e1e1d8;background:#fbfbf8}
+.rodape{margin-top:16px;padding-top:6px;color:#5f6878;border-top:1px solid #e1e1d8;font-size:7.5px}
 </style></head><body>
 <table class="cab"><tr><td><div class="marca"><?= $e(($rel['empresa'] ?? '') !== '' ? $rel['empresa'] : 'Green Portal') ?></div><div class="sub">Green Portal · <?= $e($T('relatorio_completo')) ?></div></td>
 <td class="dir"><b><?= $e(mb_strtoupper($tipo, 'UTF-8')) ?></b><?= $e($titulo) ?></td></tr></table>

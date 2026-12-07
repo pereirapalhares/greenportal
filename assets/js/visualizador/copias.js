@@ -18,7 +18,7 @@
         box.innerHTML = '<div class="vz-form-titulo"><i class="bi ' + (modo === 'IMPRIMIR' ? 'bi-printer' : 'bi-download') + '"></i> <b>' + esc(T['cp_titulo_' + modo]) + '</b></div>'
             + '<div class="vz-com-meta" style="margin:6px 0">' + esc(T.cp_explica) + '</div>'
             + '<label class="vz-bloco" style="display:flex;gap:6px;align-items:flex-start"><input type="checkbox" data-f="marcacoes"> <span>' + esc(T.cp_marcacoes) + '</span></label>'
-            + (modo === 'BAIXAR' && V.urls.original ? '<div class="vz-com-meta" style="margin-top:8px;padding-top:6px;border-top:1px solid #e6ece9"><a href="' + esc(V.urls.original) + '" download data-f="original"><i class="bi bi-file-earmark-arrow-down"></i> ' + esc(T.cp_original) + '</a><br>' + esc(T.cp_original_aviso) + '</div>' : '')
+            + (modo === 'BAIXAR' && V.urls.original ? '<div class="vz-com-meta" style="margin-top:8px;padding-top:6px;border-top:1px solid var(--gp-border, #e1e1d8)"><a href="' + esc(V.urls.original) + '" download data-f="original"><i class="bi bi-file-earmark-arrow-down"></i> ' + esc(T.cp_original) + '</a><br>' + esc(T.cp_original_aviso) + '</div>' : '')
             + '<div class="vz-form-msg" data-f="msg" hidden></div>'
             + '<div class="vz-form-botoes"><button type="button" class="vz-btn vz-primario" data-f="gerar">' + esc(T['cp_gerar_' + modo]) + '</button><button type="button" class="vz-btn" data-f="cancelar">' + esc(T.c_cancelar || 'Cancelar') + '</button></div>';
         document.body.appendChild(box);

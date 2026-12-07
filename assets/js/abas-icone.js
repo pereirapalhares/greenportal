@@ -9,7 +9,7 @@
     var css = document.createElement('style');
     css.textContent = '.abas-icone .aba-rotulo{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}'
         + '.abas-icone .bi{margin:0!important;font-size:15px;line-height:1}'
-        + '.abas-icone-dica{position:fixed;z-index:2000;pointer-events:none;background:#1f3b31;color:#fff;font-size:11.5px;line-height:1.3;padding:4px 8px;border-radius:5px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.18);opacity:0;transition:opacity .12s}'
+        + '.abas-icone-dica{position:fixed;z-index:2000;pointer-events:none;background:var(--gp-text, #062143);color:#fff;font-size:11.5px;line-height:1.3;padding:4px 8px;border-radius:5px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.18);opacity:0;transition:opacity .12s}'
         + '.abas-icone-dica.visivel{opacity:1}';
     document.head.appendChild(css);
     var dica = null, timer = 0;

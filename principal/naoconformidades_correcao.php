@@ -83,7 +83,7 @@ $rotuloEtapa = ['REABRIR' => [ncT('cor.reabrir'), 'bi-arrow-counterclockwise', n
 <title><?= $e(ncT('cor.titulo')) ?></title>
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php require_once dirname(__DIR__) . '/components/grid_local.php'; greenPortalGridLocalHead(); /* c537: grids no padrão do portal */ ?>
-<style>.nc-corr .card{margin-bottom:12px}.nc-corr .card-header{font-weight:600;background:#f6faf8}.nc-corr table{font-size:11px}.nc-corr .form-label{margin-bottom:2px;font-weight:600}
+<style>.nc-corr .card{margin-bottom:12px}.nc-corr .card-header{font-weight:600;background:var(--gp-page, #f0f0e8)}.nc-corr table{font-size:11px}.nc-corr .form-label{margin-bottom:2px;font-weight:600}
 .nc-corr [data-campo].alterado{border-color:#e0a800;background:#fffaf0}</style>
 </head>
 <body class="nc-corr" data-csrf="<?= $e($A::csrf()) ?>" data-api="api/nc_administracao.php" data-codigo="<?= $codigo ?>">

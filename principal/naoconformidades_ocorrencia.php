@@ -432,7 +432,7 @@ $ncBotao = static function (string $icone, string $titulo, string $classe, strin
 body{background:var(--bs-body-bg,#fff)}.nc-main{padding:.75rem 1rem}.nc-cab{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start}
 .nc-pessoas{font-size:.8rem;color:var(--bs-secondary-color)}.nc-pessoas b{color:var(--bs-body-color);font-weight:600}
 .nc-subabas .nav-link{padding:.3rem .8rem;font-size:.8rem}.nc-barra{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:0 0 .6rem}.nc-barra-frag{margin:0 0 .6rem}.nc-barra-frag .crud-toolbar{margin:0}.nc-aba{padding:.75rem 0}
-.nc-tabela{font-size:.8rem}.nc-tabela td{vertical-align:top}.nc-leitura{background:#f6f8f7;border-radius:.5rem;padding:.5rem .75rem;font-size:.8rem}
+.nc-tabela{font-size:.8rem}.nc-tabela td{vertical-align:top}.nc-leitura{background:var(--gp-page, #f0f0e8);border-radius:.5rem;padding:.5rem .75rem;font-size:.8rem}
 #ncStatus:empty{display:none}
 </style>
 </head>

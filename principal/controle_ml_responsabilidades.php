@@ -136,7 +136,7 @@ $rows = $call('CALL sp_crud_select(:tabela,:filtros,NULL,1000,0)', [
 $permissionJs = json_encode(['include' => !empty($permission['pode_incluir']), 'edit' => !empty($permission['pode_editar']), 'delete' => !empty($permission['pode_excluir'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 ?>
 <!doctype html>
-<html lang="pt-BR">
+<html lang="<?php require_once dirname(__DIR__) . '/classes/IdiomaService.php'; echo IdiomaService::langHtml(); ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

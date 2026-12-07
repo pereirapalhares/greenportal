@@ -198,7 +198,7 @@ $gridLog = DashboardGrid::grid('gpLog', [
     'ACAO' => ['label' => 'Ação', 'filter' => 'select', 'width' => '150px'], 'DONO' => ['label' => 'De quem', 'filter' => 'select', 'width' => '150px'],
     'QTD' => ['label' => 'Qtd.', 'filter' => 'none', 'width' => '60px'], 'MOTIVO' => ['label' => 'Motivo'], 'DETALHE' => ['label' => 'Detalhe'],
 ], $rowsLog, ['transacao' => 'gestao_pendencias', 'ordem' => ['QUANDO', 'desc'], 'por_pagina' => 50, 'vazio' => 'Nada registrado ainda.']);
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 session_write_close();
 ?><!doctype html><html lang="<?= $idioma === 'pt' ? 'pt-BR' : $e($idioma) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -212,14 +212,14 @@ body{background:#fff;color:var(--gp-text);font-size:13px}.gp{padding:14px 16px}
 .gp-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.gp-top .form-select{width:auto;min-width:280px}
 .gp-desc{color:var(--gp-muted);max-width:1000px;margin-bottom:10px}
 .gp-barra{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.gp-barra .form-select,.gp-barra .form-control{width:auto;min-width:170px}
-.gp-tab{width:100%;border-collapse:collapse}.gp-tab th{position:sticky;top:0;background:var(--gp-surface,#f6f8f7);font-weight:600;font-size:12px;border-bottom:1px solid var(--gp-border);padding:7px 8px;text-align:left}
-.gp-tab td{border-bottom:1px solid var(--gp-border);padding:6px 8px;vertical-align:top}.gp-tab tr.esc td{color:var(--gp-muted);background:#fafbfa}
+.gp-tab{width:100%;border-collapse:collapse}.gp-tab th{position:sticky;top:0;background:var(--gp-surface,#ffffff);font-weight:600;font-size:12px;border-bottom:1px solid var(--gp-border);padding:7px 8px;text-align:left}
+.gp-tab td{border-bottom:1px solid var(--gp-border);padding:6px 8px;vertical-align:top}.gp-tab tr.esc td{color:var(--gp-muted);background:var(--gp-surface, #ffffff)}
 .gp-sit{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;white-space:nowrap;background:#dff2e7;color:#226b40}
 .gp-sit.oculta,.gp-sit.registro,.gp-sit.usuario,.gp-sit.r0{background:#eceff1;color:#56636b}.gp-sit.vencido{background:#fde4e1;color:#a5281b}.gp-sit.a-vencer{background:#fff1d1;color:#8a5a00}
 .gp-vazio{color:var(--gp-muted);padding:18px 4px}.gp-motivo{max-width:360px;white-space:pre-line}
 /* c574: grids com rolagem própria (cabeçalho fixo) dentro da área da tela */
 html,body{height:auto}.gp .menu-grid-scroll{max-height:calc(100vh - 290px);min-height:160px;overflow:auto}.gp #gp-regras .menu-grid-scroll,.gp #gp-log .menu-grid-scroll{max-height:calc(100vh - 230px)}
-.gp-grid tr.gp-esc td{color:var(--gp-muted);background:#fafbfa}
+.gp-grid tr.gp-esc td{color:var(--gp-muted);background:var(--gp-surface, #ffffff)}
 </style></head>
 <body class="theme-<?= $e($theme) ?>" data-transacao="gestao_pendencias"><main class="gp">
 <div class="d-flex align-items-center gap-2 mb-1"><h5 class="mb-0"><i class="bi bi-ui-checks-grid me-2"></i>Gestão de pendências</h5>

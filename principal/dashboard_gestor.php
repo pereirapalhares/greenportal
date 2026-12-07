@@ -60,7 +60,7 @@ $rotSit = ['S' => $T('sit.s', ['pt' => 'Atendido', 'en' => 'Compliant', 'es' => 
     'N' => $T('sit.n', ['pt' => 'Não atendido', 'en' => 'Not compliant', 'es' => 'No atendido']), 'AI' => $T('sit.ai', ['pt' => 'Indefinido', 'en' => 'Undefined', 'es' => 'Indefinido'])];
 $valorSit = ['S' => 'Atendido', 'PA' => 'Parcialmente atendido', 'N' => 'Não atendido', 'AI' => 'Indefinido'];
 $mapaSit = ['Atendido' => 'S', 'Parcialmente atendido' => 'PA', 'Não atendido' => 'N'];
-$corSit = ['S' => '#2f8a5f', 'PA' => '#d39e00', 'N' => '#c95b55', 'AI' => '#9aa8a1'];
+$corSit = ['S' => '#2f8a5f', 'PA' => '#d39e00', 'N' => '#c95b55', 'AI' => '#5f6878'];
 $barra = static function (array $c) use ($corSit): string {
     $t = array_sum($c); if ($t <= 0) return '';
     $h = '<div class="dash-barra">';
@@ -141,7 +141,7 @@ if ($aba !== '') {
             $v = UsuarioImagem::fotoVersao($bancoFotos, $id);
             $st = 'display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;margin-right:6px;vertical-align:middle;font-size:11px;font-weight:700;';
             if ($v) return '<span aria-hidden="true" style="' . $st . 'background:#fff center/cover no-repeat url(usuario_foto.php?u=' . $id . '&amp;v=' . $v . ')"></span>';
-            return '<span aria-hidden="true" style="' . $st . 'background:var(--gp-primary-soft,#dff2e9);color:var(--gp-primary,#3ba179)">' . $e(mb_strtoupper(mb_substr($nome, 0, 1))) . '</span>';
+            return '<span aria-hidden="true" style="' . $st . 'background:var(--gp-primary-soft,#e2f3fa);color:var(--gp-primary,#062143)">' . $e(mb_strtoupper(mb_substr($nome, 0, 1))) . '</span>';
         };
         $rowsEq = []; $ordem = 0;
         $num = static fn(int $v, string $link = '', string $cls = ''): array => ['text' => (string)$v, 'sort' => (string)$v,

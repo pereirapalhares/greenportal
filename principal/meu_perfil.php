@@ -97,7 +97,7 @@ $leitura = [
     [$L('Superior', 'Manager', 'Superior'), $info['usuario_superior_nome'] ?? ''],
     [$L('Último acesso', 'Last sign-in', 'Último acceso'), $data($info['ultimo_acesso'] ?? null)],
 ];
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 ?><!doctype html>
 <html lang="<?= $idioma === 'pt' ? 'pt-BR' : $e($idioma) ?>">
 <head>
@@ -111,15 +111,15 @@ $theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'c
 .perfil-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
 .perfil-campos .perfil-largo{grid-column:1/-1}
 .perfil-campos .form-control{padding:6px 10px;min-height:34px;background-image:none}
-.perfil-info{padding:14px 16px;border:1px solid var(--gp-border,#dfe7e3);border-radius:10px;background:#fff}
+.perfil-info{padding:14px 16px;border:1px solid var(--gp-border,#e1e1d8);border-radius:10px;background:#fff}
 .perfil-info dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12px}
-.perfil-info dt{color:#5e776d;font-weight:600}.perfil-info dd{margin:0;color:#23332c;word-break:break-word}
-.perfil-info p{margin:12px 0 0;color:#6b7a73;font-size:11px}
+.perfil-info dt{color:var(--gp-muted, #5f6878);font-weight:600}.perfil-info dd{margin:0;color:var(--gp-text, #062143);word-break:break-word}
+.perfil-info p{margin:12px 0 0;color:var(--gp-muted, #5f6878);font-size:11px}
 .perfil-cabeca{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.perfil-avatar{width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:50%;color:#fff;background:var(--gp-primary,#3ba179);font-weight:700;font-size:18px}
+.perfil-avatar{width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:50%;color:#fff;background:var(--gp-primary,#062143);font-weight:700;font-size:18px}
 .perfil-avatar.tem-foto{background:#fff center/cover no-repeat;color:transparent}
 .perfil-foto-acoes{display:flex;gap:6px;margin-top:6px}.perfil-foto-acoes .btn{padding:2px 8px;font-size:11px}
-.perfil-cabeca strong{display:block;font-size:15px;color:#23332c}.perfil-cabeca small{color:#6b7a73;font-size:12px}
+.perfil-cabeca strong{display:block;font-size:15px;color:var(--gp-text, #062143)}.perfil-cabeca small{color:var(--gp-muted, #5f6878);font-size:12px}
 @media(max-width:760px){.perfil-grade{grid-template-columns:1fr}.perfil-campos{grid-template-columns:1fr}}
 </style>
 </head>

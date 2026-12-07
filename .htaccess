@@ -10,6 +10,10 @@ ErrorDocument 503 /greenportal/erro.php?status=503
 <IfModule mod_headers.c>
     Header always unset X-Powered-By
     Header always unset Server
+    # 07/12/2026: CSS e JS sempre revalidados (resposta 304 quando não mudou) — troca de paleta/telas aparece sem Ctrl+F5.
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
 </IfModule>
 
 # Limite de envio de arquivos (ex.: .mdb das unidades na Atualização do Access)

@@ -35,7 +35,7 @@ body{margin:0;background:var(--ti-soft);color:var(--ti-text);font-family:var(--g
 .ti-group{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0;border-radius:8px;background:transparent;color:var(--ti-text);text-align:left;cursor:pointer;line-height:1.3}
 .ti-group:hover{background:var(--ti-soft)}
 .ti-group.is-selected{background:var(--ti-green-soft);color:var(--ti-green-strong);font-weight:600}
-.ti-group:focus-visible,.ti-chip:focus-visible{outline:2px solid #6cc4a0;outline-offset:1px}
+.ti-group:focus-visible,.ti-chip:focus-visible{outline:2px solid var(--gp-primary, #062143);outline-offset:1px}
 .ti-group i{flex:0 0 auto;color:var(--ti-muted)}
 .ti-group.is-selected i{color:var(--ti-green)}
 .ti-group-name{flex:1 1 auto;min-width:0}
@@ -54,14 +54,14 @@ body{margin:0;background:var(--ti-soft);color:var(--ti-text);font-family:var(--g
 .ti-chip b{font-weight:700}
 .ti-chip:hover{background:var(--ti-soft)}
 .ti-chip[aria-pressed="true"]{background:var(--ti-ink);border-color:var(--ti-ink);color:#fff}
-.ti-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#cfdcd6}
+.ti-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gp-border, #e1e1d8)}
 .ti-dot.is-dirty{background:var(--ti-red)}
 .ti-dot.is-pending{background:#e2a33b}
 .ti-dot.is-missing{background:#fff;box-shadow:inset 0 0 0 2px var(--ti-blue)}
 
 .ti-table-wrap{flex:1 1 auto;overflow:auto}
 .ti-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
-.ti-table th{position:sticky;top:0;z-index:1;background:#f8fbfa;border-bottom:1px solid var(--ti-line);padding:7px 8px;color:var(--ti-ink);font-size:11.5px;font-weight:700;text-align:left;white-space:nowrap}
+.ti-table th{position:sticky;top:0;z-index:1;background:var(--gp-surface, #ffffff);border-bottom:1px solid var(--ti-line);padding:7px 8px;color:var(--ti-ink);font-size:11.5px;font-weight:700;text-align:left;white-space:nowrap}
 .ti-col-onde{width:27%}
 .ti-col-lang{width:22%}
 .ti-col-sit{width:44px}
@@ -72,8 +72,8 @@ body{margin:0;background:var(--ti-soft);color:var(--ti-text);font-family:var(--g
 .ti-onde-meta{display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap}
 .ti-chave{font-family:Consolas,Menlo,monospace;font-size:10.5px;color:var(--ti-muted);word-break:break-all}
 .ti-tipo{display:inline-block;padding:0 6px;border-radius:4px;background:var(--ti-soft);border:1px solid var(--ti-line);color:var(--ti-text);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
-.ti-campo{width:100%;min-height:30px;padding:5px 8px;border:1px solid #d6e3dd;border-radius:7px;background:#fff;color:var(--ti-ink);font:inherit;line-height:1.35;resize:none;overflow:hidden}
-.ti-campo:focus{outline:0;border-color:#6cc4a0;box-shadow:0 0 0 3px rgba(46,146,109,.15)}
+.ti-campo{width:100%;min-height:30px;padding:5px 8px;border:1px solid var(--gp-border, #e1e1d8);border-radius:7px;background:#fff;color:var(--ti-ink);font:inherit;line-height:1.35;resize:none;overflow:hidden}
+.ti-campo:focus{outline:0;border-color:var(--gp-primary, #062143);box-shadow:0 0 0 3px rgba(46,146,109,.15)}
 .ti-campo[readonly]{background:var(--ti-soft);color:var(--ti-text)}
 .ti-campo.is-dirty{border-color:#e3a6a6;background:#fffafa}
 .ti-campo.is-pending{border-color:#f1d9a6;background:#fffcf3}
@@ -91,7 +91,7 @@ body{margin:0;background:var(--ti-soft);color:var(--ti-text);font-family:var(--g
 .ti-diff{max-height:45vh;overflow:auto;border:1px solid var(--ti-line);border-radius:9px}
 .ti-diff table,.ti-hist-itens table{width:100%;font-size:12px;border-collapse:collapse}
 .ti-diff th,.ti-diff td,.ti-hist-itens th,.ti-hist-itens td{padding:5px 8px;border-bottom:1px solid var(--ti-line);vertical-align:top}
-.ti-diff th,.ti-hist-itens th{background:#f8fbfa;color:var(--ti-ink);font-size:11px;position:sticky;top:0}
+.ti-diff th,.ti-hist-itens th{background:var(--gp-surface, #ffffff);color:var(--ti-ink);font-size:11px;position:sticky;top:0}
 .ti-antes{color:var(--ti-red);text-decoration:line-through;text-decoration-color:rgba(181,72,72,.5)}
 .ti-depois{color:var(--ti-green-strong);font-weight:600}
 .ti-hist-itens{padding:10px 12px;border-top:1px solid var(--ti-line);background:var(--ti-soft)}

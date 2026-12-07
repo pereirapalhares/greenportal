@@ -15,6 +15,7 @@ require_once dirname(__DIR__) . '/classes/EmailFilaService.php';
 require_once dirname(__DIR__) . '/classes/AlertaEmailService.php';
 require_once dirname(__DIR__) . '/classes/NaoConformidadeEficaciaIa.php';
 require_once dirname(__DIR__) . '/classes/IaTaximetro.php';
+require_once dirname(__DIR__) . '/classes/IaPotencialFila.php';
 
 // Tempo máximo de uma execução (c584): no Windows o PHP conta o tempo real (inclusive esperando o banco ou a IA) e encerra sozinho
 @set_time_limit(0);
@@ -52,8 +53,9 @@ foreach ($runtime->databases($database) as $db) {
         // A IA opera exclusivamente pela fila no Task Scheduler. O serviço HTTP legado não é mais iniciado.
         // Migração 338: pedidos de eficácia de NC que esperavam a leitura (OCR) das evidências entram na fila antes do processamento
         // Migração 347: documentos da homologação com modelo cadastrado — arquivos novos vão para a leitura (OCR) e, lidos, para a IA
+        // 07/12/2026: pedidos de "Potenciais de gestão por IA" dos Requisitos legais (ml_potenciais_solicitacoes), que estavam sem processador
         // Migração 349: análise de adulteração dos arquivos novos dos documentos da homologação (metadados, assinatura, imagem, conteúdo e IA)
-        if ($service === 'ia') return NaoConformidadeEficaciaIa::prepararPendentes($p) + documentoModelos($p, $env, $db) + documentoAdulteracao($p, $env, $db) + (new DocumentAiQueueService($p))->processPending(3) + (new AiApprovedTaskService($p))->enqueueApproved(100);
+        if ($service === 'ia') return NaoConformidadeEficaciaIa::prepararPendentes($p) + documentoModelos($p, $env, $db) + documentoAdulteracao($p, $env, $db) + (new DocumentAiQueueService($p))->processPending(3) + (new IaPotencialFila($p))->processar(2) + (new AiApprovedTaskService($p))->enqueueApproved(100);
         if ($service === 'ocr') return (new OcrQueueService($p, $env))->processPending(5);
         // Migração 333: fila de e-mails (avisos aos participantes externos das listas de NC); empresa sem a fila é ignorada
         // Migração 343: antes do envio, os alertas do portal viram e-mail (na hora ou no resumo das 7h, conforme a escolha de cada usuário)

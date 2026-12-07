@@ -136,24 +136,24 @@ $temSenha = $linha ? (string)($linha['senha_cifrada'] ?? '') !== '' : (string)($
 $ativo = (int)($val['ativo'] ?? 0) === 1;
 $fila = [];
 try { foreach ($pdo->query("SELECT status, COUNT(*) n FROM email_fila WHERE criado_em >= NOW() - INTERVAL 30 DAY GROUP BY status")->fetchAll(PDO::FETCH_ASSOC) as $r) $fila[(string)$r['status']] = (int)$r['n']; } catch (Throwable) { $fila = null; }
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 $emailUsuario = '';
 try { $s = $pdo->prepare('CALL sp_crud_select(?, ?, NULL, 1, 0)'); $s->execute(['vw_usuarios_grid', json_encode(['codusuario' => ['value' => (string)(int)($_SESSION['usuario']['codusuario'] ?? 0), 'exact' => true]])]); $emailUsuario = (string)(($s->fetch(PDO::FETCH_ASSOC) ?: [])['email'] ?? ''); $s->closeCursor(); } catch (Throwable) {}
 session_write_close();
 $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 $fmt = static fn(?string $d): string => $d ? date('d/m/Y H:i', strtotime($d) ?: time()) : '';
 ?><!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="<?php require_once dirname(__DIR__) . '/classes/IdiomaService.php'; echo IdiomaService::langHtml(); ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= adm_h('Configuração de e-mail') ?></title>
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <link href="../assets/css/app.css?v=5" rel="stylesheet"><link href="../assets/css/main.css?v=18" rel="stylesheet"><link href="../assets/css/design-system.css?v=3" rel="stylesheet"><link href="../assets/css/botoes-crud.css?v=4" rel="stylesheet">
 <style>
 .sm-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sm-pill{border-radius:14px;padding:3px 10px;font-weight:600;font-size:12px}.sm-pill.on{background:#dff2e7;color:#1f6b40}.sm-pill.off{background:#fde4e1;color:#a5281b}
-.sm-fila span{display:inline-block;margin-right:14px}.sm-ajuda{font-size:11px;color:var(--gp-muted,#6b8279)}
+.sm-fila span{display:inline-block;margin-right:14px}.sm-ajuda{font-size:11px;color:var(--gp-muted,#5f6878)}
 .setup-field .form-check{margin-top:6px;display:flex;align-items:center;gap:6px;padding-left:0}.setup-field .form-check-input{width:15px!important;height:15px!important;min-height:0!important;padding:0!important;margin:0!important;float:none;flex:0 0 auto}
 .setup-field .form-check-label{font-weight:400}
-.setup-field select{width:100%;min-height:36px;padding:6px 10px;border:1px solid var(--gp-border,#d6e2dc);border-radius:8px;background:#fff;font-size:12px;color:var(--gp-text)}
+.setup-field select{width:100%;min-height:36px;padding:6px 10px;border:1px solid var(--gp-border,#e1e1d8);border-radius:8px;background:#fff;font-size:12px;color:var(--gp-text)}
 </style></head>
 <body data-transacao="administracao_emails">
 <section class="setup-fragment">

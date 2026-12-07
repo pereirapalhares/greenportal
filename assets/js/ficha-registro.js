@@ -24,17 +24,17 @@
         $('<style id="gp-ficha-css">' +
             '.gp-ficha{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:96vw;background:#fff;z-index:1060;box-shadow:-8px 0 24px rgba(0,0,0,.18);display:flex;flex-direction:column;font-size:.86rem;transform:translateX(105%);transition:transform .18s ease}' +
             '.gp-ficha.aberta{transform:none}' +
-            '.gp-ficha-cab{padding:12px 14px;border-bottom:1px solid #e3e9e5;display:flex;gap:8px;align-items:flex-start}' +
+            '.gp-ficha-cab{padding:12px 14px;border-bottom:1px solid var(--gp-border, #e1e1d8);display:flex;gap:8px;align-items:flex-start}' +
             '.gp-ficha-cab h5{font-size:1rem;margin:0;font-weight:600;line-height:1.3}.gp-ficha-cab small{color:#6c757d;display:block}' +
             '.gp-ficha-corpo{flex:1;overflow:auto;padding:10px 14px}' +
-            '.gp-ficha-grupo{border:1px solid #e3e9e5;border-radius:8px;margin-bottom:10px}' +
-            '.gp-ficha-grupo>h6{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:#2e6b4f;background:#f3f8f5;margin:0;padding:6px 10px;border-radius:8px 8px 0 0;font-weight:600}' +
+            '.gp-ficha-grupo{border:1px solid var(--gp-border, #e1e1d8);border-radius:8px;margin-bottom:10px}' +
+            '.gp-ficha-grupo>h6{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--gp-primary, #062143);background:var(--gp-page, #f0f0e8);margin:0;padding:6px 10px;border-radius:8px 8px 0 0;font-weight:600}' +
             '.gp-ficha-campos{padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}' +
             '.gp-ficha-campo{display:flex;flex-direction:column;gap:2px;min-width:0}.gp-ficha-campo.largo{grid-column:1 / -1}' +
             '.gp-ficha-campo label{font-size:.74rem;color:#495057;margin:0}' +
             '.gp-ficha-campo .form-control,.gp-ficha-campo .form-select{font-size:.84rem;padding:.25rem .5rem}' +
             '.gp-ficha-campo .gp-ficha-leitura{background:#f6f7f8;border:1px solid #e3e6e8;border-radius:4px;padding:.25rem .5rem;min-height:30px;white-space:pre-wrap;word-break:break-word}' +
-            '.gp-ficha-rod{padding:10px 14px;border-top:1px solid #e3e9e5;display:flex;justify-content:space-between;align-items:center;gap:8px}' +
+            '.gp-ficha-rod{padding:10px 14px;border-top:1px solid var(--gp-border, #e1e1d8);display:flex;justify-content:space-between;align-items:center;gap:8px}' +
             '.gp-ficha-rod small{color:#6c757d}' +
             '</style>').appendTo(document.head);
     }

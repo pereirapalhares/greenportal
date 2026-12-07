@@ -133,11 +133,11 @@ final class IntegracaoFuncionario
         $d = static fn(?string $v): string => $v ? date('d/m/Y', strtotime($v)) : '—';
         $quem = (string)(self::chamar($pdo, 'SELECT nome_exibicao FROM vw_usuarios_nome WHERE codusuario = ?', [(int)$i['DECIDIDA_POR']])[0]['nome_exibicao'] ?? '');
         $html = '<!doctype html><html><head><meta charset="utf-8"><style>
-            @page{margin:28mm 22mm}body{font-family:DejaVu Sans,sans-serif;color:#1f2a24;font-size:11pt}
-            .emp{font-size:10pt;color:#1e7b45;font-weight:bold;border-bottom:2px solid #1e7b45;padding-bottom:6px;margin-bottom:28px}
-            h1{font-size:22pt;text-align:center;color:#1e7b45;margin:10px 0 24px}.c{text-align:center;line-height:1.7}
-            .nome{font-size:16pt;font-weight:bold}.tab{margin:28px auto 0;border-collapse:collapse;width:80%}.tab td{border:1px solid #cfdcd4;padding:6px 10px;font-size:10pt}
-            .tab td:first-child{background:#f1f7f3;width:42%}.rod{margin-top:40px;font-size:9pt;color:#6c7a72;text-align:center}</style></head><body>'
+            @page{margin:28mm 22mm}body{font-family:DejaVu Sans,sans-serif;color:#062143;font-size:11pt}
+            .emp{font-size:10pt;color:#062143;font-weight:bold;border-bottom:2px solid #062143;padding-bottom:6px;margin-bottom:28px}
+            h1{font-size:22pt;text-align:center;color:#062143;margin:10px 0 24px}.c{text-align:center;line-height:1.7}
+            .nome{font-size:16pt;font-weight:bold}.tab{margin:28px auto 0;border-collapse:collapse;width:80%}.tab td{border:1px solid #e1e1d8;padding:6px 10px;font-size:10pt}
+            .tab td:first-child{background:#f0f0e8;width:42%}.rod{margin-top:40px;font-size:9pt;color:#5f6878;text-align:center}</style></head><body>'
             . '<div class="emp">' . $e($empresaNome) . '</div>'
             . '<h1>Certificado de integração</h1>'
             . '<div class="c">Certificamos que<br><span class="nome">' . $e($i['FUNCIONARIO']) . '</span><br>'

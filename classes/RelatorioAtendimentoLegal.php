@@ -35,7 +35,7 @@ final class RelatorioAtendimentoLegal
     // CRITICO = licença vencida sem protocolo: mostrado como "Vencido" (migração 341), para não confundir com o risco Crítico
     private const ROT_STATUS = ['OK' => 'Ok', 'ATENCAO' => 'Atenção', 'FALHA' => 'Falha', 'CRITICO' => 'Vencido'];
     private const ROT_RISCO = ['CRITICO' => 'Crítico', 'ALTO' => 'Alto', 'MODERADO' => 'Moderado', 'BAIXO' => 'Baixo', 'NAO_AVALIADO' => 'Não avaliado'];
-    private const COR_RISCO = ['CRITICO' => '#c62f3d', 'ALTO' => '#e8590c', 'MODERADO' => '#c98a00', 'BAIXO' => '#198754', 'NAO_AVALIADO' => '#8a9a93'];
+    private const COR_RISCO = ['CRITICO' => '#c62f3d', 'ALTO' => '#e8590c', 'MODERADO' => '#c98a00', 'BAIXO' => '#198754', 'NAO_AVALIADO' => '#5f6878'];
     private const COR_STATUS = ['OK' => '#198754', 'ATENCAO' => '#c98a00', 'FALHA' => '#c62f3d', 'CRITICO' => '#8b0f1c'];
     private const AREAS_LEGAIS = ['MEIO_AMBIENTE' => 'Meio ambiente', 'SEGURANCA' => 'Segurança', 'QUALIDADE' => 'Qualidade', 'RESPOSABILIDADE' => 'Social'];
 
@@ -520,15 +520,15 @@ final class RelatorioAtendimentoLegal
     {
         $e = [self::class, 'e'];
         $tot = $d['tot']; $total = array_sum($tot);
-        $css = '@page{margin:28px 32px 40px 32px}body{font-family:"DejaVu Sans";font-size:7.6pt;color:#1f2d27}'
-            . 'h1{font-size:17pt;color:#1b5e3f;margin:0 0 2px}h2{font-size:11.5pt;color:#1b5e3f;border-bottom:1.5px solid #2f7d5b;padding-bottom:3px;margin:16px 0 6px}'
-            . 'h3{font-size:9pt;margin:8px 0 3px}.sub{color:#5f7169;font-size:8.5pt}.meta td{padding:1px 8px 1px 0;font-size:8pt}.meta td.r{color:#5f7169}'
-            . 'table.grade{width:100%;border-collapse:collapse;margin:4px 0 8px}table.grade th{background:#e7f1ec;color:#24493c;font-weight:bold;padding:3px 4px;border:0.5px solid #c9dbd2;text-align:center}'
-            . 'table.grade td{padding:2.5px 4px;border:0.5px solid #dbe6e0;text-align:center;vertical-align:top}table.grade .esq{text-align:left}'
+        $css = '@page{margin:28px 32px 40px 32px}body{font-family:"DejaVu Sans";font-size:7.6pt;color:#1d2537}'
+            . 'h1{font-size:17pt;color:#0a152e;margin:0 0 2px}h2{font-size:11.5pt;color:#0a152e;border-bottom:1.5px solid #062143;padding-bottom:3px;margin:16px 0 6px}'
+            . 'h3{font-size:9pt;margin:8px 0 3px}.sub{color:#5f6878;font-size:8.5pt}.meta td{padding:1px 8px 1px 0;font-size:8pt}.meta td.r{color:#5f6878}'
+            . 'table.grade{width:100%;border-collapse:collapse;margin:4px 0 8px}table.grade th{background:#e1e1d8;color:#1d2537;font-weight:bold;padding:3px 4px;border:0.5px solid #e1e1d8;text-align:center}'
+            . 'table.grade td{padding:2.5px 4px;border:0.5px solid #e1e1d8;text-align:center;vertical-align:top}table.grade .esq{text-align:left}'
             . '.selo{color:#fff;padding:1px 5px;border-radius:3px;font-size:6.8pt;font-weight:bold;white-space:nowrap}'
-            . '.cartoes td{width:20%;border:0.5px solid #c9dbd2;padding:6px;text-align:center}.cartoes .n{font-size:15pt;font-weight:bold}.cartoes .l{font-size:7pt;color:#5f7169}'
-            . '.barra{height:8px;width:100%;background:#eef2f0}.barra div{height:8px;float:left}.req{border:0.6px solid #cfdcd5;border-left:3px solid #2f7d5b;padding:4px 6px;margin:0 0 6px;page-break-inside:avoid}'
-            . '.req .cab{font-weight:bold;font-size:8pt}.req .linha{color:#46574f;margin-top:1px}.nota{color:#5f7169;font-size:7pt}.quebra{page-break-before:always}.lista{line-height:1.45;font-size:7.2pt}';
+            . '.cartoes td{width:20%;border:0.5px solid #e1e1d8;padding:6px;text-align:center}.cartoes .n{font-size:15pt;font-weight:bold}.cartoes .l{font-size:7pt;color:#5f6878}'
+            . '.barra{height:8px;width:100%;background:#f3f3ec}.barra div{height:8px;float:left}.req{border:0.6px solid #e1e1d8;border-left:3px solid #062143;padding:4px 6px;margin:0 0 6px;page-break-inside:avoid}'
+            . '.req .cab{font-weight:bold;font-size:8pt}.req .linha{color:#1d2537;margin-top:1px}.nota{color:#5f6878;font-size:7pt}.quebra{page-break-before:always}.lista{line-height:1.45;font-size:7.2pt}';
         $h = '<html><head><meta charset="utf-8"><style>' . $css . '</style></head><body>';
         // Capa / cabeçalho
         $h .= ('<h1>' . self::l('Relatório de Atendimento Legal') . '</h1><div class="sub">') . $e($meta['empresa']) . '</div>'

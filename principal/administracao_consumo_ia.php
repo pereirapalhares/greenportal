@@ -97,7 +97,7 @@ if ($erro === '' && $formato === 'pdf') {
     usort($porModulo, static fn($a, $b) => (float)$b['CUSTO_BRL'] <=> (float)$a['CUSTO_BRL']);
     $html = '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;font-size:10px;color:#222}h1{font-size:15px;margin:0}h2{font-size:12px;margin:14px 0 4px}'
         . '.cab{border-bottom:2px solid #198754;padding-bottom:6px;margin-bottom:8px}.cab .emp{font-size:13px;font-weight:bold;color:#198754}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:3px 4px;text-align:left}'
-        . 'th{background:#e9f5ee}.res td{border:0;padding:2px 8px 2px 0}</style></head><body>'
+        . 'th{background:#e2f3fa}.res td{border:0;padding:2px 8px 2px 0}</style></head><body>'
         . '<div class="cab"><div class="emp">' . $e($empresa ?: $banco) . ('</div><h1>' . adm_t('Consumo de IA —') . ' ') . $e($mesTexto) . ('</h1><div>' . adm_t('Gerado em') . ' ') . date('d/m/Y H:i') . ' por ' . $e((string)($_SESSION['usuario']['nome'] ?? '')) . '</div></div>'
         . ('<table class="res"><tr><td><b>' . adm_t('Custo do mês:') . '</b> ') . $e($T::moeda((float)($totalMes['CUSTO_BRL'] ?? 0))) . ' (US$ ' . $e(number_format((float)($totalMes['CUSTO_USD'] ?? 0), 4, ',', '.')) . ')</td>'
         . '<td><b>Chamadas:</b> ' . $e($T::numero((float)($totalMes['CHAMADAS'] ?? 0))) . '</td><td><b>Tokens:</b> ' . $e($T::numero((float)($totalMes['TOKENS_ENTRADA'] ?? 0) + (float)($totalMes['TOKENS_SAIDA'] ?? 0))) . '</td>'
@@ -256,7 +256,7 @@ foreach ($meses as $x) $opcoesMes[] = substr((string)$x['MES'], 0, 7);
 $opcoesMes = array_values(array_unique($opcoesMes)); rsort($opcoesMes);
 $mesAtual = $mes === date('Y-m');
 ?>
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="<?php require_once dirname(__DIR__) . '/classes/IdiomaService.php'; echo IdiomaService::langHtml(); ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= adm_h('Consumo de IA') ?></title>
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?>
@@ -572,7 +572,7 @@ $mesAtual = $mes === date('Y-m');
     var host = null; try { host = window.top && window.top.GreenPortalPopups && window.top.jQuery ? window.top : null; } catch (x) { host = null; }
     if (!host) { window.open(url, '_blank'); return; }
     var $ = host.jQuery, caixa = $('<div>', { style: 'display:flex;flex-direction:column;width:100%;height:100%;' });
-    var topo = $('<div>', { style: 'display:flex;justify-content:flex-end;gap:6px;padding:4px 6px;border-bottom:1px solid #dce9e2;' });
+    var topo = $('<div>', { style: 'display:flex;justify-content:flex-end;gap:6px;padding:4px 6px;border-bottom:1px solid var(--gp-border, #e1e1d8);' });
     topo.append($('<a>', { href: url + '&baixar=1', target: '_blank', rel: 'noopener', 'class': 'btn btn-sm btn-outline-danger', title: <?= adm_js('Baixar o PDF') ?> }).append($('<i>', { 'class': 'bi bi-download me-1' }), <?= adm_js('Baixar PDF') ?>));
     caixa.append(topo, $('<iframe>', { src: url, title: titulo, style: 'flex:1 1 auto;width:100%;border:0;display:block;' }));
     host.GreenPortalPopups.transacaoIndependente({ titulo: titulo, conteudo: caixa, amplo: true, redimensionavel: true });

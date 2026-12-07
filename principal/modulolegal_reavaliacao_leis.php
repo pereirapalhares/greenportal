@@ -31,7 +31,7 @@ $codreav = max(0, (int)($_GET['codreav'] ?? 0));
 $lista = $ler('vw_lei_reavaliacao', []);
 $titulo = $T('titulo', ['pt' => 'Reavaliação por mudança de lei', 'en' => 'Review on law changes', 'es' => 'Revisión por cambio de ley']);
 ?><!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= $e($titulo) ?></title>
+<html lang="<?php require_once dirname(__DIR__) . '/classes/IdiomaService.php'; echo IdiomaService::langHtml(); ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= $e($titulo) ?></title>
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php greenPortalGridLocalHead(); ?>
 </head>

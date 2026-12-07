@@ -62,7 +62,7 @@ foreach ($eventos as $ev) foreach ($ev['itens'] as $i) $camposUsados[$i['campo']
 asort($camposUsados);
 $ops = ['INCLUIR' => $t('op.incluir', ['pt' => 'Inclusão', 'en' => 'Created', 'es' => 'Inclusión']), 'ALTERAR' => $t('op.alterar', ['pt' => 'Alteração', 'en' => 'Changed', 'es' => 'Cambio']), 'EXCLUIR' => $t('op.excluir', ['pt' => 'Exclusão', 'en' => 'Deleted', 'es' => 'Exclusión'])];
 $semUsuario = $t('sem_usuario', ['pt' => '(sem usuário do portal)', 'en' => '(no portal user)', 'es' => '(sin usuario del portal)']);
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 session_write_close();
 require_once dirname(__DIR__) . '/components/grid_local.php';
 $podeExportar = false;
@@ -100,7 +100,7 @@ $titulo = $t('titulo', ['pt' => 'Histórico de alterações', 'en' => 'Change hi
 <style>
 .hr{padding:10px 12px;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}.hr .grid-local-fragment{flex:1 1 auto;min-height:0;padding:0;background:transparent}
 .hr-periodo{display:inline-flex;align-items:center;gap:4px}.hr-periodo .form-control{width:135px;height:30px;padding:2px 6px;font-size:12px}
-.hr-op{border-radius:10px;padding:1px 8px;font-size:11px;background:#e7ecea;white-space:nowrap}.hr-op.INCLUIR{background:#dff2e7;color:#226b40}.hr-op.EXCLUIR{background:#fde4e1;color:#a5281b}.hr-op.ALTERAR{background:#e6eefc;color:#2a4f9a}
+.hr-op{border-radius:10px;padding:1px 8px;font-size:11px;background:var(--gp-border, #e1e1d8);white-space:nowrap}.hr-op.INCLUIR{background:#dff2e7;color:#226b40}.hr-op.EXCLUIR{background:#fde4e1;color:#a5281b}.hr-op.ALTERAR{background:#e6eefc;color:#2a4f9a}
 .hr-de{color:#a5281b;text-decoration:line-through;text-decoration-color:rgba(165,40,27,.35)}.hr-para{color:#226b40}
 .hr-grid td[data-column="ANTES"],.hr-grid td[data-column="DEPOIS"]{white-space:pre-line}
 </style></head>

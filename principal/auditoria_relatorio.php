@@ -44,8 +44,8 @@ ob_start(); ?>
 <!doctype html><html><head><meta charset="utf-8"><title><?= $L('Relatório de auditoria', 'Audit report', 'Informe de auditoría') ?> #<?= $id ?></title>
 <style>
 body{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;color:#222;margin:18px}
-h1{font-size:16px;margin:0 0 2px}h2{font-size:12.5px;margin:16px 0 6px;padding-bottom:3px;border-bottom:2px solid #1f6f4a;color:#1f6f4a}
-table{width:100%;border-collapse:collapse;margin-bottom:6px}th,td{border:1px solid #ccd5d0;padding:4px 5px;vertical-align:top;text-align:left}th{background:#eef4f0;font-weight:bold}
+h1{font-size:16px;margin:0 0 2px}h2{font-size:12.5px;margin:16px 0 6px;padding-bottom:3px;border-bottom:2px solid #062143;color:#062143}
+table{width:100%;border-collapse:collapse;margin-bottom:6px}th,td{border:1px solid #e1e1d8;padding:4px 5px;vertical-align:top;text-align:left}th{background:#f0f0e8;font-weight:bold}
 .mut{color:#666}.tag{display:inline-block;padding:1px 6px;border-radius:8px;font-size:9.5px;color:#fff}
 .NC_MAIOR{background:#c0392b}.NC_MENOR{background:#d68910}.OBSERVACAO{background:#2e86c1}.MELHORIA{background:#5b2c6f}.CONFORME{background:#1e8449}.NA{background:#7f8c8d}
 .resumo td{text-align:center;font-size:12px}.resumo b{display:block;font-size:16px}
@@ -109,5 +109,5 @@ if (($_GET['formato'] ?? '') !== 'html' && is_file($autoload)) {
 }
 header('Content-Type: text/html; charset=UTF-8');
 // 27/11/2026: sem abrir a impressão sozinho (diálogo do navegador); botão Imprimir na página, fora da impressão
-echo $html . '<style>@media print{.aud-imprimir{display:none}}</style><div class="aud-imprimir" style="position:fixed;top:10px;right:14px"><button type="button" onclick="window.print()" style="border:1px solid #1f6f4a;background:#1f6f4a;color:#fff;border-radius:6px;padding:5px 12px;font:12px Arial;cursor:pointer">'
+echo $html . '<style>@media print{.aud-imprimir{display:none}}</style><div class="aud-imprimir" style="position:fixed;top:10px;right:14px"><button type="button" onclick="window.print()" style="border:1px solid #062143;background:#062143;color:#fff;border-radius:6px;padding:5px 12px;font:12px Arial;cursor:pointer">'
     . htmlspecialchars(P::L('Imprimir', 'Print', 'Imprimir'), ENT_QUOTES, 'UTF-8') . '</button></div>';

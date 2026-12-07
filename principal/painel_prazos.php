@@ -66,8 +66,8 @@ $foco = ($_GET['foco'] ?? '') === 'hoje' ? ['HOJE', $titulos['HOJE'][0]] : ['', 
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php greenPortalGridLocalHead(); ?>
 <style>.page{padding:10px 12px;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}.page .grid-local-fragment{flex:1 1 auto;min-height:0;padding:0;background:transparent}
-.hint{color:var(--gp-muted)}.pz-chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}.pz-chip{border:1px solid var(--gp-border,#dce9e2);border-radius:16px;background:#fff;padding:3px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
-.pz-chip.ativo{outline:2px solid var(--gp-primary,#2e9d6a)}.pz-chip strong{font-size:13px}.pz-atrasado{color:#b42318}.pz-hoje{color:#a86b00}.pz-proximo{color:#226b40}.pz-sit{white-space:nowrap;font-weight:600}</style></head>
+.hint{color:var(--gp-muted)}.pz-chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}.pz-chip{border:1px solid var(--gp-border,#e1e1d8);border-radius:16px;background:#fff;padding:3px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.pz-chip.ativo{outline:2px solid var(--gp-primary,#062143)}.pz-chip strong{font-size:13px}.pz-atrasado{color:#b42318}.pz-hoje{color:#a86b00}.pz-proximo{color:#226b40}.pz-sit{white-space:nowrap;font-weight:600}</style></head>
 <body data-transacao="painel_prazos"><main class="page">
 <h5 class="mb-1"><i class="bi bi-alarm me-2"></i><?= $e($L('Próximos prazos', 'Upcoming deadlines', 'Próximos plazos')) ?></h5>
 <div class="hint small"><?= $e($L('O que está sob a sua responsabilidade e vence nos próximos 30 dias ou já venceu.', 'What is under your responsibility and is due in the next 30 days or is already overdue.', 'Lo que está bajo su responsabilidad y vence en los próximos 30 días o ya venció.')) ?></div>

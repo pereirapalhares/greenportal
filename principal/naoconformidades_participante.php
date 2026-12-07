@@ -52,7 +52,7 @@ $descreve = static function (array $h): string {
 <title><?= $e($titulo) ?></title>
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php require_once dirname(__DIR__) . '/components/grid_local.php'; greenPortalGridLocalHead(); /* c537: grids no padrão do portal */ ?>
-<style>.nc-part .card{margin-bottom:12px}.nc-part .card-header{font-weight:600;background:#f6faf8}.nc-part table{font-size:11px}</style>
+<style>.nc-part .card{margin-bottom:12px}.nc-part .card-header{font-weight:600;background:var(--gp-page, #f0f0e8)}.nc-part table{font-size:11px}</style>
 </head>
 <body class="nc-part" data-csrf="<?= $e($A::csrf()) ?>" data-api="api/nc_administracao.php" data-codigo="<?= $codigo ?>">
 <main class="container-fluid py-3">

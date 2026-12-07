@@ -230,10 +230,10 @@ try { if (!/[?&]aba=/.test(location.search)) history.replaceState(null, '', loca
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php greenPortalGridLocalHead(); ?>
 <style>
-.caixa-abas{font-size:12px}.caixa-abas .nav-link{padding:.35rem .8rem;color:#294a3f}.caixa-abas .nav-link.active{font-weight:600}
+.caixa-abas{font-size:12px}.caixa-abas .nav-link{padding:.35rem .8rem;color:var(--gp-text, #062143)}.caixa-abas .nav-link.active{font-weight:600}
 .caixa-filtros{font-size:12px}.caixa-filtros .form-label{font-size:11px}.caixa-filtros .input-group-text{padding:0 .4rem;font-size:11px}
 .caixa-filtros .form-select,.caixa-filtros .form-control{font-size:12px}
-.caixa-resumo{font-size:12px;color:#294a3f;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caixa-resumo{font-size:12px;color:var(--gp-text, #062143);max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .emails-grid-fragment th[data-column="PARA"]{width:20%}
 </style>
 </head><body data-transacao="administracao_emailsenviados" data-csrf="<?= $e($A::csrf()) ?>" data-api="api/nc_administracao.php">

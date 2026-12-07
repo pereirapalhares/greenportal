@@ -7,7 +7,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 if (empty($_SESSION['autenticado'])) { header('Location: ../index.php?erro=sessao_expirada'); exit; }
 session_write_close();
 ?><!doctype html>
-<html lang="pt-BR">
+<html lang="<?php require_once dirname(__DIR__) . '/classes/IdiomaService.php'; echo IdiomaService::langHtml(); ?>">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= adm_h('Questionários — ajuda') ?></title>
@@ -15,21 +15,21 @@ session_write_close();
 <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2">
 <link rel="stylesheet" href="../assets/css/app.css?v=4"><link rel="stylesheet" href="../assets/css/main.css?v=18">
 <style>
-body{background:#f7faf8;color:#23332c}
+body{background:var(--gp-page, #f0f0e8);color:var(--gp-text, #062143)}
 .ajuda{max-width:980px;margin:0 auto;padding:22px 26px 40px;font-size:14px;line-height:1.55}
 .ajuda h1{font-size:20px;font-weight:700;margin:0 0 4px}
-.ajuda h2{font-size:15px;font-weight:700;margin:26px 0 8px;color:#245846;display:flex;align-items:center;gap:8px}
-.ajuda h2 .num{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#3ba179;color:#fff;font-size:12px}
-.ajuda .lead{color:#5e776d;font-size:14px}
-.ajuda .card-ajuda{background:#fff;border:1px solid #dfe7e3;border-radius:10px;padding:14px 16px;margin:10px 0}
+.ajuda h2{font-size:15px;font-weight:700;margin:26px 0 8px;color:var(--gp-primary-dark, #0a152e);display:flex;align-items:center;gap:8px}
+.ajuda h2 .num{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--gp-primary, #062143);color:#fff;font-size:12px}
+.ajuda .lead{color:var(--gp-muted, #5f6878);font-size:14px}
+.ajuda .card-ajuda{background:#fff;border:1px solid var(--gp-border, #e1e1d8);border-radius:10px;padding:14px 16px;margin:10px 0}
 .ajuda table{font-size:13px;background:#fff}
-.ajuda th{color:#5e776d;font-weight:600}
+.ajuda th{color:var(--gp-muted, #5f6878);font-weight:600}
 .fluxo{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:10px 0}
-.fluxo .passo{flex:1 1 160px;background:#fff;border:1px solid #dfe7e3;border-radius:10px;padding:10px 12px;font-size:13px}
-.fluxo .passo strong{display:block;color:#245846;margin-bottom:2px}
-.fluxo .seta{align-self:center;color:#9ab3a8}
+.fluxo .passo{flex:1 1 160px;background:#fff;border:1px solid var(--gp-border, #e1e1d8);border-radius:10px;padding:10px 12px;font-size:13px}
+.fluxo .passo strong{display:block;color:var(--gp-primary-dark, #0a152e);margin-bottom:2px}
+.fluxo .seta{align-self:center;color:var(--gp-muted, #5f6878)}
 .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
-.tag-u{background:#e5efff;color:#2c5aa0}.tag-e{background:#e3f4ee;color:#246b50}.tag-r{background:#fff3cd;color:#8a5a00}.tag-p{background:#d9f2e4;color:#1f7a4d}
+.tag-u{background:#e5efff;color:#2c5aa0}.tag-e{background:var(--gp-border, #e1e1d8);color:var(--gp-primary, #062143)}.tag-r{background:#fff3cd;color:#8a5a00}.tag-p{background:var(--gp-border, #e1e1d8);color:var(--gp-primary, #062143)}
 .ajuda code{color:#7a3e9d}
 </style>
 </head>

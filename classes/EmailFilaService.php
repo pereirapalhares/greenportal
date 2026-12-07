@@ -106,17 +106,17 @@ final class EmailFilaService
             $h = '';
             for ($i = 0; $i < count($partes); $i += 3) {
                 $h .= nl2br($e(trim($partes[$i], "\n") === '' && isset($partes[$i + 1]) ? '' : $partes[$i]));
-                if (isset($partes[$i + 1], $partes[$i + 2])) $h .= '<a href="' . $e($partes[$i + 2]) . '" style="display:inline-block;margin:6px 0 2px;padding:8px 16px;background:#1f6b4f;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600">' . $e($partes[$i + 1]) . '</a>';
+                if (isset($partes[$i + 1], $partes[$i + 2])) $h .= '<a href="' . $e($partes[$i + 2]) . '" style="display:inline-block;margin:6px 0 2px;padding:8px 16px;background:#062143;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600">' . $e($partes[$i + 1]) . '</a>';
             }
             $paragrafos .= '<p style="margin:0 0 12px">' . $h . '</p>';
         }
         return '<!doctype html><html lang="' . ($idioma === 'pt' ? 'pt-BR' : $idioma) . '"><head><meta charset="utf-8"><title>' . $e($assunto) . '</title></head>'
-            . '<body style="margin:0;padding:0;background:#f3f7f5;font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1f3a30">'
-            . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3f7f5;padding:24px 0"><tr><td align="center">'
-            . '<table role="presentation" width="640" cellspacing="0" cellpadding="0" style="max-width:640px;width:100%;background:#ffffff;border:1px solid #dce9e2;border-radius:8px">'
-            . '<tr><td style="padding:16px 24px;background:#1f6b4f;color:#ffffff;border-radius:8px 8px 0 0;font-size:16px;font-weight:600">' . $e($empresa !== '' ? $empresa : 'GreenSolutions') . '</td></tr>'
+            . '<body style="margin:0;padding:0;background:#f3f3ec;font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1d2537">'
+            . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3f3ec;padding:24px 0"><tr><td align="center">'
+            . '<table role="presentation" width="640" cellspacing="0" cellpadding="0" style="max-width:640px;width:100%;background:#ffffff;border:1px solid #e1e1d8;border-radius:8px">'
+            . '<tr><td style="padding:16px 24px;background:#062143;color:#ffffff;border-radius:8px 8px 0 0;font-size:16px;font-weight:600">' . $e($empresa !== '' ? $empresa : 'GreenSolutions') . '</td></tr>'
             . '<tr><td style="padding:20px 24px">' . $paragrafos . '</td></tr>'
-            . '<tr><td style="padding:12px 24px;border-top:1px solid #dce9e2;color:#71877d;font-size:12px">' . $e(self::RODAPE[$idioma] ?? self::RODAPE['pt']) . '</td></tr>'
+            . '<tr><td style="padding:12px 24px;border-top:1px solid #e1e1d8;color:#5f6878;font-size:12px">' . $e(self::RODAPE[$idioma] ?? self::RODAPE['pt']) . '</td></tr>'
             . '</table></td></tr></table></body></html>';
     }
 

@@ -61,9 +61,9 @@ $pessoa = static function (?string $nome, ?string $email) use ($e): string {
 <?php greenPortalGridLocalHead(); ?>
 <style>
 body{font-size:12px;overflow:auto}.email-cab table{font-size:12px}.email-cab th{width:1%;vertical-align:top}
-.email-texto{width:100%;height:min(62vh,640px);border:1px solid #dce9e2;border-radius:8px;background:#fff}
+.email-texto{width:100%;height:min(62vh,640px);border:1px solid var(--gp-border, #e1e1d8);border-radius:8px;background:#fff}
 .email-tipos .badge{font-size:10px;min-width:62px}.email-tipos li{padding:2px 0}
-.email-envios{font-size:11px}.email-envios th{background:#f3f8f5;position:sticky;top:0}.email-envios-box{max-height:62vh;overflow:auto;border:1px solid #dce9e2;border-radius:8px}
+.email-envios{font-size:11px}.email-envios th{background:var(--gp-page, #f0f0e8);position:sticky;top:0}.email-envios-box{max-height:62vh;overflow:auto;border:1px solid var(--gp-border, #e1e1d8);border-radius:8px}
 </style>
 </head><body class="gp-pagina">
 <div class="p-2">

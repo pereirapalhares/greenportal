@@ -27,9 +27,9 @@
     if (!document.getElementById('gp-unidades-combo-css')) {
         $('<style id="gp-unidades-combo-css">' +
             'td[data-column="UNIDADES"] .gp-uc-campo{cursor:pointer;padding-right:22px;background-image:url("data:image/svg+xml,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3e%3cpath fill=%27none%27 stroke=%27%23343a40%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%272%27 d=%27m2 5 6 6 6-6%27/%3e%3c/svg%3e");background-repeat:no-repeat;background-position:right 6px center;background-size:12px 10px;text-overflow:ellipsis}' +
-            '.gp-uc-painel{position:fixed;z-index:2000;background:#fff;border:1px solid #cfd8d3;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);width:320px;max-width:90vw;padding:8px;font-size:.85rem}' +
-            '.gp-uc-lista{max-height:260px;overflow:auto;margin:6px 0;border-top:1px solid #eef1ef;border-bottom:1px solid #eef1ef;padding:4px 0}' +
-            '.gp-uc-lista label{display:flex;gap:6px;align-items:center;padding:2px 4px;margin:0;cursor:pointer}.gp-uc-lista label:hover{background:#f2f7f4}' +
+            '.gp-uc-painel{position:fixed;z-index:2000;background:#fff;border:1px solid var(--gp-border, #e1e1d8);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);width:320px;max-width:90vw;padding:8px;font-size:.85rem}' +
+            '.gp-uc-lista{max-height:260px;overflow:auto;margin:6px 0;border-top:1px solid var(--gp-page, #f0f0e8);border-bottom:1px solid var(--gp-page, #f0f0e8);padding:4px 0}' +
+            '.gp-uc-lista label{display:flex;gap:6px;align-items:center;padding:2px 4px;margin:0;cursor:pointer}.gp-uc-lista label:hover{background:var(--gp-page, #f0f0e8)}' +
             '.gp-uc-acoes{display:flex;justify-content:space-between;gap:6px;align-items:center}.gp-uc-msg{color:#b02a37;font-size:.8rem;min-height:1em}' +
             '</style>').appendTo(document.head);
     }

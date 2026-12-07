@@ -234,7 +234,7 @@
         'td.gp-st-cel{position:relative;padding-left:24px!important}',
         '.gp-st{position:absolute;left:4px;top:50%;transform:translateY(-50%);display:inline-flex;width:16px;height:16px;line-height:0;cursor:help;z-index:1}',
         '.gp-st svg{display:block;filter:drop-shadow(0 0 .5px rgba(0,0,0,.25))}',
-        '.gp-st-legenda{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding-left:10px;border-left:1px solid var(--gp-border,#dce9e3);height:20px;vertical-align:middle}',
+        '.gp-st-legenda{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding-left:10px;border-left:1px solid var(--gp-border,#e1e1d8);height:20px;vertical-align:middle}',
         '.gp-st-legenda span{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#5b6770;cursor:help;white-space:nowrap}',
         '.gp-st-legenda svg{width:14px;height:14px}',
         '.gp-st-legenda b{font-weight:600;min-width:6px}',

@@ -158,11 +158,11 @@ $columns = [
 <form method="post" id="menuExportForm"><input type="hidden" name="action" value="export_request"></form>
 <div class="modal fade" id="menuColumnsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><?= adm_h('Colunas do grid') ?></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= adm_a('Fechar') ?>"></button></div><div class="modal-body" id="menuColumnsList"></div><div class="modal-footer"><button type="button" class="btn btn-sm btn-success" data-save-columns><?= adm_h('Salvar colunas') ?></button></div></div></div></div>
 <script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script><script src="../assets/js/setup-menu.js?v=3"></script>
-<script src="../assets/js/crud-grid-confirm.js?v=1"></script>
+<script src="../assets/js/crud-grid-confirm.js?v=3"></script>
 <script src="../assets/js/menu-duplicate.js?v=1"></script>
 <script src="../assets/js/grid-sort.js?v=1"></script>
 
-<script src="../assets/js/grid-column-filters.js?v=5"></script><script src="../assets/js/grid-pagination.js?v=27"></script>
+<script src="../assets/js/grid-column-filters.js?v=6"></script><script src="../assets/js/grid-pagination.js?v=28"></script>
 <script src="../assets/js/grid-loading.js?v=4"></script>
 <script src="../assets/js/grid-ajax.js?v=2"></script>
 <script src="../assets/js/grid-context-fields.js?v=3"></script>

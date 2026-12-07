@@ -66,7 +66,7 @@ $requests = AssistenteAplicacaoService::chamarProcedure($pdo, 'sp_migracao_solic
 $companies = $pdo->query("SELECT codempresa,codigo,nome,banco_legado,banco_novo,ged,status_migracao FROM vw_empresa_migracao_grid WHERE banco_novo IS NOT NULL ORDER BY nome")->fetchAll(PDO::FETCH_ASSOC);
 $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 ?><!doctype html>
-<html lang="pt-BR">
+<html lang="<?php require_once dirname(__DIR__) . '/classes/IdiomaService.php'; echo IdiomaService::langHtml(); ?>">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= adm_h('Migração geral') ?></title>
@@ -76,12 +76,12 @@ $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOT
 .migration-grid-fragment{display:flex;flex-direction:column;height:100vh;padding:10px 12px;gap:8px}
 .migration-grid-fragment .menu-grid-scroll{flex:1 1 auto}
 .migration-grid td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.migration-grid .grid-secondary{color:#6b8279;font-size:10px}
+.migration-grid .grid-secondary{color:var(--gp-muted, #5f6878);font-size:10px}
 .migration-grid tbody tr{cursor:pointer}
-.migration-step{border:1px solid #dfe9e4;border-radius:8px;padding:10px 12px;margin-bottom:10px;background:#fbfdfc}
-.migration-step-title{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:#24493c;margin-bottom:8px}
-.migration-step-title small{font-weight:400;color:#6b8279}
-.migration-step-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#2f7d5b;color:#fff;font-size:11px}
+.migration-step{border:1px solid var(--gp-border, #e1e1d8);border-radius:8px;padding:10px 12px;margin-bottom:10px;background:var(--gp-surface, #ffffff)}
+.migration-step-title{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:var(--gp-text, #062143);margin-bottom:8px}
+.migration-step-title small{font-weight:400;color:var(--gp-muted, #5f6878)}
+.migration-step-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--gp-primary, #062143);color:#fff;font-size:11px}
 .migration-extra-list .input-group{margin-top:6px}
 .migration-db{font-family:Consolas,monospace}
 .migration-form .form-control{height:auto;min-height:calc(1.5em + .5rem + 2px);padding:.25rem .5rem;font-size:.8125rem;border-radius:var(--bs-border-radius-sm)}
@@ -187,7 +187,7 @@ $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOT
 </div></div></div>
 
 <script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script>
-<script src="../assets/js/grid-sort.js?v=1"></script><script src="../assets/js/grid-loading.js?v=3"></script><script src="../assets/js/grid-column-filters.js?v=5"></script>
+<script src="../assets/js/grid-sort.js?v=1"></script><script src="../assets/js/grid-loading.js?v=3"></script><script src="../assets/js/grid-column-filters.js?v=6"></script>
 <script src="../assets/js/dialogo-portal.js?v=1"></script>
 <script>
 (function () {

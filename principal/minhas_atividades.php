@@ -95,8 +95,8 @@ body{background:var(--gp-surface)}.ma-shell{height:100vh;display:flex;flex-direc
 .ma-panes{flex:1;min-height:0;background:#fff;border:1px solid var(--gp-border);border-top:0;border-radius:0 0 9px 9px;overflow:hidden}
 .ma-pane{height:100%;display:none}.ma-pane.active{display:block}.ma-pane iframe{display:block;width:100%;height:100%;min-height:520px;border:0}
 .ma-vazio{padding:28px;color:var(--gp-muted)}
-.ma-qtd{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:9px;background:#e7ecea;color:var(--gp-muted);font-size:11px;font-weight:600;line-height:17px;text-align:center}
-.ma-tab.active .ma-qtd{background:var(--gp-primary,#3ba179);color:#fff}.ma-qtd.zero{opacity:.55}
+.ma-qtd{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:9px;background:var(--gp-border, #e1e1d8);color:var(--gp-muted);font-size:11px;font-weight:600;line-height:17px;text-align:center}
+.ma-tab.active .ma-qtd{background:var(--gp-primary,#062143);color:#fff}.ma-qtd.zero{opacity:.55}
 .ma-carregando{padding:28px;color:var(--gp-muted)}
 .ma-ajuda{order:999;margin-left:auto;border:0;background:transparent;color:var(--gp-muted);padding:6px 10px;font-size:15px}.ma-ajuda:hover{color:var(--gp-primary)}
 </style><?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?></head>

@@ -148,7 +148,7 @@ if (is_array($j) && $x['modo'] === 'VALIDAR') {
 if ($bruto !== '') $abas[] = ['id' => 'json', 'icone' => 'bi-filetype-json', 'rotulo' => adm_t('Relatório completo (JSON)'),
     'html' => '<div class="sr-json">' . $e(strlen($bruto) > 2000000 ? substr($bruto, 0, 2000000) . "\n… (cortado; arquivo completo em " . $x['relatorio'] . ')' : $bruto) . '</div>'];
 ?><!doctype html>
-<html lang="pt-BR">
+<html lang="<?php require_once dirname(__DIR__) . '/classes/IdiomaService.php'; echo IdiomaService::langHtml(); ?>">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= adm_h('Relatório do sincronismo #') ?><?= $e($id) ?></title>
@@ -156,7 +156,7 @@ if ($bruto !== '') $abas[] = ['id' => 'json', 'icone' => 'bi-filetype-json', 'ro
 <?php DashboardGrid::head(); ?>
 <style>
 html,body{height:auto}body{padding:14px 16px}h2{font-size:16px}
-.sr-json{font-family:ui-monospace,Consolas,monospace;font-size:11px;white-space:pre;max-height:calc(100vh - 220px);overflow:auto;background:#f7faf8;border-radius:6px;padding:8px}
+.sr-json{font-family:ui-monospace,Consolas,monospace;font-size:11px;white-space:pre;max-height:calc(100vh - 220px);overflow:auto;background:var(--gp-page, #f0f0e8);border-radius:6px;padding:8px}
 </style>
 </head>
 <body>

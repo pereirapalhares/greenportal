@@ -50,7 +50,7 @@ final class HomePilar
     {
         $cfg = self::AREAS[$area] ?? null;
         $home = HomeModulo::MENUS[$area] ?? null;
-        $sair = static function (int $c, string $m): never { http_response_code($c); exit('<div style="font:13px sans-serif;padding:16px;color:#5f7268">' . htmlspecialchars($m, ENT_QUOTES, 'UTF-8') . '</div>'); };
+        $sair = static function (int $c, string $m): never { http_response_code($c); exit('<div style="font:13px sans-serif;padding:16px;color:var(--gp-muted, #5f6878)">' . htmlspecialchars($m, ENT_QUOTES, 'UTF-8') . '</div>'); };
         if (!$cfg || !$home) $sair(404, 'Home desconhecida.');
         if (session_status() !== PHP_SESSION_ACTIVE) session_start();
         if (empty($_SESSION['autenticado']) || empty($_SESSION['tenant']['banco_dados'])) $sair(401, IdiomaService::t('home.erro.sessao', ['pt' => 'Sessão expirada.', 'en' => 'Your session has expired.', 'es' => 'Su sesión expiró.']));
@@ -246,7 +246,7 @@ final class HomePilar
             ['id' => 'requisitos', 'icone' => 'bi-journal-text', 'rotulo' => $T('sub.requisitos', 'Requisitos ligados', 'Linked requirements', 'Requisitos vinculados'), 'contagem' => count($rowsReq), 'html' => $gridReq],
         ], true);
 
-        $theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+        $theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
         session_write_close();
         $titulo = $tr($home['nome']);
         $desc = $T('desc', 'Situação legal, risco e responsáveis dos itens deste pilar. Os filtros do topo valem para a página toda; clique num cartão ou numa barra do gráfico para listar os itens. Duplo clique na linha abre o cadastro (na aba Requisitos ligados, abre o requisito).',

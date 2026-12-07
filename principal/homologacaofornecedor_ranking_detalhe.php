@@ -86,7 +86,7 @@ body{background:var(--gp-surface)}.rd{padding:12px 16px;color:var(--gp-text);fon
 .rd-nota{width:84px;height:84px;border-radius:14px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--cor)}.rd-nota b{font-size:26px;line-height:1}.rd-nota span{font-size:12px;opacity:.9}
 .rd h2{font-size:16px;margin:0}.rd h3{font-size:13px;margin:14px 0 6px;color:var(--gp-primary)}.rd .sub{color:var(--gp-muted);font-size:11.5px}
 .rd table{width:100%;font-size:12px;background:#fff;border:1px solid var(--gp-border);border-radius:8px}.rd th{color:var(--gp-muted);font-weight:600;background:#fff}.rd td,.rd th{padding:6px 8px;border-bottom:1px solid var(--gp-border);vertical-align:top}
-.rd .num{text-align:right;white-space:nowrap}.rd-barra{height:7px;background:#edf1ef;border-radius:4px;min-width:90px}.rd-barra i{display:block;height:7px;border-radius:4px;background:var(--cor)}
+.rd .num{text-align:right;white-space:nowrap}.rd-barra{height:7px;background:var(--gp-page, #f0f0e8);border-radius:4px;min-width:90px}.rd-barra i{display:block;height:7px;border-radius:4px;background:var(--cor)}
 .rd-bloq{background:#fdf0ef;border:1px solid #f1c4bf;border-radius:8px;padding:8px 12px;margin-bottom:10px}.rd-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px}
 .rd-vazio{color:var(--gp-muted);background:#fff;border:1px solid var(--gp-border);border-radius:8px;padding:10px 12px}.rd svg{background:#fff;border:1px solid var(--gp-border);border-radius:8px}
 html,body{height:auto}.rd .menu-grid-fragment table{border:0;border-radius:0}.rd .menu-grid-fragment td,.rd .menu-grid-fragment th{vertical-align:middle}
@@ -114,7 +114,7 @@ ob_start(); ?>
     $min = max(0, floor($min - 5)); $max = min(100, ceil($max + 5)); $q = count($hist) - 1; $pts = [];
     foreach ($hist as $i => $x) $pts[] = round(10 + ($w - 20) * $i / $q, 1) . ',' . round($h - 10 - ($h - 20) * (((float)$x['NOTA'] - $min) / max(1, $max - $min)), 1); ?>
 <h3><i class="bi bi-graph-up me-1"></i><?= $e($T('evolucao', ['pt' => 'Evolução da nota', 'en' => 'Score history', 'es' => 'Evolución de la nota'])) ?> <span class="sub">(<?= $e($dataBr($hist[0]['DATA'])) ?> – <?= $e($dataBr($hist[$q]['DATA'])) ?>)</span></h3>
-<svg viewBox="0 0 <?= $w ?> <?= $h ?>" width="100%" height="<?= $h ?>" preserveAspectRatio="none" role="img" aria-label="<?= $e($T('evolucao', ['pt' => 'Evolução da nota', 'en' => 'Score history', 'es' => 'Evolución de la nota'])) ?>"><polyline fill="none" stroke="<?= $cor ?>" stroke-width="2" points="<?= implode(' ', $pts) ?>"/><text x="6" y="12" font-size="10" fill="#7a8a83"><?= $e($n($max, 0)) ?></text><text x="6" y="<?= $h - 3 ?>" font-size="10" fill="#7a8a83"><?= $e($n($min, 0)) ?></text></svg>
+<svg viewBox="0 0 <?= $w ?> <?= $h ?>" width="100%" height="<?= $h ?>" preserveAspectRatio="none" role="img" aria-label="<?= $e($T('evolucao', ['pt' => 'Evolução da nota', 'en' => 'Score history', 'es' => 'Evolución de la nota'])) ?>"><polyline fill="none" stroke="<?= $cor ?>" stroke-width="2" points="<?= implode(' ', $pts) ?>"/><text x="6" y="12" font-size="10" fill="#5f6878"><?= $e($n($max, 0)) ?></text><text x="6" y="<?= $h - 3 ?>" font-size="10" fill="#5f6878"><?= $e($n($min, 0)) ?></text></svg>
 <?php endif; ?>
 
 <?php $quadroComposicao = ob_get_clean(); ?>

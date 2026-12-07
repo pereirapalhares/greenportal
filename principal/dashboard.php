@@ -99,7 +99,7 @@ $vazio = static fn(string $texto): string => '<div class="dash-nota">' . $texto 
 $rotSit = ['S' => $T('sit.s', ['pt' => 'Atendido', 'en' => 'Compliant', 'es' => 'Atendido']), 'PA' => $T('sit.pa', ['pt' => 'Parcialmente atendido', 'en' => 'Partially compliant', 'es' => 'Parcialmente atendido']),
     'N' => $T('sit.n', ['pt' => 'Não atendido', 'en' => 'Not compliant', 'es' => 'No atendido']), 'AI' => $T('sit.ai', ['pt' => 'Indefinido', 'en' => 'Undefined', 'es' => 'Indefinido'])];
 $valorSit = ['S' => 'Atendido', 'PA' => 'Parcialmente atendido', 'N' => 'Não atendido', 'AI' => 'Indefinido'];
-$corSit = ['S' => '#2f8a5f', 'PA' => '#d39e00', 'N' => '#c95b55', 'AI' => '#9aa8a1'];
+$corSit = ['S' => '#2f8a5f', 'PA' => '#d39e00', 'N' => '#c95b55', 'AI' => '#5f6878'];
 $barra = static function (array $c) use ($corSit): string {
     $t = array_sum($c); if ($t <= 0) return '';
     $h = '<div class="dash-barra">';

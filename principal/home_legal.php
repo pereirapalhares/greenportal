@@ -17,7 +17,7 @@ declare(strict_types=1);
  */
 require_once dirname(__DIR__) . '/classes/IdiomaService.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
-$sair = static function (int $c, string $m): never { http_response_code($c); exit('<div style="font:13px sans-serif;padding:16px;color:#5f7268">' . htmlspecialchars($m, ENT_QUOTES, 'UTF-8') . '</div>'); };
+$sair = static function (int $c, string $m): never { http_response_code($c); exit('<div style="font:13px sans-serif;padding:16px;color:var(--gp-muted, #5f6878)">' . htmlspecialchars($m, ENT_QUOTES, 'UTF-8') . '</div>'); };
 if (empty($_SESSION['autenticado']) || empty($_SESSION['tenant']['banco_dados'])) $sair(401, IdiomaService::t('home.erro.sessao', ['pt' => 'Sessão expirada.', 'en' => 'Your session has expired.', 'es' => 'Su sesión expiró.']));
 require_once dirname(__DIR__) . '/classes/GreenPortalDatabase.php';
 require_once dirname(__DIR__) . '/classes/UsuarioSessao.php';
@@ -347,7 +347,7 @@ $abas = DashboardGrid::subabas('hgAbas', [
     ['id' => 'criticas', 'icone' => 'bi-fire', 'rotulo' => $T('sub.criticas', 'Pendências críticas', 'Critical pending items', 'Pendencias críticas'), 'contagem' => count($rowsPc), 'html' => $pcHtml],
 ], true);
 
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 session_write_close();
 $titulo = HomeModulo::MENUS['LEGAL']['nome'][$idioma] ?? HomeModulo::MENUS['LEGAL']['nome']['pt'];
 ?><!doctype html><html lang="<?= $idioma === 'pt' ? 'pt-BR' : $e($idioma) ?>"><head>

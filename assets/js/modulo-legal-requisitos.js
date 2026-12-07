@@ -101,16 +101,14 @@
             var context={};
             $row.find('[data-column]').each(function(){ context[$(this).data('column')]=$.trim($(this).text()); });
             $button.prop('disabled',true);
-            var code=$.trim(context.CODIGO || context.CODLEGISLACAO || ''), latest=new FormData(); latest.append('action','ia_latest_request'); latest.append('codlegislacao',String(parseInt(context.CODLEGISLACAO || '0',10)));
-            fetch(window.location.href,{method:'POST',body:latest,credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}})
+            // 07/12/2026: pedir a análise só registra o pedido na fila (serviço Inteligência Artificial) e avisa; o resultado chega pelos Alertas
+            var data=new FormData(); data.append('action','request_ia_analysis'); data.append('contexto',JSON.stringify(context));
+            fetch(window.location.href,{method:'POST',body:data,credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}})
                 .then(function(response){return response.json().then(function(body){return {ok:response.ok,body:body};});})
-                .then(function(result){
-                    if(!result.body.ok) throw new Error(result.body.message || T('modulolegal_requisitoslegais.erro.consultar_analise', 'Não foi possível consultar a última análise.'));
-                    if(result.body.exists && result.body.codsolicitacao){ openIaResult(result.body.codsolicitacao, code, result.body.url); return; }
-                    var data=new FormData(); data.append('action','request_ia_analysis'); data.append('contexto',JSON.stringify(context));
-                    return fetch(window.location.href,{method:'POST',body:data,credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}})
-                        .then(function(response){return response.json().then(function(body){return {ok:response.ok,body:body};});})
-                        .then(function(requestResult){ if(!requestResult.body.ok) throw new Error(requestResult.body.message || T('modulolegal_requisitoslegais.erro.solicitar_analise', 'Não foi possível solicitar a análise.')); openIaResult(requestResult.body.codsolicitacao, code); });
+                .then(function(requestResult){
+                    if(!requestResult.body.ok) throw new Error(requestResult.body.message || T('modulolegal_requisitoslegais.erro.solicitar_analise', 'Não foi possível solicitar a análise.'));
+                    window.GPDialogo.aviso(requestResult.body.message || T('modulolegal_requisitoslegais.msg.analise_registrada', 'Análise registrada. Aguarde alguns instantes e consulte em Alertas se a análise terminou.'), 'sucesso');
+                    $button.prop('disabled',false);
                 })
                 .catch(function(error){ window.GPDialogo.aviso(error.message || T('modulolegal_requisitoslegais.erro.solicitar_analise_ia', 'Não foi possível solicitar a análise de IA.')); $button.prop('disabled',false); });
         });

@@ -103,7 +103,7 @@ foreach ($agendaItems as $item) {
 <div class="lb-erro text-danger small mb-2" data-lembrete-erro></div>
 <div class="d-flex justify-content-end gap-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-lembrete-fechar><?= $e($labels(['pt' => 'Cancelar', 'en' => 'Cancel', 'es' => 'Cancelar'])) ?></button><button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1"></i><?= $e($labels(['pt' => 'Salvar', 'en' => 'Save', 'es' => 'Guardar'])) ?></button></div>
 </form></div>
-<style>.lb-fundo{position:fixed;inset:0;background:rgba(20,40,30,.35);display:flex;align-items:flex-start;justify-content:center;padding-top:60px;z-index:2000}.lb-fundo[hidden]{display:none}.lb-caixa{background:#fff;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:14px 16px;width:min(460px,94vw);font-size:13px}.lb-tit{display:flex;align-items:center;font-weight:600;color:#1f4d3a;margin-bottom:10px}</style>
+<style>.lb-fundo{position:fixed;inset:0;background:rgba(20,40,30,.35);display:flex;align-items:flex-start;justify-content:center;padding-top:60px;z-index:2000}.lb-fundo[hidden]{display:none}.lb-caixa{background:#fff;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:14px 16px;width:min(460px,94vw);font-size:13px}.lb-tit{display:flex;align-items:center;font-weight:600;color:var(--gp-primary-dark, #0a152e);margin-bottom:10px}</style>
 <script>
 (function () {
     // 29/11/2026 (item 14): lembrete avulso — grava por eventos.php?modo=agenda (POST event_action=lembrete_salvar / lembrete_excluir)

@@ -61,7 +61,7 @@ if ($post) {
 
 $versao = UsuarioImagem::logoVersao($banco);
 $nomeEmpresa = (string)($_SESSION['tenant']['nome'] ?? '');
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 session_write_close();
 $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 ?><!doctype html>
@@ -73,11 +73,11 @@ $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UT
 <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2">
 <link rel="stylesheet" href="../assets/css/app.css?v=4"><link rel="stylesheet" href="../assets/css/main.css?v=18"><link rel="stylesheet" href="../assets/css/minha-conta.css?v=3">
 <style>
-.logo-caixa{display:flex;align-items:center;justify-content:center;width:100%;max-width:520px;height:190px;border:1px dashed #b9cfc5;border-radius:12px;background:#fff repeating-conic-gradient(#f3f6f4 0 25%,#fff 0 50%) 0 0/18px 18px}
+.logo-caixa{display:flex;align-items:center;justify-content:center;width:100%;max-width:520px;height:190px;border:1px dashed var(--gp-border, #e1e1d8);border-radius:12px;background:#fff repeating-conic-gradient(var(--gp-page, #f0f0e8) 0 25%,#fff 0 50%) 0 0/18px 18px}
 .logo-caixa img{max-width:480px;max-height:160px}
-.logo-vazio{color:#6b7a73;font-size:13px;text-align:center}
+.logo-vazio{color:var(--gp-muted, #5f6878);font-size:13px;text-align:center}
 .logo-acoes{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
-.logo-dica{color:#6b7a73;font-size:12px;max-width:520px}
+.logo-dica{color:var(--gp-muted, #5f6878);font-size:12px;max-width:520px}
 </style>
 </head>
 <body class="account-iframe-page theme-<?= $e($theme) ?>">

@@ -6,6 +6,7 @@ declare(strict_types=1);
  * GET  action=dados                          → configurações gerais, carimbos, marcas d'água, unidades, perfis e tipos do GED
  * GET  action=versoes   entidade, cod        → versões anteriores de um carimbo/marca
  * GET  action=copias    busca                → cópias controladas emitidas (migração 441), as 500 mais recentes
+ * GET  action=manutencao                     → indicadores do serviço noturno VISUALIZADOR_MANUTENCAO (migração 451): cache (geral) e esta empresa
  * POST action=geral     (JSON) chave, valor  → NOVO_VISUALIZADOR | ALERTA_COMENTARIO | COPIA_CONTROLADA | COPIA_QR | LEITURA_EXIGE_FIM |
  *                       LEITURA_NOVA_VERSAO (0/1, migração 443) | ASSINATURA_EXIGE_LEITURA (migração 444), com histórico (sp_visualizador_config_salvar)
  * POST action=salvar    (JSON) entidade (CARIMBO | MARCA), cod (0 = novo), dados
@@ -73,6 +74,13 @@ try {
         $json(['ok' => true, 'copias' => array_map(static fn($r) => ['codigo' => $r['codigo'], 'criado_em' => $r['criado_em'], 'usuario' => $r['usuario_nome'], 'acao' => $r['acao'],
             'documento' => (string)preg_replace('/^\d{8}_\d{6}_[0-9a-f]{8}_/', '', (string)$r['arquivo']), 'tipo' => $r['tipo'], 'valor' => (int)$r['valor'], 'paginas' => (int)$r['paginas'],
             'com_marcacoes' => (int)$r['com_marcacoes'], 'carimbos' => (int)$r['carimbos'], 'marcas' => (int)$r['marcas']], array_slice($rows, 0, 500))]);
+    }
+    if ($acao === 'manutencao') {
+        // migração 451: arquivos gravados pelo serviço scripts/visualizador-manutencao-worker.php
+        $pasta = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'runtime' . DIRECTORY_SEPARATOR . 'visualizador' . DIRECTORY_SEPARATOR . 'manutencao';
+        $ler = static fn(string $nome): ?array => is_file($pasta . DIRECTORY_SEPARATOR . $nome) ? (json_decode((string)@file_get_contents($pasta . DIRECTORY_SEPARATOR . $nome), true) ?: null) : null;
+        $banco = preg_replace('/[^a-z0-9_]/i', '', (string)($_SESSION['tenant']['banco_dados'] ?? ''));
+        $json(['ok' => true, 'geral' => $ler('geral.json'), 'empresa' => $banco !== '' ? $ler($banco . '.json') : null]);
     }
     if ($acao === 'geral') {
         if (empty($perm['pode_editar'])) $sem();

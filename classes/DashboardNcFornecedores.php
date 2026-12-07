@@ -287,15 +287,15 @@ final class DashboardNcFornecedores
         if (!$meses) return self::vazio('–');
         $max = 1; foreach ($meses as $m) $max = max($max, (int)$m['ABERTAS'], (int)$m['FINALIZADAS']);
         $w = 560; $hgt = 190; $base = 160; $passo = $w / count($meses); $bw = max(6, $passo / 2 - 5);
-        $svg = '<svg viewBox="0 0 ' . $w . ' ' . $hgt . '" style="width:100%;height:auto" role="img"><line x1="0" y1="' . $base . '" x2="' . $w . '" y2="' . $base . '" stroke="#d9e3de"/>';
+        $svg = '<svg viewBox="0 0 ' . $w . ' ' . $hgt . '" style="width:100%;height:auto" role="img"><line x1="0" y1="' . $base . '" x2="' . $w . '" y2="' . $base . '" stroke="#e1e1d8"/>';
         foreach ($meses as $i => $m) {
             $x = $i * $passo + 4;
             foreach ([['ABERTAS', '#c98a3a', 0], ['FINALIZADAS', '#2f8a5f', $bw + 2]] as [$k, $cor, $dx]) {
                 $v = (int)$m[$k]; $alt = (int)round(140 * $v / $max);
                 $svg .= '<rect x="' . number_format($x + $dx, 1, '.', '') . '" y="' . ($base - $alt) . '" width="' . number_format($bw, 1, '.', '') . '" height="' . $alt . '" fill="' . $cor . '"><title>' . self::e($m['MES'] . ': ' . $v) . '</title></rect>';
-                if ($v) $svg .= '<text x="' . number_format($x + $dx + $bw / 2, 1, '.', '') . '" y="' . ($base - $alt - 3) . '" font-size="8" text-anchor="middle" fill="#55665f">' . $v . '</text>';
+                if ($v) $svg .= '<text x="' . number_format($x + $dx + $bw / 2, 1, '.', '') . '" y="' . ($base - $alt - 3) . '" font-size="8" text-anchor="middle" fill="#1d2537">' . $v . '</text>';
             }
-            $svg .= '<text x="' . number_format($x + $bw, 1, '.', '') . '" y="' . ($base + 14) . '" font-size="9" text-anchor="middle" fill="#6b7d75">' . self::e(substr((string)$m['MES'], 5, 2) . '/' . substr((string)$m['MES'], 2, 2)) . '</text>';
+            $svg .= '<text x="' . number_format($x + $bw, 1, '.', '') . '" y="' . ($base + 14) . '" font-size="9" text-anchor="middle" fill="#5f6878">' . self::e(substr((string)$m['MES'], 5, 2) . '/' . substr((string)$m['MES'], 2, 2)) . '</text>';
         }
         $svg .= '</svg>';
         return $svg . '<div class="dash-nota"><span class="dash-risco-ponto" style="background:#c98a3a"></span>' . self::e(self::t('g.abertas', ['pt' => 'Abertas no mês', 'en' => 'Opened in the month', 'es' => 'Abiertas en el mes']))
@@ -372,7 +372,7 @@ final class DashboardNcFornecedores
             'INTEGRACAO' => self::t('cat.integracao', ['pt' => 'Integração de funcionários', 'en' => 'Employee onboarding', 'es' => 'Integración de empleados']),
             'TREINAMENTO' => self::t('cat.treinamento', ['pt' => 'Treinamentos de funcionários', 'en' => 'Employee training', 'es' => 'Capacitaciones de empleados'])];
         $cores = ['VERMELHO' => ['#c55b55', self::t('cor.vermelho', ['pt' => 'Vencido / reprovado', 'en' => 'Expired / rejected', 'es' => 'Vencido / rechazado'])], 'AMARELO' => ['#d39e00', self::t('cor.amarelo', ['pt' => 'A vencer / com a empresa', 'en' => 'About to expire / with the company', 'es' => 'Por vencer / con la empresa'])],
-            'VERDE' => ['#2f8a5f', self::t('cor.verde', ['pt' => 'Em dia', 'en' => 'Up to date', 'es' => 'Al día'])], 'BRANCO' => ['#b9c4bf', self::t('cor.branco', ['pt' => 'Sem situação', 'en' => 'No status', 'es' => 'Sin situación'])], 'NEUTRO' => ['#e3e8e5', self::t('cor.neutro', ['pt' => 'Não se aplica', 'en' => 'Not applicable', 'es' => 'No aplica'])]];
+            'VERDE' => ['#2f8a5f', self::t('cor.verde', ['pt' => 'Em dia', 'en' => 'Up to date', 'es' => 'Al día'])], 'BRANCO' => ['#e1e1d8', self::t('cor.branco', ['pt' => 'Sem situação', 'en' => 'No status', 'es' => 'Sin situación'])], 'NEUTRO' => ['#e1e1d8', self::t('cor.neutro', ['pt' => 'Não se aplica', 'en' => 'Not applicable', 'es' => 'No aplica'])]];
         $h .= '<div class="admin-grid dash-grid-2"><article class="admin-panel"><h3><i class="bi bi-bar-chart-steps me-1"></i>' . self::e(self::t('fo.itens', ['pt' => 'Itens da homologação por situação', 'en' => 'Homologation items by status', 'es' => 'Ítems de la homologación por situación'])) . '</h3>'
             . '<table class="admin-table">' . self::th(array_merge([self::t('col.item', ['pt' => 'Item', 'en' => 'Item', 'es' => 'Ítem']), ''], array_map(static fn($c) => '#' . $c[1], $cores))) . '<tbody>';
         foreach ($cats as $cat => $rot) {

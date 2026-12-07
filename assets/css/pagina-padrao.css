@@ -1,14 +1,19 @@
+/* 07/12/2026: fonte Albert Sans (a mesma da Kinea), servida pelo próprio portal — assets/fonts/albert-sans (licença OFL). */
+@font-face { font-family: 'Albert Sans'; font-style: normal; font-display: swap; font-weight: 100 900; src: url('../fonts/albert-sans/albert-sans-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Albert Sans'; font-style: normal; font-display: swap; font-weight: 100 900; src: url('../fonts/albert-sans/albert-sans-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Albert Sans'; font-style: italic; font-display: swap; font-weight: 100 900; src: url('../fonts/albert-sans/albert-sans-latin-wght-italic.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 /*
  * GreenSolutions — padrão visual das páginas independentes (popups e telas abertas em iframe próprio).
  * Incluído por components/pagina_padrao.php, que marca o <html> com "gp-pagina theme-<tema do usuário>".
  * Usa as variáveis do portal (design-system.css) e traduz as classes do Bootstrap para o visual do portal:
- * fonte DM Sans 12px, títulos Manrope, tabelas no estilo do grid (11px) e cores do tema (verde, azul, cinza).
+ * fonte Albert Sans 12px (títulos também), tabelas no estilo do grid (11px) e cores do tema (kinea = padrão, marinho = azul, verde, cinza).
  */
 
 /* Temas (mesmos valores de design-system.css), aplicados ao <html> da página */
-html.gp-pagina { --gp-primary: #247a5b; --gp-primary-dark: #185640; --gp-primary-soft: #e8f5ee; --gp-accent: #62b58b; --gp-page: #f3f7f4; --gp-surface: #fbfdfc; --gp-border: #dce9e2; --gp-text: #203f35; --gp-muted: #7f938a; }
-html.gp-pagina.theme-azul { --gp-primary: #477fae; --gp-primary-dark: #315e82; --gp-primary-soft: #e8f1fa; --gp-accent: #77a9d0; --gp-page: #f3f7fb; --gp-surface: #fbfdff; --gp-border: #d9e6f0; --gp-text: #29465d; --gp-muted: #8198aa; }
-html.gp-pagina.theme-cinza { --gp-primary: #687b84; --gp-primary-dark: #526169; --gp-primary-soft: #edf0f2; --gp-accent: #9aa9b0; --gp-page: #f4f6f7; --gp-surface: #fbfcfc; --gp-border: #dfe5e8; --gp-text: #3f5159; --gp-muted: #8b989e; }
+html.gp-pagina, html.gp-pagina.theme-kinea { --gp-primary: #062143; --gp-primary-dark: #0a152e; --gp-primary-soft: #e2f3fa; --gp-accent: #39bae5; --gp-page: #f0f0e8; --gp-surface: #ffffff; --gp-border: #e1e1d8; --gp-text: #062143; --gp-muted: #5f6878; --gp-shadow-sm: 0 3px 12px rgba(6, 33, 67, .07); --gp-shadow-md: 0 10px 28px rgba(6, 33, 67, .10); --gp-frame: #0a152e; --gp-frame-2: #062143; --gp-frame-3: #0e3a6b; --gp-frame-line: #16294a; --gp-frame-text: #f0f0e8; --gp-frame-muted: #91a1b9; --gp-mark: #39bae5; }
+html.gp-pagina.theme-azul { --gp-primary: #415a77; --gp-primary-dark: #1b263b; --gp-primary-soft: #e7ecf2; --gp-accent: #778da9; --gp-page: #f2f3f0; --gp-surface: #ffffff; --gp-border: #e0e1dd; --gp-text: #1b263b; --gp-muted: #5b6b7f; --gp-shadow-sm: 0 3px 12px rgba(13, 27, 42, .07); --gp-shadow-md: 0 10px 28px rgba(13, 27, 42, .10); --gp-frame: #0d1b2a; --gp-frame-2: #1b263b; --gp-frame-3: #2a3a55; --gp-frame-line: #22314a; --gp-frame-text: #e0e1dd; --gp-frame-muted: #9da9b8; --gp-mark: #778da9; }
+html.gp-pagina.theme-verde { --gp-primary: #2f7d5b; --gp-primary-dark: #1f5c42; --gp-primary-soft: #e5f1ea; --gp-accent: #6fbf98; --gp-page: #f2f3f0; --gp-surface: #ffffff; --gp-border: #e0e1dd; --gp-text: #1b263b; --gp-muted: #5b6b7f; --gp-shadow-sm: 0 3px 12px rgba(16, 41, 31, .07); --gp-shadow-md: 0 10px 28px rgba(16, 41, 31, .10); --gp-frame: #10291f; --gp-frame-2: #1a3a2d; --gp-frame-3: #25503f; --gp-frame-line: #1f3a2e; --gp-frame-text: #e3ece7; --gp-frame-muted: #a3bdb0; --gp-mark: #6fbf98; }
+html.gp-pagina.theme-cinza { --gp-primary: #5c6b78; --gp-primary-dark: #3e4a55; --gp-primary-soft: #eceef1; --gp-accent: #a9b4bf; --gp-page: #f2f3f0; --gp-surface: #ffffff; --gp-border: #e0e1dd; --gp-text: #1b263b; --gp-muted: #5b6b7f; --gp-shadow-sm: 0 3px 12px rgba(31, 38, 45, .07); --gp-shadow-md: 0 10px 28px rgba(31, 38, 45, .10); --gp-frame: #1f262d; --gp-frame-2: #2b343d; --gp-frame-3: #3a4550; --gp-frame-line: #2e3740; --gp-frame-text: #e4e7ea; --gp-frame-muted: #aab3bc; --gp-mark: #a9b4bf; }
 
 /* Base */
 html.gp-pagina, html.gp-pagina body { height: auto; min-height: 100%; overflow: auto; }
@@ -16,7 +21,7 @@ html.gp-pagina body {
     margin: 0;
     background: var(--gp-page) !important;
     color: var(--gp-text);
-    font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-family: 'Albert Sans', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     font-size: 12px;
     line-height: 1.45;
     --bs-body-font-size: 12px;
@@ -27,7 +32,7 @@ html.gp-pagina body {
     --bs-secondary-color: var(--gp-muted);
     --bs-tertiary-bg: var(--gp-primary-soft);
     --bs-link-color: var(--gp-primary);
-    --bs-link-color-rgb: 36, 122, 91;
+    --bs-link-color-rgb: 6, 33, 67;
     --bs-link-hover-color: var(--gp-primary-dark);
     --bs-primary: var(--gp-primary);
     --bs-success: var(--gp-primary);
@@ -38,7 +43,7 @@ html.gp-pagina a:hover { color: var(--gp-primary-dark); }
 /* Títulos: escala do portal */
 html.gp-pagina h1, html.gp-pagina h2, html.gp-pagina h3, html.gp-pagina h4, html.gp-pagina h5, html.gp-pagina h6,
 html.gp-pagina .h1, html.gp-pagina .h2, html.gp-pagina .h3, html.gp-pagina .h4, html.gp-pagina .h5, html.gp-pagina .h6 {
-    font-family: 'Manrope', 'DM Sans', sans-serif; font-weight: 700; color: var(--gp-primary-dark); letter-spacing: -.2px; line-height: 1.25;
+    font-family: 'Albert Sans', 'Manrope', sans-serif; font-weight: 700; color: var(--gp-primary-dark); letter-spacing: -.2px; line-height: 1.25;
 }
 html.gp-pagina h1, html.gp-pagina .h1 { font-size: 18px; }
 html.gp-pagina h2, html.gp-pagina .h2 { font-size: 16px; }

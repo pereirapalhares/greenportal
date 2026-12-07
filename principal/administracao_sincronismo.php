@@ -70,7 +70,7 @@ $nomeEmpresa['legislacao'] = adm_t('Legislação'); // migração 399: só a leg
 $nomeEmpresa['universal'] = adm_t('Universal');   // migração 400: só o universal (palavras-chave)
 $num = static fn($n): string => number_format((int)$n, 0, ',', '.');
 ?><!doctype html>
-<html lang="pt-BR">
+<html lang="<?php require_once dirname(__DIR__) . '/classes/IdiomaService.php'; echo IdiomaService::langHtml(); ?>">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= adm_h('Sincronismo') ?></title>
@@ -79,18 +79,18 @@ $num = static fn($n): string => number_format((int)$n, 0, ',', '.');
 <style>
 body{padding:12px 14px}
 .sc-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px}
-.sc-card{background:#fff;border:1px solid var(--gp-border,#dfe9e4);border-radius:10px;padding:12px 14px}
-.sc-card h3{font-size:13px;margin:0 0 10px;color:var(--gp-primary,#24493c)}
+.sc-card{background:#fff;border:1px solid var(--gp-border,#e1e1d8);border-radius:10px;padding:12px 14px}
+.sc-card h3{font-size:13px;margin:0 0 10px;color:var(--gp-primary,#062143)}
 .sc-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .sc-linha label{margin:0}
-.sc-ajuda{color:#6b8279;font-size:11px;margin:4px 0 0}
+.sc-ajuda{color:var(--gp-muted, #5f6878);font-size:11px;margin:4px 0 0}
 .sc-tabela{font-size:11px}
 .sc-tabela td,.sc-tabela th{white-space:nowrap;vertical-align:middle}
 .sc-tabela td.sc-msg{white-space:normal;min-width:220px;max-width:420px;color:#b42318}
 .sc-tabela tbody tr{cursor:pointer}
-.sc-tabela tbody tr.selected{outline:2px solid var(--gp-primary,#2f7d5b);outline-offset:-2px;background:#eef6f2}
-.sc-scroll{max-height:calc(100vh - 330px);min-height:220px;overflow:auto;border:1px solid var(--gp-border,#dfe9e4);border-radius:8px}
-.sc-scroll thead th{position:sticky;top:0;background:#f4f8f6;z-index:1}
+.sc-tabela tbody tr.selected{outline:2px solid var(--gp-primary,#062143);outline-offset:-2px;background:var(--gp-primary-soft, #e2f3fa)}
+.sc-scroll{max-height:calc(100vh - 330px);min-height:220px;overflow:auto;border:1px solid var(--gp-border,#e1e1d8);border-radius:8px}
+.sc-scroll thead th{position:sticky;top:0;background:var(--gp-page, #f0f0e8);z-index:1}
 .sc-num{text-align:right}
 .sc-card .form-control{height:auto;min-height:calc(1.5em + .5rem + 2px);padding:.25rem .5rem;font-size:.8125rem;border-radius:var(--bs-border-radius-sm)}
 </style>

@@ -60,7 +60,7 @@
             m.className = 'modal fade'; m.id = 'legcatModal'; m.tabIndex = -1;
             m.innerHTML = '<div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header py-2"><h5 class="modal-title"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>'
                 + '<div class="modal-body"><div class="fw-semibold mb-1" data-legcat-alvo></div><p class="small text-muted mb-2" data-legcat-explica></p><div class="small mb-2" data-legcat-origem></div>'
-                + '<div data-legcat-lista style="max-height:46vh;overflow:auto;border:1px solid #e3ebe7;border-radius:6px;padding:6px 10px"></div><div class="small mt-2" data-legcat-msg></div></div>'
+                + '<div data-legcat-lista style="max-height:46vh;overflow:auto;border:1px solid var(--gp-border, #e1e1d8);border-radius:6px;padding:6px 10px"></div><div class="small mt-2" data-legcat-msg></div></div>'
                 + '<div class="modal-footer py-2"><button type="button" class="btn btn-sm btn-outline-secondary me-auto" data-legcat-padrao></button><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal" data-legcat-fechar></button><button type="button" class="btn btn-sm btn-success" data-legcat-salvar></button></div></div></div>';
             doc.body.appendChild(m);
             m.querySelector('.modal-title').textContent = TX.titulo;

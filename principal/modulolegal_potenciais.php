@@ -68,7 +68,7 @@ foreach ($potentialRows as $row) {
         'LEGAL' => (string)($row['codrequisitolegal'] ?? ''),
         'TIPO' => (string)($row['tipo_potencial'] ?? ''),
         'TITULO' => ['text' => (string)($row['titulo'] ?? ''), 'title' => (string)($row['descricao'] ?? $row['titulo'] ?? '')],
-        'CONF' => (string)($row['confianca_ia'] ?? ''),
+        'CONF' => (($row['confianca_ia'] ?? '') === '' || $row['confianca_ia'] === null) ? '' : number_format(((float)$row['confianca_ia'] > 1 ? (float)$row['confianca_ia'] : (float)$row['confianca_ia'] * 100), 0, ',', '.') . '%', // 07/12/2026: a fila grava de 0 a 100 (dados antigos de 0 a 1)
         'IDIOMA' => strtoupper((string)($row['idioma_conteudo'] ?? '')),
         'STATUS' => ['text' => $status($row['status'] ?? ''), 'html' => '<span class="badge text-bg-' . ($sug ? 'warning' : (($row['status'] ?? '') === 'APROVADO' ? 'success' : 'secondary')) . '">' . $e($status($row['status'] ?? '')) . '</span>'],
         'CRIADO' => $dataSort($row['criado_em'] ?? ''),

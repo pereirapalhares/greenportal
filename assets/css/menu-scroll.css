@@ -1,12 +1,12 @@
 .portal-sidebar { min-height: 0; overflow: hidden; }
 .portal-sidebar > .menu-search { flex: 0 0 auto; }
-.portal-sidebar .portal-menu { min-height: 0; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #c8ddd3 transparent; }
+.portal-sidebar .portal-menu { min-height: 0; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--gp-border, #e1e1d8) transparent; }
 .portal-sidebar .portal-menu { align-content: start; justify-content: stretch; grid-auto-flow: row; }
 .portal-sidebar .portal-submenu { align-content: start; justify-content: stretch; grid-auto-flow: row; }
 .portal-sidebar > .sidebar-bottom { flex: 0 0 auto; }
 .portal-sidebar .portal-menu::-webkit-scrollbar { width: 7px; }
 .portal-sidebar .portal-menu::-webkit-scrollbar-track { background: transparent; }
-.portal-sidebar .portal-menu::-webkit-scrollbar-thumb { border-radius: 8px; background: #c8ddd3; }
+.portal-sidebar .portal-menu::-webkit-scrollbar-thumb { border-radius: 8px; background: var(--gp-border, #e1e1d8); }
 .portal-layout.menu-collapsed .portal-sidebar .portal-menu { overflow-y: auto; }
 /* 05/12/2026: com um submenu grande aberto o menu rola; as linhas não podem encolher (os textos se sobrepunham) */
 .portal-sidebar .portal-menu, .portal-sidebar .portal-submenu { grid-auto-rows: max-content; }

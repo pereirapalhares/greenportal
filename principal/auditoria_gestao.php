@@ -314,7 +314,7 @@ $css = '.aud-cab{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;mar
 .aud-barra-frag{margin:0 0 6px}.aud-barra-frag .crud-toolbar{margin:0}.aud-aba{padding:.6rem 0}
 .aud-nc{display:flex;align-items:center;gap:2px;white-space:nowrap}.aud-nc span{width:14px;height:6px;border-radius:3px;background:#dee2e6}.aud-nc span.f{background:#2e9d6a}.aud-nc span.a{background:#0d6efd}.aud-nc span.p{background:#d64545}
 .aud-aba .menu-grid-scroll{overflow-x:hidden}.aud-aba table.menu-batch-grid{width:100%!important;min-width:0!important;table-layout:fixed!important}.aud-aba .menu-batch-grid td{white-space:normal;overflow-wrap:anywhere}
-.aud-ck-sel{min-width:0;width:100%}.aud-ck-ev{min-height:52px;font-size:11px}.aud-ia-res{font-size:11px}.aud-leitura{background:#f6f8f7;border-radius:.5rem;padding:.5rem .75rem;font-size:12px;white-space:pre-wrap}';
+.aud-ck-sel{min-width:0;width:100%}.aud-ck-ev{min-height:52px;font-size:11px}.aud-ia-res{font-size:11px}.aud-leitura{background:var(--gp-page, #f0f0e8);border-radius:.5rem;padding:.5rem .75rem;font-size:12px;white-space:pre-wrap}';
 
 // ---------- auditoria excluída (a ficha pode estar num popup): avisa a lista e mostra a mensagem
 if (isset($_GET['excluida'])) {

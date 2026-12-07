@@ -50,7 +50,7 @@
             '.gp-assoc-n{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;font-size:10px;line-height:16px;font-weight:600;text-align:center;pointer-events:none;background:#adb5bd;color:#fff;box-shadow:0 0 0 1px #fff}' +
             '.gp-assoc-n.tem{background:#2e7d4f}' +
             '.gp-assoc-host{position:relative;overflow:visible!important}' +
-            '.gp-assoc-resumo{display:inline-flex;align-items:center;gap:4px;margin-left:10px;padding:1px 8px;border-radius:10px;font-size:.75rem;background:#eef5f0;color:#2e6b4f;border:1px solid #cfe3d6;cursor:help;white-space:nowrap;font-weight:500}' +
+            '.gp-assoc-resumo{display:inline-flex;align-items:center;gap:4px;margin-left:10px;padding:1px 8px;border-radius:10px;font-size:.75rem;background:var(--gp-page, #f0f0e8);color:var(--gp-primary, #062143);border:1px solid var(--gp-border, #e1e1d8);cursor:help;white-space:nowrap;font-weight:500}' +
             '.gp-assoc-resumo.vazio{background:#f3f4f5;color:#6c757d;border-color:#dee2e6}' +
             '</style>').appendTo(document.head);
     }

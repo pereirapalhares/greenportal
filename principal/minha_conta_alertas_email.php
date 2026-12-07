@@ -60,12 +60,12 @@ $opcoes = [
 ];
 require_once dirname(__DIR__) . '/components/pagina_padrao.php';
 ?>
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="<?php require_once dirname(__DIR__) . '/classes/IdiomaService.php'; echo IdiomaService::langHtml(); ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $e($T('titulo', ['pt' => 'Alertas por e-mail', 'en' => 'Alerts by e-mail', 'es' => 'Alertas por correo'])) ?></title>
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <link href="../assets/css/app.css?v=5" rel="stylesheet"><link href="../assets/css/design-system.css?v=3" rel="stylesheet"><link href="../assets/css/main.css?v=18" rel="stylesheet">
 <?php greenPortalEstiloPagina(); ?>
-<style>body{padding:16px;background:#fff}.ae-op{cursor:pointer;border:1px solid #dce9e2;border-radius:8px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}.ae-op:has(input:checked){border-color:#2f7d5b;background:#f3faf6}.ae-op i{font-size:18px;color:#2f7d5b}</style>
+<style>body{padding:16px;background:#fff}.ae-op{cursor:pointer;border:1px solid var(--gp-border, #e1e1d8);border-radius:8px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}.ae-op:has(input:checked){border-color:var(--gp-primary, #062143);background:var(--gp-primary-soft, #e2f3fa)}.ae-op i{font-size:18px;color:var(--gp-primary, #062143)}</style>
 </head><body>
 <h2 class="h5 mb-1"><i class="bi bi-envelope me-1"></i><?= $e($T('titulo', ['pt' => 'Alertas por e-mail', 'en' => 'Alerts by e-mail', 'es' => 'Alertas por correo'])) ?></h2>
 <p class="text-muted small mb-3"><?= $e($T('subtitulo', ['pt' => 'Escolha como os alertas do portal chegam no seu e-mail. Cada e-mail traz o botão "Abrir no portal", que abre a tela do alerta (com login, se precisar).', 'en' => 'Choose how the portal alerts reach your e-mail. Each e-mail has an "Open in the portal" button.', 'es' => 'Elija cómo llegan las alertas del portal a su correo. Cada correo trae el botón "Abrir en el portal".'])) ?></p>

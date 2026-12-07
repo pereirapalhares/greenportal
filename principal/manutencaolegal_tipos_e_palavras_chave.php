@@ -29,11 +29,11 @@ $srcPermissoes = 'manutencaolegal_tiposxpalavras_chave.php' . ($perfilInicial > 
 <style>
 html,body{height:100%;margin:0;background:transparent}
 .pp-pagina{display:flex;flex-direction:column;height:100vh;padding:8px 10px 0}
-.pp-abas{display:flex;gap:4px;border-bottom:1px solid var(--gp-border,#d9e4df);flex:0 0 auto}
-.pp-aba{white-space:nowrap;max-width:none;flex:0 0 auto;border:1px solid transparent;border-bottom:0;background:none;padding:6px 14px;font-size:13px;color:var(--gp-muted,#6b8279);border-radius:6px 6px 0 0;cursor:pointer}
-.pp-aba:hover{color:var(--gp-primary,#2f7d5b)}
-.pp-aba.active{background:#fff;border-color:var(--gp-border,#d9e4df);color:var(--gp-primary,#2f7d5b);font-weight:600;margin-bottom:-1px}
-.pp-aba .pp-perfil{font-weight:400;font-size:12px;margin-left:4px;color:var(--gp-muted,#6b8279)}
+.pp-abas{display:flex;gap:4px;border-bottom:1px solid var(--gp-border,#e1e1d8);flex:0 0 auto}
+.pp-aba{white-space:nowrap;max-width:none;flex:0 0 auto;border:1px solid transparent;border-bottom:0;background:none;padding:6px 14px;font-size:13px;color:var(--gp-muted,#5f6878);border-radius:6px 6px 0 0;cursor:pointer}
+.pp-aba:hover{color:var(--gp-primary,#062143)}
+.pp-aba.active{background:#fff;border-color:var(--gp-border,#e1e1d8);color:var(--gp-primary,#062143);font-weight:600;margin-bottom:-1px}
+.pp-aba .pp-perfil{font-weight:400;font-size:12px;margin-left:4px;color:var(--gp-muted,#5f6878)}
 .pp-painel{flex:1 1 auto;min-height:0}
 .pp-painel[hidden]{display:none}
 .pp-painel iframe{width:100%;height:100%;border:0;display:block;background:transparent}

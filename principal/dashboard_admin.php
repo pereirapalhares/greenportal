@@ -100,7 +100,7 @@ $pct = static fn(int $p, int $t): string => $t > 0 ? number_format(100 * $p / $t
 $semMigracao = static fn(string $m) => '<div class="alert alert-warning small mb-0"><i class="bi bi-info-circle me-1"></i>' . $e($T('aviso.migracao', ['pt' => 'Os indicadores desta aba ainda não estão disponíveis nesta empresa. Rode a migração', 'en' => 'The indicators of this tab are not available for this company yet. Run migration', 'es' => 'Los indicadores de esta pestaña aún no están disponibles en esta empresa. Ejecute la migración'])) . ' ' . $e($m) . '.</div>';
 $rotSit = ['S' => $T('sit.s', ['pt' => 'Atendido', 'en' => 'Compliant', 'es' => 'Atendido']), 'PA' => $T('sit.pa', ['pt' => 'Parcialmente atendido', 'en' => 'Partially compliant', 'es' => 'Parcialmente atendido']),
     'N' => $T('sit.n', ['pt' => 'Não atendido', 'en' => 'Not compliant', 'es' => 'No atendido']), 'AI' => $T('sit.ai', ['pt' => 'Indefinido', 'en' => 'Undefined', 'es' => 'Indefinido'])];
-$corSit = ['S' => '#2f8a5f', 'PA' => '#d39e00', 'N' => '#c95b55', 'AI' => '#9aa8a1'];
+$corSit = ['S' => '#2f8a5f', 'PA' => '#d39e00', 'N' => '#c95b55', 'AI' => '#5f6878'];
 $barra = static function (array $c) use ($corSit): string {
     $t = array_sum($c); if ($t <= 0) return '';
     $h = '<div class="dash-barra">';
@@ -122,7 +122,7 @@ $filtro = static fn(string $id, string $valor, string $rotulo): string => ' data
 // Migração 341: lente do risco no Atendimento legal (cartões, matriz risco × % de atendimento, por unidade, pendências críticas)
 $rotRisco = ['CRITICO' => [$T('risco.critico', ['pt' => 'Crítico', 'en' => 'Critical', 'es' => 'Crítico']), '#dc3545', adm_t('Crítico')], 'ALTO' => [$T('risco.alto', ['pt' => 'Alto', 'en' => 'High', 'es' => 'Alto']), '#fd7e14', 'Alto'],
     'MODERADO' => [$T('risco.moderado', ['pt' => 'Moderado', 'en' => 'Moderate', 'es' => 'Moderado']), '#d39e00', 'Moderado'], 'BAIXO' => [$T('risco.baixo', ['pt' => 'Baixo', 'en' => 'Low', 'es' => 'Bajo']), '#2f8a5f', 'Baixo'],
-    'NAO_AVALIADO' => [$T('risco.nao_avaliado', ['pt' => 'Não avaliado', 'en' => 'Not assessed', 'es' => 'No evaluado']), '#9aa8a1', adm_t('Não avaliado')]];
+    'NAO_AVALIADO' => [$T('risco.nao_avaliado', ['pt' => 'Não avaliado', 'en' => 'Not assessed', 'es' => 'No evaluado']), '#5f6878', adm_t('Não avaliado')]];
 $blocoRisco = static function (array $unidades, array $matriz, callable $abrirReq) use ($e, $T, $cartao, $rotRisco): string {
     $t = ['ITENS_APLICAVEIS' => 0, 'ITENS_ATENDIDOS' => 0, 'PENDENCIAS_CRITICAS' => 0, 'REQUISITOS_PENDENCIA_CRITICA' => 0];
     foreach (array_keys($rotRisco) as $k) $t['RISCO_' . $k] = 0;

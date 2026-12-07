@@ -15,11 +15,19 @@
 
     function convertRows() { $table.find('tbody tr').each(function () { convert($(this)); }); }
 
+    // 07/12/2026: "Todos" e "Filtrar" no idioma da tela (antes só português)
+    function txFiltro() {
+        if (window.gpFiltroTxt) return window.gpFiltroTxt;
+        var l = 'pt', c = [document.documentElement.lang, window.greenPortalIdioma];
+        try { if (window.parent !== window) c.push(window.parent.greenPortalIdioma, window.parent.document.documentElement.lang); } catch (e) { /* */ }
+        for (var i = 0; i < c.length; i++) { var x = String(c[i] || '').toLowerCase(); if (x) { l = x.slice(0, 2); break; } }
+        return { en: { todos: 'All', filtrar: 'Filter' }, es: { todos: 'Todos', filtrar: 'Filtrar' } }[l] || { todos: 'Todos', filtrar: 'Filtrar' };
+    }
     function convertFilter(column) {
         var $filter = $table.find('[data-column-filter="' + column + '"]'), $template = $('#userRelationTemplates select[data-user-relation="' + column + '"]');
         if (!$filter.length || !$template.length || $filter.is('select')) return;
-        var $select = $template.clone().removeAttr('data-user-relation').removeClass('grid-input').addClass('column-filter form-select form-select-sm').attr('data-column-filter', column).attr('aria-label', 'Filtrar ' + column);
-        $select.find('option').first().text('Todos');
+        var $select = $template.clone().removeAttr('data-user-relation').removeClass('grid-input').addClass('column-filter form-select form-select-sm').attr('data-column-filter', column).attr('aria-label', txFiltro().filtrar + ' ' + column);
+        $select.find('option').first().text(txFiltro().todos);
         $filter.replaceWith($select);
     }
 
@@ -27,7 +35,5 @@
     convertFilter('codperfil');
     convertFilter('codgrupo');
     $table.closest('.menu-grid-fragment').on('gridPageLoaded', function () { convertRows(); });
-    // 19/11/2026: observa a tabela inteira (a paginação troca o tbody e o observador antigo ficava preso ao tbody removido;
-    // a linha de "Novo" ficava com o Perfil como número em vez da lista).
-    if (window.MutationObserver) new MutationObserver(function (mutations) { mutations.forEach(function (mutation) { $(mutation.addedNodes).each(function () { var $n = $(this); if ($n.is('tr')) convert($n); else if ($n.is('tbody')) convertRows(); }); }); }).observe($table[0], { childList: true, subtree: true });
+    if (window.MutationObserver) new MutationObserver(function (mutations) { mutations.forEach(function (mutation) { $(mutation.addedNodes).filter('tr').each(function () { convert($(this)); }); }); }).observe($table.find('tbody')[0], { childList: true });
 }(jQuery));

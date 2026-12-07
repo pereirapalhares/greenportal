@@ -122,32 +122,32 @@ $T = [
 <style>
 body { background: transparent; font-size: 12.5px; }
 .pd { padding: 4px 2px 12px; }
-.pd-intro { color: #4f665c; margin: 0 0 10px; }
+.pd-intro { color: var(--gp-text, #062143); margin: 0 0 10px; }
 .pd-dupla { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 12px; align-items: start; }
-.pd-lista { background: #fff; border: 1px solid #dfe7e3; border-radius: 8px; overflow: hidden; }
-.pd-lista-barra { padding: 8px; border-bottom: 1px solid #eef3f1; }
-.pd-regra { padding: 8px 10px; border-bottom: 1px solid #f0f4f2; cursor: pointer; }
-.pd-regra:hover, .pd-regra.ativa { background: #f1f7f4; }
-.pd-regra b { display: block; color: #1d3a2f; }
-.pd-regra small { color: #6b8279; }
-.pd-tag { display: inline-block; font-size: 10.5px; padding: 0 6px; border-radius: 8px; margin-right: 3px; background: #eef3f1; color: #2f5d4b; }
+.pd-lista { background: #fff; border: 1px solid var(--gp-border, #e1e1d8); border-radius: 8px; overflow: hidden; }
+.pd-lista-barra { padding: 8px; border-bottom: 1px solid var(--gp-page, #f0f0e8); }
+.pd-regra { padding: 8px 10px; border-bottom: 1px solid var(--gp-page, #f0f0e8); cursor: pointer; }
+.pd-regra:hover, .pd-regra.ativa { background: var(--gp-page, #f0f0e8); }
+.pd-regra b { display: block; color: var(--gp-text, #062143); }
+.pd-regra small { color: var(--gp-muted, #5f6878); }
+.pd-tag { display: inline-block; font-size: 10.5px; padding: 0 6px; border-radius: 8px; margin-right: 3px; background: var(--gp-page, #f0f0e8); color: var(--gp-primary, #062143); }
 .pd-tag-CONFIDENCIAL { background: #fff3cd; color: #7a5300; } .pd-tag-RESTRITA { background: #fde2e1; color: #9a1c1c; } .pd-tag-PUBLICA { background: #e0ecff; color: #1a3d7c; }
-.pd-editor { background: #fff; border: 1px solid #dfe7e3; border-radius: 8px; padding: 12px 14px; }
-.pd-editor h3 { font-size: 14px; margin: 0 0 8px; color: #1d3a2f; }
+.pd-editor { background: #fff; border: 1px solid var(--gp-border, #e1e1d8); border-radius: 8px; padding: 12px 14px; }
+.pd-editor h3 { font-size: 14px; margin: 0 0 8px; color: var(--gp-text, #062143); }
 .pd-campo { margin-bottom: 10px; }
 .pd-campo > label { font-weight: 600; display: block; margin-bottom: 3px; }
-.pd-dica { color: #6b8279; font-size: 11.5px; margin-top: 2px; }
-.pd-gatilho { border: 1px solid #e6ede9; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
+.pd-dica { color: var(--gp-muted, #5f6878); font-size: 11.5px; margin-top: 2px; }
+.pd-gatilho { border: 1px solid var(--gp-border, #e1e1d8); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
 .pd-linha { display: flex; gap: 10px; flex-wrap: wrap; }
 .pd-linha > div { flex: 1 1 160px; }
 .pd-sig { display: grid; grid-template-columns: 26px 1fr 1fr 120px auto; gap: 6px; align-items: center; margin-bottom: 4px; }
-.pd-sig .pd-ordem { text-align: center; font-weight: 600; color: #2f5d4b; }
-.pd-hist { margin-top: 14px; background: #fff; border: 1px solid #dfe7e3; border-radius: 8px; padding: 8px 10px; }
-.pd-hist table { width: 100%; font-size: 11.5px; } .pd-hist th { color: #4f665c; } .pd-hist td, .pd-hist th { padding: 3px 6px; border-bottom: 1px solid #f0f4f2; vertical-align: top; }
+.pd-sig .pd-ordem { text-align: center; font-weight: 600; color: var(--gp-primary, #062143); }
+.pd-hist { margin-top: 14px; background: #fff; border: 1px solid var(--gp-border, #e1e1d8); border-radius: 8px; padding: 8px 10px; }
+.pd-hist table { width: 100%; font-size: 11.5px; } .pd-hist th { color: var(--gp-text, #062143); } .pd-hist td, .pd-hist th { padding: 3px 6px; border-bottom: 1px solid var(--gp-page, #f0f0e8); vertical-align: top; }
 .pd-msg { margin: 6px 0; }
-.pd-areas { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; border-bottom: 1px solid #dfe7e3; }
-.pd-areas button { border: 1px solid transparent; border-bottom: 0; background: none; padding: 5px 12px; border-radius: 6px 6px 0 0; color: #4f665c; font-size: 12.5px; }
-.pd-areas button.ativa { background: #fff; border-color: #dfe7e3; color: #1d3a2f; font-weight: 600; margin-bottom: -1px; }
+.pd-areas { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; border-bottom: 1px solid var(--gp-border, #e1e1d8); }
+.pd-areas button { border: 1px solid transparent; border-bottom: 0; background: none; padding: 5px 12px; border-radius: 6px 6px 0 0; color: var(--gp-text, #062143); font-size: 12.5px; }
+.pd-areas button.ativa { background: #fff; border-color: var(--gp-border, #e1e1d8); color: var(--gp-text, #062143); font-weight: 600; margin-bottom: -1px; }
 @media (max-width: 900px) { .pd-dupla { grid-template-columns: 1fr; } .pd-sig { grid-template-columns: 22px 1fr; } }
 </style>
 </head>

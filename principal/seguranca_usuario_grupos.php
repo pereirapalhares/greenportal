@@ -174,7 +174,7 @@ if ($post) {
 }
 
 $inicial = $estado();
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 session_write_close();
 $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 $T = [
@@ -199,18 +199,18 @@ $T = [
 <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2">
 <link rel="stylesheet" href="../assets/css/app.css?v=4"><link rel="stylesheet" href="../assets/css/main.css?v=18"><link rel="stylesheet" href="../assets/css/minha-conta.css?v=3">
 <style>
-.ug-cab{margin-bottom:12px}.ug-cab strong{font-size:15px}.ug-cab small{color:#6b7a73;margin-left:6px}
+.ug-cab{margin-bottom:12px}.ug-cab strong{font-size:15px}.ug-cab small{color:var(--gp-muted, #5f6878);margin-left:6px}
 .ug-wrap{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch;min-height:360px}
-.ug-col{display:flex;flex-direction:column;border:1px solid #dfe7e3;border-radius:8px;background:#fff;min-width:0}
-.ug-col h6{margin:0;padding:8px 10px;border-bottom:1px solid #edf2ef;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
-.ug-col .ug-busca{padding:6px 10px;border-bottom:1px solid #edf2ef}
+.ug-col{display:flex;flex-direction:column;border:1px solid var(--gp-border, #e1e1d8);border-radius:8px;background:#fff;min-width:0}
+.ug-col h6{margin:0;padding:8px 10px;border-bottom:1px solid var(--gp-page, #f0f0e8);font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.ug-col .ug-busca{padding:6px 10px;border-bottom:1px solid var(--gp-page, #f0f0e8)}
 .ug-lista{list-style:none;margin:0;padding:4px 0;overflow:auto;flex:1;max-height:calc(100vh - 190px)}
 .ug-lista li{display:flex;align-items:center;gap:8px;padding:4px 10px;font-size:13px}
-.ug-lista li:hover{background:#f4f8f6}
+.ug-lista li:hover{background:var(--gp-page, #f0f0e8)}
 .ug-lista li label{flex:1;cursor:pointer;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.ug-lista li.principal{background:#eef7f2;font-weight:600}
+.ug-lista li.principal{background:var(--gp-primary-soft, #e2f3fa);font-weight:600}
 .ug-meio{display:flex;flex-direction:column;justify-content:center;gap:8px}
-.ug-vazio{padding:10px;color:#8a9893;font-size:13px}
+.ug-vazio{padding:10px;color:var(--gp-muted, #5f6878);font-size:13px}
 </style>
 </head>
 <body class="account-iframe-page theme-<?= $e($theme) ?>">

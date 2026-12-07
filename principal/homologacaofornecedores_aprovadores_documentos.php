@@ -128,7 +128,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['acao'] ?? '') =
 $csrf = (string)$_SESSION['hom_aprovadores_csrf'];
 $podeAlterar = !empty($perm['pode_incluir']) || !empty($perm['pode_editar']) || !empty($perm['pode_excluir']);
 $titulo = $t('titulo', 'Aprovadores dos documentos de fornecedor', 'Supplier document approvers', 'Aprobadores de los documentos de proveedor');
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 session_write_close();
 usort($regras, static fn($a, $b) => strcmp((string)($criterios[(int)($a['codcriteriofornecedor'] ?? 0)] ?? ''), (string)($criterios[(int)($b['codcriteriofornecedor'] ?? 0)] ?? '')));
 

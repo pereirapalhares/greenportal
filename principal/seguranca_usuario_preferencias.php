@@ -76,7 +76,7 @@ if ($post) {
 
 $idiomaAtual = UsuarioImagem::idioma($pdo, $cod);
 $foto = UsuarioImagem::fotoVersao($banco, $cod);
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 session_write_close();
 $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 ?><!doctype html>
@@ -89,9 +89,9 @@ $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UT
 <link rel="stylesheet" href="../assets/css/app.css?v=4"><link rel="stylesheet" href="../assets/css/main.css?v=18"><link rel="stylesheet" href="../assets/css/minha-conta.css?v=3">
 <style>
 .up-cab{display:flex;align-items:center;gap:14px;margin-bottom:16px}
-.up-av{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--gp-primary,#3ba179) center/cover no-repeat;font-weight:700;font-size:26px}
+.up-av{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--gp-primary,#062143) center/cover no-repeat;font-weight:700;font-size:26px}
 .up-av.tem-foto{color:transparent;background-color:#fff}
-.up-cab strong{display:block;font-size:15px}.up-cab small{color:#6b7a73}
+.up-cab strong{display:block;font-size:15px}.up-cab small{color:var(--gp-muted, #5f6878)}
 .up-campo{max-width:320px}
 </style>
 </head>

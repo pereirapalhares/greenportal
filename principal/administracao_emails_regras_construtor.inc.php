@@ -35,8 +35,8 @@
   <div class="mt-2" data-k-res></div>
 </div>
 <style>
-.rg-cons{background:#f7fbf9}.rg-k-linha{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px}.rg-k-linha .form-select,.rg-k-linha .form-control{width:auto;font-size:12px}
-.rg-k-linha [data-k-campo]{min-width:200px}.rg-k-linha [data-k-dias]{width:80px}.rg-k-lista{max-height:120px;overflow:auto;border:1px solid #dce9e2;border-radius:4px;padding:2px 6px;background:#fff;min-width:240px}
+.rg-cons{background:var(--gp-surface, #ffffff)}.rg-k-linha{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px}.rg-k-linha .form-select,.rg-k-linha .form-control{width:auto;font-size:12px}
+.rg-k-linha [data-k-campo]{min-width:200px}.rg-k-linha [data-k-dias]{width:80px}.rg-k-lista{max-height:120px;overflow:auto;border:1px solid var(--gp-border, #e1e1d8);border-radius:4px;padding:2px 6px;background:#fff;min-width:240px}
 .rg-k-amostra td{white-space:pre-line;font-size:11px}
 </style>
 <script>

@@ -79,12 +79,12 @@ $titulo = $codigo > 0 ? ncT('ld.titulo', ['n' => $codigo]) : ncT('ld.nova');
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php require_once dirname(__DIR__) . '/components/grid_local.php'; greenPortalGridLocalHead(); /* c537: grids no padrão do portal */ ?>
 <style>
-.nc-lista .card{margin-bottom:12px}.nc-lista .card-header{font-weight:600;background:#f6faf8}
+.nc-lista .card{margin-bottom:12px}.nc-lista .card-header{font-weight:600;background:var(--gp-page, #f0f0e8)}
 .nc-lista table{font-size:11px}.nc-lista td,.nc-lista th{vertical-align:middle}
 .nc-lista .nc-cats{display:flex;flex-wrap:wrap;gap:6px 18px}
-.nc-lista .nc-busca-resultados{max-height:220px;overflow:auto;border:1px solid #dce9e2;border-radius:8px}
-.nc-lista .nc-busca-resultados button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef4f1;background:#fff;padding:5px 8px;font-size:11px}
-.nc-lista .nc-busca-resultados button:hover,.nc-lista .nc-busca-resultados button.ativo{background:#eef8f3}
+.nc-lista .nc-busca-resultados{max-height:220px;overflow:auto;border:1px solid var(--gp-border, #e1e1d8);border-radius:8px}
+.nc-lista .nc-busca-resultados button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--gp-page, #f0f0e8);background:#fff;padding:5px 8px;font-size:11px}
+.nc-lista .nc-busca-resultados button:hover,.nc-lista .nc-busca-resultados button.ativo{background:var(--gp-primary-soft, #e2f3fa)}
 </style>
 </head>
 <body class="nc-lista" data-csrf="<?= $e($A::csrf()) ?>" data-api="api/nc_administracao.php" data-codigo="<?= $codigo ?>">

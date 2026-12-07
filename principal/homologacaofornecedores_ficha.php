@@ -127,10 +127,10 @@ header('Server-Timing: ' . implode(', ', array_map(static fn($k, $v) => $k . ';d
 <link rel="stylesheet" href="../assets/css/homologacao-painel.css?v=2">
 <?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?>
 <style>
-body.ficha-pagina{margin:0;background:var(--gp-surface,#f4f8f6)}
+body.ficha-pagina{margin:0;background:var(--gp-surface,#ffffff)}
 .ficha{max-width:1440px;margin:0 auto;padding:14px 18px 28px;display:flex;flex-direction:column;gap:14px;font-size:14px}
 .ficha-pane[hidden]{display:none}
-.ficha-diag{font-size:11px;color:#5b6f66}
+.ficha-diag{font-size:11px;color:var(--gp-text, #062143)}
 @media print{body.ficha-pagina{background:#fff}.ficha-acoes,.ficha-abas{display:none!important}.ficha-pane[hidden]{display:block!important}.ficha-pane{break-inside:avoid;margin-bottom:12px}.ficha-pane-titulo{display:block!important}.painel-tabela-caixa{overflow:visible}.painel-tabela{min-width:0}.painel-bola,.ficha-caixa{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .ficha-pane-titulo{display:none;margin:4px 0 6px;font-size:14px;font-weight:700}
 </style>

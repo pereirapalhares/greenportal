@@ -157,7 +157,7 @@ if (!in_array($moduloInicial, $ids, true)) $moduloInicial = (string)($ids[0] ?? 
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--g-soft);color:var(--g-text);font-family:'DM Sans', system-ui, sans-serif;font-size:13px;line-height:1.55}
+body{margin:0;background:var(--g-soft);color:var(--g-text);font-family:'Albert Sans', 'DM Sans', system-ui, sans-serif;font-size:13px;line-height:1.55}
 button{font:inherit}
 .guide{max-width:1080px;margin:0 auto;padding:18px 20px 40px}
 

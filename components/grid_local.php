@@ -43,12 +43,12 @@ if (!function_exists('greenPortalGridLocalHead')) {
             . '.grid-local-prazo::before{content:"";width:8px;height:8px;border-radius:50%;background:transparent;flex:0 0 auto}'
             . '.grid-local-prazo[data-sinal="vencido"]::before{background:#d64545}.grid-local-prazo[data-sinal="a-vencer"]::before{background:#e0a800}.grid-local-prazo[data-sinal="no-prazo"]::before{background:#2e9d6a}'
             . '.grid-local-prazo[data-sinal="vencido"]{color:#b42318;font-weight:600}'
-            . '.grid-local-vazio td{padding:28px!important;text-align:center;color:var(--gp-muted,#71877d)}'
+            . '.grid-local-vazio td{padding:28px!important;text-align:center;color:var(--gp-muted,#5f6878)}'
             // Células no formato dos campos do grid padrão (input .grid-input do ManutencaoLegalCadastroGrid).
-            . '.grid-local-campo{display:block;min-height:30px;padding:5px 6px;border:1px solid #dce9e2;border-radius:8px;background:#fbfdfc;color:#294a3f;font-size:11px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+            . '.grid-local-campo{display:block;min-height:30px;padding:5px 6px;border:1px solid var(--gp-border, #e1e1d8);border-radius:8px;background:var(--gp-surface, #ffffff);color:var(--gp-text, #062143);font-size:11px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
             // c537: o app.css (tela de login) dá ao .form-control altura de 49px e recuo de 45px; nas páginas com grid volta ao Bootstrap
             . '.gp-pagina .form-control{height:auto;padding:.375rem .75rem}.gp-pagina .form-control.form-control-sm{padding:.25rem .5rem}.gp-pagina textarea.form-control{height:auto}'
-            . '.grid-local-caixas table.menu-batch-grid{width:100%!important;min-width:0!important;table-layout:fixed!important}.grid-local-fragment tbody tr[data-row]{cursor:pointer}.grid-local-fragment tbody tr.selected .grid-local-campo{background:#fff;border-color:#9fd3bb}</style>';
+            . '.grid-local-caixas table.menu-batch-grid{width:100%!important;min-width:0!important;table-layout:fixed!important}.grid-local-fragment tbody tr[data-row]{cursor:pointer}.grid-local-fragment tbody tr.selected .grid-local-campo{background:#fff;border-color:var(--gp-accent, #39bae5)}</style>';
     }
 
     /** Data com o sinal de prazo (vermelho vencido, amarelo até 30 dias, verde no prazo). $sinal: vencido | a-vencer | no-prazo | ''. */

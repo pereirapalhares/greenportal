@@ -105,7 +105,7 @@ final class PaginaSimples
 
     public static function cabecalho(string $titulo, string $icone, string $transacao, string $css = ''): void
     {
-        $theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+        $theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
         echo '<!doctype html><html lang="' . (self::$idioma === 'pt' ? 'pt-BR' : self::$idioma) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . self::e($titulo) . '</title>'
             . '<link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet"><link href="../assets/css/app.css?v=3" rel="stylesheet">';
         require_once dirname(__DIR__) . '/components/pagina_padrao.php';

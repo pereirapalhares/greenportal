@@ -20,7 +20,7 @@ final class QuestionnaireAdminPage
         $e = static fn(mixed $value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
         ?>
         <!doctype html>
-        <html lang="pt-BR">
+        <html lang="<?php require_once __DIR__ . '/IdiomaService.php'; echo IdiomaService::langHtml(); ?>">
         <head>
             <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
             <title><?= $e($label) ?></title>
@@ -60,7 +60,7 @@ final class QuestionnaireAdminPage
         </form></div></div></div>
         <div class="modal fade" id="versionsModal<?= $e($module) ?>" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><?= adm_h('Histórico de versões') ?></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= adm_a('Fechar') ?>"></button></div><div class="modal-body"><table class="table table-sm"><thead><tr><th><?= adm_h('Versão') ?></th><th><?= adm_h('Escopo') ?></th><th><?= adm_h('Situação') ?></th><th><?= adm_h('Origem') ?></th><th><?= adm_h('Publicada em') ?></th><th><?= adm_h('Observação') ?></th></tr></thead><tbody data-versions-body></tbody></table></div></div></div></div>
         <style>
-        .questionnaire-version-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--gp-border,#dfe7e3);border-radius:8px;background:#fff;font-size:12px}
+        .questionnaire-version-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--gp-border,#e1e1d8);border-radius:8px;background:#fff;font-size:12px}
         .questionnaire-version-bar .badge{font-weight:600}
         .questionnaire-version-bar .qv-acoes{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
         .questionnaire-conflicts{margin:0 0 8px;padding:8px 10px;border:1px solid #f0c36d;border-radius:8px;background:#fff8e6;font-size:12px}
@@ -72,9 +72,9 @@ final class QuestionnaireAdminPage
         .questionnaire-form-modal form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
         .questionnaire-form-modal .modal-header{padding:10px 16px}
         .questionnaire-form-modal .modal-title{font-size:15px;font-weight:700}
-        .questionnaire-form-toolbar{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--gp-border,#dfe7e3);background:var(--gp-surface,#f7faf8)}
+        .questionnaire-form-toolbar{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--gp-border,#e1e1d8);background:var(--gp-surface,#ffffff)}
         .questionnaire-form-modal .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 16px}
-        .questionnaire-form-modal .form-label{font-size:12px;font-weight:600;margin-bottom:3px;color:#49665b}
+        .questionnaire-form-modal .form-label{font-size:12px;font-weight:600;margin-bottom:3px;color:var(--gp-text, #062143)}
         .questionnaire-form-modal .form-control,.questionnaire-form-modal .form-select{font-size:13px;padding:6px 10px;min-height:34px;background-position:right 8px center}
         .questionnaire-form-modal textarea.form-control{min-height:56px;resize:vertical}
         .questionnaire-form-modal .form-check-label{font-size:13px}

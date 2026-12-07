@@ -21,7 +21,7 @@ $tabs = [
 $tabs = array_values(array_filter($tabs, static fn(array $tab): bool => in_array($tab['module'], ['LEGAL', 'SUPPLIER', 'USER_PROFILE'], true)));
 ?>
 <!doctype html>
-<html lang="pt-BR">
+<html lang="<?php require_once dirname(__DIR__) . '/classes/IdiomaService.php'; echo IdiomaService::langHtml(); ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

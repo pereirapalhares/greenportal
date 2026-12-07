@@ -1,3 +1,14 @@
+/* 07/12/2026: idioma da tela. Antes a barra e a paginação liam só window.greenPortalIdioma, que o portal define depois que a tela
+   carrega; as telas sem lang no <html> (ex.: Segurança › Usuários) ficavam em português com a sessão em inglês ou espanhol.
+   Ordem: lang do <html>, greenPortalIdioma da tela, do portal (janela pai/topo) e o lang do portal. */
+window.gpIdiomaTela = window.gpIdiomaTela || function () {
+    var cands = [];
+    try { cands.push(document.documentElement && document.documentElement.lang, window.greenPortalIdioma); } catch (e) { /* */ }
+    try { if (window.parent && window.parent !== window) cands.push(window.parent.greenPortalIdioma, window.parent.document.documentElement.lang); } catch (e) { /* outra origem */ }
+    try { if (window.top && window.top !== window) cands.push(window.top.greenPortalIdioma, window.top.document.documentElement.lang); } catch (e) { /* outra origem */ }
+    for (var i = 0; i < cands.length; i++) { var l = String(cands[i] || '').toLowerCase(); if (l) return l.indexOf('en') === 0 ? 'en' : (l.indexOf('es') === 0 ? 'es' : 'pt'); }
+    return 'pt';
+};
 /* 03/12/2026 — Excel igual à tela (padrão único): window.gpGridExportColunas(tabela) devolve as colunas VISÍVEIS do grid, na ordem
    da tela, com o título que aparece na janela e como mostrar o valor: lista de escolha (código → nome), caixa de marcar (Sim/Não),
    data (formato do idioma) e 'origem' (atributo data-export-from no cabeçalho). Pedidos de exportação por AJAX (action=export_request)
@@ -5,7 +16,7 @@
 (function ($) {
     'use strict';
     if (!$ || window.gpGridExportColunas) return;
-    function idioma() { var l = String((document.documentElement && document.documentElement.lang) || window.greenPortalIdioma || 'pt').toLowerCase(); return l.indexOf('en') === 0 ? 'en' : (l.indexOf('es') === 0 ? 'es' : 'pt'); }
+    function idioma() { return window.gpIdiomaTela(); }
     function simNao() { return { pt: ['Sim', 'Não'], en: ['Yes', 'No'], es: ['Sí', 'No'] }[idioma()]; }
     function tabelaPrincipal() {
         var $t = $('table').filter(function () { return $(this).find('thead th[data-column]').length > 0 && $(this).is(':visible'); });
@@ -69,7 +80,7 @@
     // Textos do grupo COMUM (Administração › Textos e idiomas, window.greenT); os daqui são o padrão.
     function T(chave, padrao) { return typeof window.greenT === 'function' ? window.greenT(chave, padrao) : padrao; }
     function languageMessages() {
-        var base = messages[String(window.greenPortalIdioma || 'pt').toLowerCase()] || messages.pt;
+        var base = messages[window.gpIdiomaTela()] || messages.pt;
         return {
             duplicate: T('comum.msg.selecione_duplicar', base.duplicate), remove: T('comum.msg.selecione_excluir', base.remove),
             exportActive: T('comum.msg.exportacao_andamento', base.exportActive), previous: T('comum.paginacao.anterior', base.previous),
@@ -154,7 +165,7 @@
         }
 
         function compactToolbar($actions) {
-            var idioma = String(window.greenPortalIdioma || 'pt').toLowerCase();
+            var idioma = window.gpIdiomaTela();
             var labels = ({
                 pt: { save: 'Salvar', new: 'Novo', duplicate: 'Duplicar', remove: 'Excluir', reload: 'Recarregar', export: 'Exportar Excel', columns: 'Colunas' },
                 en: { save: 'Save', new: 'New', duplicate: 'Duplicate', remove: 'Delete', reload: 'Reload', export: 'Export to Excel', columns: 'Columns' },
@@ -334,3 +345,41 @@
         countRecords();
     });
 }(jQuery));
+
+/* 07/12/2026: valores gravados em português que aparecem nos filtros em lista dos grids (Sim/Não, Não avaliado, Parcialmente
+   atendido, "(não cadastrado)", nível de risco): com a tela em inglês ou espanhol, só o texto da opção é traduzido; o valor do
+   filtro continua o mesmo (o servidor filtra pelo valor gravado). Vale para as listas carregadas depois (opções sob demanda). */
+(function () {
+    'use strict';
+    var idi = typeof window.gpIdiomaTela === 'function' ? window.gpIdiomaTela() : 'pt';
+    if (idi === 'pt') return;
+    var D = {
+        'Sim': ['Yes', 'Sí'], 'Não': ['No', 'No'], 'Não avaliado': ['Not evaluated', 'No evaluado'],
+        'Parcialmente Atendido': ['Partially compliant', 'Parcialmente atendido'], 'Parcialmente atendido': ['Partially compliant', 'Parcialmente atendido'],
+        'Atendimento Indefinido': ['Compliance undefined', 'Atención indefinida'], 'Atendimento Indefinido!': ['Compliance undefined', 'Atención indefinida'],
+        'Não se aplica': ['Not applicable', 'No aplica'], 'Ativo': ['Active', 'Activo'], 'Inativo': ['Inactive', 'Inactivo'], 'Ativa': ['Active', 'Activa'], 'Inativa': ['Inactive', 'Inactiva'],
+        'Baixo': ['Low', 'Bajo'], 'Médio': ['Medium', 'Medio'], 'Moderado': ['Moderate', 'Moderado'], 'Alto': ['High', 'Alto'], 'Muito alto': ['Very high', 'Muy alto'], 'Crítico': ['Critical', 'Crítico']
+    };
+    var k = idi === 'en' ? 0 : 1;
+    function traduzir(t) {
+        var s = String(t || '').trim();
+        if (D[s]) return D[s][k];
+        var m = /^(.*\S)\s*\((n[ãa]o cadastrado)\)$/i.exec(s); if (m) return m[1] + ' (' + (k ? 'no registrado' : 'not registered') + ')';
+        m = /^(Baixo|Médio|Moderado|Alto|Muito alto|Crítico)\s*(\(.*\))$/.exec(s); if (m) return D[m[1]][k] + ' ' + m[2];
+        return null;
+    }
+    function aplicar(raiz) {
+        (raiz || document).querySelectorAll('select[data-column-filter] option, select.column-filter option').forEach(function (o) {
+            if (o.getAttribute('data-gp-trad') === '1') return;
+            var n = traduzir(o.textContent); if (n !== null) { o.textContent = n; o.setAttribute('data-gp-trad', '1'); }
+        });
+    }
+    function iniciar() {
+        aplicar(document);
+        if (!window.MutationObserver) return;
+        var pend = false;
+        new MutationObserver(function () { if (pend) return; pend = true; setTimeout(function () { pend = false; aplicar(document); }, 60); })
+            .observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+}());

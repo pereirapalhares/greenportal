@@ -21,8 +21,8 @@
         fundo.setAttribute('role', 'dialog'); fundo.setAttribute('aria-modal', 'true');
         fundo.style.cssText = 'position:fixed;inset:0;z-index:20000;background:rgba(20,40,30,.35);display:flex;align-items:center;justify-content:center;padding:16px';
         var box = document.createElement('div');
-        box.style.cssText = 'background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:520px;width:100%;padding:16px 18px;font:13px/1.45 "DM Sans",Arial,sans-serif;color:#24332a';
-        var tit = document.createElement('div'); tit.style.cssText = 'font-weight:700;margin-bottom:8px;color:#1f5638'; tit.textContent = o.titulo || document.title || '';
+        box.style.cssText = 'background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:520px;width:100%;padding:16px 18px;font:13px/1.45 "Albert Sans","DM Sans",Arial,sans-serif;color:var(--gp-text, #062143)';
+        var tit = document.createElement('div'); tit.style.cssText = 'font-weight:700;margin-bottom:8px;color:var(--gp-primary-dark, #0a152e)'; tit.textContent = o.titulo || document.title || '';
         var msg = document.createElement('div'); msg.style.cssText = 'white-space:pre-wrap;margin-bottom:12px'; msg.textContent = o.texto || '';
         box.appendChild(tit); box.appendChild(msg);
         var campo = null;
@@ -42,7 +42,7 @@
         function tecla(ev) { if (ev.key === 'Escape') { ev.preventDefault(); fechar(); } else if (ev.key === 'Enter' && campo && o.campo !== 'area' && !o.somenteLeitura) { ev.preventDefault(); fechar(); if (o.ok) o.ok(campo.value); } }
         if (o.cancelar !== false) botao(o.rotuloCancelar || T('cancelar', 'Cancelar'), 'btn-outline-secondary', null);
         var principal = botao(o.rotuloOk || 'OK', 'btn-success', o.ok || null);
-        principal.style.background = '#1f7a52'; principal.style.color = '#fff'; principal.style.border = '0';
+        principal.style.background = 'var(--gp-primary, #062143)'; principal.style.color = '#fff'; principal.style.border = '0';
         box.appendChild(bar); fundo.appendChild(box);
         fundo.addEventListener('click', function (ev) { if (ev.target === fundo && o.cancelar !== false) fechar(); });
         document.body.appendChild(fundo); document.addEventListener('keydown', tecla, true);

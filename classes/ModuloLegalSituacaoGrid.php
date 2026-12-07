@@ -194,13 +194,13 @@ final class ModuloLegalSituacaoGrid
         $calc = (string)$sit['SITUACAO_CALCULADA']; $manual = (string)$sit['SITUACAO_MANUAL']; $final = (string)$sit['SITUACAO_FINAL'];
         $badge = static fn(string $c): string => '<span class="badge text-bg-' . ($corSit[$c] ?? 'secondary') . '">' . $e($tr($rotSit[$c] ?? $rotSit['AI'])) . '</span>';
         $data = static fn(?string $d): string => $d ? date('d/m/Y H:i', strtotime($d)) : '';
-        $h = '<style>.sl-painel{margin:8px 12px 0;border:1px solid #dfe9e4;border-left:4px solid var(--sl-cor,#6c757d);border-radius:8px;background:#fbfdfc;padding:8px 12px;font-size:12px}'
-            . '.sl-painel .sl-linha{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.sl-painel .sl-rotulo{color:#6b8279}.sl-painel .sl-motivo{margin-top:4px;color:#24493c}'
-            . '.sl-painel details{margin-top:6px}.sl-painel summary{cursor:pointer;color:#2f7d5b;font-weight:600}.sl-painel table{margin:6px 0 0;font-size:11.5px}'
-            . '.sl-painel .sl-decisao{margin-top:8px;padding-top:8px;border-top:1px dashed #cfe0d7}.sl-painel textarea.form-control{font-size:12px;height:auto;min-height:48px;padding:.25rem .5rem;border-radius:var(--bs-border-radius-sm)}'
-            . '.sl-painel .sl-dimensoes{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:6px;padding:6px 8px;background:#fff;border:1px solid #e5eee9;border-radius:6px}'
+        $h = '<style>.sl-painel{margin:8px 12px 0;border:1px solid var(--gp-border, #e1e1d8);border-left:4px solid var(--sl-cor,#6c757d);border-radius:8px;background:var(--gp-surface, #ffffff);padding:8px 12px;font-size:12px}'
+            . '.sl-painel .sl-linha{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.sl-painel .sl-rotulo{color:var(--gp-muted, #5f6878)}.sl-painel .sl-motivo{margin-top:4px;color:var(--gp-text, #062143)}'
+            . '.sl-painel details{margin-top:6px}.sl-painel summary{cursor:pointer;color:var(--gp-primary, #062143);font-weight:600}.sl-painel table{margin:6px 0 0;font-size:11.5px}'
+            . '.sl-painel .sl-decisao{margin-top:8px;padding-top:8px;border-top:1px dashed var(--gp-border, #e1e1d8)}.sl-painel textarea.form-control{font-size:12px;height:auto;min-height:48px;padding:.25rem .5rem;border-radius:var(--bs-border-radius-sm)}'
+            . '.sl-painel .sl-dimensoes{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:6px;padding:6px 8px;background:#fff;border:1px solid var(--gp-border, #e1e1d8);border-radius:6px}'
             . '.sl-painel .sl-barra{display:inline-block;width:120px;height:8px;background:#e9ecef;border-radius:4px;vertical-align:middle;overflow:hidden}.sl-painel .sl-barra>span{display:block;height:100%;background:#198754}'
-            . '.sl-painel tr.sl-na td{color:#8a9a93}.sl-painel tr.sl-na td:nth-child(2){text-decoration:line-through}.sl-painel .sl-na-just{margin-top:2px;color:#5c6f67;font-style:italic}'
+            . '.sl-painel tr.sl-na td{color:var(--gp-muted, #5f6878)}.sl-painel tr.sl-na td:nth-child(2){text-decoration:line-through}.sl-painel .sl-na-just{margin-top:2px;color:var(--gp-text, #062143);font-style:italic}'
             . '.sl-painel tr.sl-pendencia td{background:#fdf0f1}.text-bg-orange{background:#fd7e14!important;color:#fff!important}</style>';
         $cores = ['success' => '#198754', 'warning' => '#d39e00', 'danger' => '#dc3545', 'secondary' => '#6c757d'];
         $h .= '<div class="sl-painel" style="--sl-cor:' . $cores[$corSit[$final] ?? 'secondary'] . '" data-situacao-calculada="' . $e($calc) . '">';

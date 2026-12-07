@@ -178,17 +178,51 @@
     }
     $('[data-sv-cp-busca]').addEventListener('input', function () { clearTimeout(copias._t); copias._t = setTimeout(copias, 350); });
 
+    // ------------------------------------------------------------------ manutenção (migração 451)
+    function manutencao() {
+        var box = $('[data-sv-mt]'); box.textContent = T.carregando;
+        api('manutencao').then(function (j) {
+            var g = j.geral, e = j.empresa, h = '';
+            if (!g) { box.innerHTML = '<p class="sv-vazio">' + esc(T.mt_nunca) + '</p>'; return; }
+            var num = function (v) { return Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 1 }); };
+            var tabela = function (cab, linhas, vazio) { return linhas.length ? '<div class="sv-tabela-caixa" style="max-height:none"><table class="sv-tabela"><thead><tr>' + cab.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + linhas.join('') + '</tbody></table></div>' : '<p class="sv-vazio">' + esc(vazio || T.mt_nada) + '</p>'; };
+            h += '<p><small>' + esc(T.mt_ultima) + ': <b>' + esc(g.em) + '</b> (' + num(g.segundos) + ' s)</small></p>';
+            var c = g.cache || {}, pct = Math.min(100, Number(c.uso_pct || 0));
+            h += '<h6 class="mt-2">' + esc(T.mt_cache) + '</h6><p><small>' + esc(T.mt_cache_d) + '</small></p>'
+                + '<div class="d-flex align-items-center gap-2 mb-2"><div class="progress flex-grow-1" style="height:8px;max-width:420px"><div class="progress-bar" style="width:' + pct + '%;background:' + (pct > 85 ? '#c62828' : 'var(--gp-accent, #39bae5)') + '"></div></div><small>' + esc(T.mt_uso) + ': <b>' + num(c.total_mb) + ' MB</b> · ' + esc(T.mt_limite) + ' ' + num(c.limite_gb) + ' GB (' + num(c.uso_pct) + '%)</small></div>';
+            h += tabela([T.mt_area, T.mt_itens, 'MB', T.mt_apagados], Object.keys(c.areas || {}).map(function (k) { var a = c.areas[k];
+                return '<tr><td>' + esc(T['mt_' + k] || k) + '</td><td>' + num(a.itens) + '</td><td>' + num(a.mb) + '</td><td>' + (a.apagados ? num(a.apagados) + ' (' + num(a.mb_liberados) + ' MB)' : '-') + '</td></tr>'; }));
+            if (e) {
+                var s = e.assinaturas;
+                if (s) {
+                    h += '<h6 class="mt-3">' + esc(T.mt_assin) + '</h6><p>' + num(s.verificadas) + ' ' + esc(s.falhas.length ? '' : T.mt_assin_ok) + '</p>';
+                    if (s.falhas.length) h += '<p class="text-danger mb-1"><i class="bi bi-exclamation-octagon"></i> ' + esc(T.mt_assin_falha) + '</p>' + tabela([T.codigo, T.cp_documento, ''], s.falhas.map(function (f) { return '<tr><td><a href="verificar_assinatura.php?c=' + encodeURIComponent(f.codigo) + '" target="_blank" rel="noopener"><b>' + esc(f.codigo) + '</b></a></td><td>' + esc(f.documento) + '</td><td><small>' + esc(f.motivo) + '</small></td></tr>'; }));
+                    h += '<p class="mb-1 mt-2"><b>' + esc(T.mt_parados) + '</b></p>' + tabela([T.codigo, T.cp_documento, '', T.cp_quando], s.parados.map(function (p) { return '<tr><td><b>' + esc(p.codigo) + '</b></td><td>' + esc(p.documento) + '</td><td>' + esc(p.situacao) + '</td><td>' + esc(p.desde) + '</td></tr>'; }));
+                }
+                if (e.copias) {
+                    h += '<h6 class="mt-3">' + esc(T.mt_copias) + ' <span class="badge ' + (e.copias.recolher ? 'text-bg-warning' : 'text-bg-light') + '">' + num(e.copias.recolher) + '</span></h6><p><small>' + esc(T.mt_copias_d) + '</small></p>'
+                        + tabela([T.codigo, T.cp_quando, T.cp_usuario, T.cp_acao, T.cp_documento, T.mt_versao, ''], e.copias.lista.map(function (x) { return '<tr><td><b>' + esc(x.codigo) + '</b></td><td>' + esc(x.emitida_em) + '</td><td>' + esc(x.usuario) + '</td><td>' + esc(T['cp_' + x.acao] || x.acao) + '</td><td>' + esc(x.arquivo) + ' <small>(#' + x.documento + ')</small></td><td>' + esc(x.versao_obsoleta) + '</td><td><a href="verificar_copia.php?c=' + encodeURIComponent(x.codigo) + '" target="_blank" rel="noopener">' + esc(T.cp_verificar) + '</a></td></tr>'; }));
+                }
+                if (e.leituras) h += '<h6 class="mt-3">' + esc(T.mt_leituras) + '</h6><p>' + num(e.leituras.pendentes) + ' ' + esc(T.mt_pendentes) + ' · <b' + (e.leituras.atrasadas ? ' class="text-danger"' : '') + '>' + num(e.leituras.atrasadas) + ' ' + esc(T.mt_atrasadas) + '</b></p>';
+                if (e.erros && e.erros.length) h += '<h6 class="mt-3 text-danger">' + esc(T.mt_erros) + '</h6><ul>' + e.erros.map(function (x) { return '<li><small>' + esc(x) + '</small></li>'; }).join('') + '</ul>';
+            }
+            box.innerHTML = h;
+        }).catch(function (er) { box.textContent = er.message; });
+    }
+
     // ------------------------------------------------------------------ abas
     document.querySelectorAll('[data-sv-aba]').forEach(function (b) {
         b.addEventListener('click', function () {
             aba = b.getAttribute('data-sv-aba'); atual = null; msg('');
             document.querySelectorAll('[data-sv-aba]').forEach(function (x) { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', String(x === b)); });
-            $('[data-sv-painel="geral"]').hidden = aba !== 'geral'; $('[data-sv-painel="itens"]').hidden = aba === 'geral' || aba === 'COPIAS' || aba === 'POLITICA';
+            $('[data-sv-painel="geral"]').hidden = aba !== 'geral'; $('[data-sv-painel="itens"]').hidden = aba === 'geral' || aba === 'COPIAS' || aba === 'POLITICA' || aba === 'MANUTENCAO';
+            $('[data-sv-painel="manutencao"]').hidden = aba !== 'MANUTENCAO';
             $('[data-sv-painel="copias"]').hidden = aba !== 'COPIAS';
             var pol = $('[data-sv-painel="politica"]');   // migração 447: Política de documentos (só administradores; a tela abre no quadro)
             if (pol) { pol.hidden = aba !== 'POLITICA'; var fr = pol.querySelector('iframe'); if (aba === 'POLITICA' && fr && !fr.getAttribute('src')) fr.setAttribute('src', 'politica_documentos.php?aba=1'); }
             $('[data-sv-busca]').value = '';
             if (aba === 'COPIAS') copias();
+            else if (aba === 'MANUTENCAO') manutencao();
             else if (D && aba !== 'geral' && aba !== 'POLITICA') { lista(); editor(); }
         });
     });

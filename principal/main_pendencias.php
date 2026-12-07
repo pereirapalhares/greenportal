@@ -57,11 +57,11 @@ html,body{height:100%;margin:0;background:var(--gp-surface,#fff)}
 .rail-button{position:relative;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:9px;color:var(--gp-muted);background:transparent;font-size:15px;cursor:pointer}
 .rail-button:hover,.rail-button:focus-visible{color:var(--gp-primary);background:var(--gp-primary-soft);outline:0}
 /* c576 (16/11/2026): contador em círculo pequeno (16px) com borda branca; acima de 99 vira "99+" (pílula) */
-.rail-badge{position:absolute;top:-4px;right:-5px;box-sizing:border-box;min-width:16px;height:16px;padding:0;border-radius:50%;border:1.5px solid var(--gp-surface,#fff);color:#fff;background:var(--gp-primary-dark,#2f7a5c);font-family:inherit;font-size:8.5px;font-weight:700;line-height:13px;letter-spacing:-.2px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.15);pointer-events:none}
+.rail-badge{position:absolute;top:-4px;right:-5px;box-sizing:border-box;min-width:16px;height:16px;padding:0;border-radius:50%;border:1.5px solid var(--gp-surface,#fff);color:#fff;background:var(--gp-primary-dark,#0a152e);font-family:inherit;font-size:8.5px;font-weight:700;line-height:13px;letter-spacing:-.2px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.15);pointer-events:none}
 .rail-badge.largo{padding:0 3px;border-radius:8px}
 .rail-badge.alerta{background:var(--bs-danger,#c94f3d)}
 .rail-badge.zero,.rail-day.zero{display:none}
-.rail-day{position:absolute;right:-4px;bottom:-3px;box-sizing:border-box;min-width:14px;height:14px;border-radius:50%;border:1.5px solid var(--gp-surface,#fff);color:#fff;background:var(--gp-primary,#3ba179);font-family:inherit;font-size:8px;font-weight:700;line-height:11px;text-align:center;pointer-events:none}
+.rail-day{position:absolute;right:-4px;bottom:-3px;box-sizing:border-box;min-width:14px;height:14px;border-radius:50%;border:1.5px solid var(--gp-surface,#fff);color:#fff;background:var(--gp-primary,#062143);font-family:inherit;font-size:8px;font-weight:700;line-height:11px;text-align:center;pointer-events:none}
 .rail-refresh{margin-top:auto;color:var(--gp-muted);font-size:11px;text-align:center}.rail-refresh i{display:block;font-size:12px}
 @media(max-width:700px){.rail{padding-top:10px}}
 </style></head>

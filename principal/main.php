@@ -66,7 +66,7 @@ $mainTexts = [
     'main_cabecalho_texto' => '',
     'main_rodape_texto' => ApplicationIdentity::LABEL . ' - Todos os direitos reservados.',
 ];
-$layoutTema = 'verde';
+$layoutTema = 'kinea'; // 07/12/2026: Kinea é o padrão (Marinho = chave azul, Verde, Cinza)
 $sessionTimeoutMinutes = 30;
 $mainSetup = $sessionPdo->prepare('CALL sp_crud_select(:tabela, :filtros, NULL, 1000, 0)');
 $mainSetup->execute(['tabela' => 'vw_setup_empresa_grid', 'filtros' => json_encode(['idioma' => 'pt'], JSON_UNESCAPED_UNICODE)]);
@@ -79,7 +79,7 @@ foreach ($mainSetup->fetchAll(PDO::FETCH_ASSOC) as $setupRow) {
     if (array_key_exists($setupKey, $mainTexts) && $setupValue !== '') {
         $mainTexts[$setupKey] = $setupValue;
     }
-    if ($setupKey === 'layout_tema' && in_array($setupValue, ['verde', 'azul', 'cinza'], true)) $layoutTema = $setupValue;
+    if ($setupKey === 'layout_tema' && in_array($setupValue, ['kinea', 'azul', 'verde', 'cinza'], true)) $layoutTema = $setupValue;
     if ($setupKey === 'sessao_timeout_minutos') $sessionTimeoutMinutes = max(1, min(1440, (int)$setupValue));
 }
 $mainSetup->closeCursor();
@@ -105,7 +105,8 @@ $userThemeStatement = $sessionPdo->prepare('CALL sp_crud_select(:tabela, :filtro
 $userThemeStatement->execute(['tabela' => 'preferencias_usuario', 'filtros' => json_encode(['codusuario' => (int)$usuario['codusuario'], 'chave' => 'layout_tema'], JSON_UNESCAPED_UNICODE)]);
 $userThemeRows = $userThemeStatement->fetchAll(PDO::FETCH_ASSOC);
 $userThemeStatement->closeCursor();
-if (in_array((string)($userThemeRows[0]['valor'] ?? ''), ['verde', 'azul', 'cinza'], true)) $layoutTema = (string)$userThemeRows[0]['valor'];
+if (in_array((string)($userThemeRows[0]['valor'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true)) $layoutTema = (string)$userThemeRows[0]['valor'];
+$_SESSION['layout_tema'] = $layoutTema; // telas internas (iframes) usam o mesmo tema
 $defaultTransactionStatement = $sessionPdo->prepare('CALL sp_crud_select(:tabela, :filtros, NULL, 1, 0)');
 $defaultTransactionStatement->execute(['tabela' => 'preferencias_usuario', 'filtros' => json_encode(['codusuario' => (int)$usuario['codusuario'], 'chave' => 'default_transacao'], JSON_UNESCAPED_UNICODE)]);
 $defaultTransactionRows = $defaultTransactionStatement->fetchAll(PDO::FETCH_ASSOC);
@@ -156,19 +157,19 @@ if ($assistenteLiberado && empty($_SESSION['assistente_ia_csrf'])) $_SESSION['as
     <link rel="icon" type="image/x-icon" href="<?php echo $baseUrl; ?>/imagens/GreenIco.ico?v=2">
     <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet">
     <link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/app.css?v=6" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/main.css?v=17" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/design-system.css?v=3" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/popups.css?v=1" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/menu-scroll.css?v=3" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/alertas.css?v=2" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/minha-conta.css?v=3" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/footer.css" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/painel-direito.css" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/layout-estrutura.css?v=3" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/idioma-cabecalho.css?v=1" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/busca-cabecalho.css?v=2" rel="stylesheet">
-    <link href="<?php echo $baseUrl; ?>/assets/css/cabecalho-imagens.css?v=1" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/app.css?v=8" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/main.css?v=20" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/design-system.css?v=5" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/popups.css?v=2" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/menu-scroll.css?v=4" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/alertas.css?v=4" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/minha-conta.css?v=4" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/footer.css?v=2" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/painel-direito.css?v=2" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/layout-estrutura.css?v=5" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/idioma-cabecalho.css?v=2" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/busca-cabecalho.css?v=3" rel="stylesheet">
+    <link href="<?php echo $baseUrl; ?>/assets/css/cabecalho-imagens.css?v=2" rel="stylesheet">
     <?php if ($assistenteLiberado): ?><link href="<?php echo $baseUrl; ?>/assets/css/assistente.css?v=3" rel="stylesheet"><?php endif; ?>
 </head>
 <body class="portal-shell theme-<?php echo htmlspecialchars($layoutTema, ENT_QUOTES, 'UTF-8'); ?>">
@@ -262,7 +263,7 @@ if ($assistenteLiberado && empty($_SESSION['assistente_ia_csrf'])) $_SESSION['as
 <div class="toast-container position-fixed bottom-0 end-0 p-4"><div class="toast" id="constructionToast" role="alert"><div class="toast-body"><i class="bi bi-tools me-2"></i><span id="constructionMessage"><?php echo $P('em_construcao', ['pt' => 'Em construção', 'en' => 'Under construction', 'es' => 'En construcción']); ?></span></div></div></div>
 <?php echo greenPortalPopupMensagem(); echo greenPortalPopupTransacao(); ?>
 <?php if (false): ?>
-<div class="modal fade" id="userAccountModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Minha conta</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div><div class="modal-body"><div class="account-section"><h6>Alterar senha</h6><form id="accountPasswordForm"><input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" class="visually-hidden"><input type="password" name="senha_atual" class="form-control form-control-sm mb-2" placeholder="Senha atual" autocomplete="current-password" required><input type="password" name="nova_senha" class="form-control form-control-sm mb-2" placeholder="Nova senha" minlength="4" autocomplete="new-password" required><input type="password" name="confirmar_senha" class="form-control form-control-sm" placeholder="Confirmar nova senha" minlength="4" autocomplete="new-password" required><button class="btn btn-sm btn-success mt-3" type="submit">Salvar senha</button></form></div><hr><div class="account-section"><h6>Meu layout</h6><div class="account-themes"><label><input type="radio" name="account_layout_tema" value="verde" checked> Verde pastel</label><label><input type="radio" name="account_layout_tema" value="azul"> Azul pastel</label><label><input type="radio" name="account_layout_tema" value="cinza"> Cinza pastel</label></div><button type="button" class="btn btn-sm btn-outline-success mt-3" data-save-account-layout>Salvar layout</button></div><hr><div class="account-section"><h6>Tela inicial</h6><select id="accountDefaultTransaction" class="form-select form-select-sm" aria-label="Escolher tela inicial"></select><button type="button" class="btn btn-sm btn-outline-success mt-3" data-save-account-default>Salvar tela inicial</button></div><div class="account-message mt-3" id="accountMessage" role="status"></div></div></div></div></div>
+<div class="modal fade" id="userAccountModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Minha conta</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div><div class="modal-body"><div class="account-section"><h6>Alterar senha</h6><form id="accountPasswordForm"><input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" class="visually-hidden"><input type="password" name="senha_atual" class="form-control form-control-sm mb-2" placeholder="Senha atual" autocomplete="current-password" required><input type="password" name="nova_senha" class="form-control form-control-sm mb-2" placeholder="Nova senha" minlength="4" autocomplete="new-password" required><input type="password" name="confirmar_senha" class="form-control form-control-sm" placeholder="Confirmar nova senha" minlength="4" autocomplete="new-password" required><button class="btn btn-sm btn-success mt-3" type="submit">Salvar senha</button></form></div><hr><div class="account-section"><h6>Meu layout</h6><div class="account-themes"><label><input type="radio" name="account_layout_tema" value="kinea" checked> Kinea</label><label><input type="radio" name="account_layout_tema" value="azul"> Marinho</label><label><input type="radio" name="account_layout_tema" value="verde"> Verde</label><label><input type="radio" name="account_layout_tema" value="cinza"> Cinza</label></div><button type="button" class="btn btn-sm btn-outline-success mt-3" data-save-account-layout>Salvar layout</button></div><hr><div class="account-section"><h6>Tela inicial</h6><select id="accountDefaultTransaction" class="form-select form-select-sm" aria-label="Escolher tela inicial"></select><button type="button" class="btn btn-sm btn-outline-success mt-3" data-save-account-default>Salvar tela inicial</button></div><div class="account-message mt-3" id="accountMessage" role="status"></div></div></div></div></div>
 <?php endif; ?>
 <?php if ($assistenteLiberado): ?>
 <div class="offcanvas offcanvas-end assistente-painel" tabindex="-1" id="assistentePainel" data-bs-scroll="true" data-bs-backdrop="false" aria-labelledby="assistenteTitulo" data-api="<?php echo htmlspecialchars($baseUrl . '/principal/api/assistente_ia.php', ENT_QUOTES, 'UTF-8'); ?>" data-csrf="<?php echo htmlspecialchars((string)$_SESSION['assistente_ia_csrf'], ENT_QUOTES, 'UTF-8'); ?>">
@@ -286,11 +287,11 @@ if ($assistenteLiberado && empty($_SESSION['assistente_ia_csrf'])) $_SESSION['as
     <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script>
     <script src="../assets/js/popups.js?v=24"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/guia-usuario.js?v=2"></script>
-<script src="<?php echo $baseUrl; ?>/assets/js/ajuda.js?v=9"></script>
+<script src="<?php echo $baseUrl; ?>/assets/js/ajuda.js?v=11"></script>
 <script>window.greenPortalBaseUrl = <?php echo json_encode($baseUrl, JSON_UNESCAPED_SLASHES); ?>; window.greenPortalIdioma = <?php echo json_encode((string)($_SESSION['idioma'] ?? 'pt')); ?>; window.greenPortalTimeoutSeconds = <?php echo (int)$sessionTimeoutMinutes * 60; ?>; window.greenPortalDefaultTransaction = <?php echo json_encode($defaultTransaction); ?>; window.greenPortalPermissions = <?php echo json_encode(array_values((array)($_SESSION['permissoes'] ?? [])), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;</script>
 <script src="<?php echo $baseUrl; ?>/assets/js/sessao-expirada.js?v=1"></script>
 <?php /* 03/12/2026: telas confortáveis em monitores de 14" (o CSS só age em janela pequena; em 17" nada muda) */ ?>
-<script src="<?php echo $baseUrl; ?>/assets/js/tela-compacta.js?v=1" data-css="<?php echo $baseUrl; ?>/assets/css/tela-compacta.css?v=2"></script>
+<script src="<?php echo $baseUrl; ?>/assets/js/tela-compacta.js?v=1" data-css="<?php echo $baseUrl; ?>/assets/css/tela-compacta.css?v=3"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/acentuacao.js?v=2"></script>
 <?php if (!$iaLigada): ?><script>window.GP_IA_DESLIGADA_MSG = <?php echo json_encode(IdiomaService::t('portal.ia_desligada', ['pt' => 'A IA está desligada para esta empresa. Procure o administrador do sistema.', 'en' => 'AI is turned off for this company. Contact the system administrator.', 'es' => 'La IA está desactivada para esta empresa. Busque al administrador del sistema.']), JSON_UNESCAPED_UNICODE); ?>;</script><script src="<?php echo $baseUrl; ?>/assets/js/ia-desligada.js?v=1"></script><?php endif; ?>
 <?php echo IdiomaService::script([], [
@@ -337,12 +338,12 @@ if ($assistenteLiberado && empty($_SESSION['assistente_ia_csrf'])) $_SESSION['as
     'assistente.js.sol_confirmar' => ['pt' => 'Confirmar registro', 'en' => 'Confirm registration', 'es' => 'Confirmar registro'],
     'assistente.js.erro_conexao' => ['pt' => 'Não foi possível falar com o assistente. Verifique a conexão e tente novamente.', 'en' => 'Could not reach the assistant. Check the connection and try again.', 'es' => 'No fue posible hablar con el asistente. Verifique la conexión e inténtelo de nuevo.'],
 ] : [])); ?>
-<script src="<?php echo $baseUrl; ?>/assets/js/alertas.js?v=148"></script>
+<script src="<?php echo $baseUrl; ?>/assets/js/alertas.js?v=150"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/sino-pendencias.js?v=3"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/cabecalho-imagens.js?v=1"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/footer.js?v=3"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/minha-conta.js?v=5"></script>
-<script src="<?php echo $baseUrl; ?>/assets/js/main.js?v=17"></script>
+<script src="<?php echo $baseUrl; ?>/assets/js/main.js?v=19"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/filtro-atraso.js?v=2"></script>
 <script>window.greenPortalFiltroChave = <?php echo json_encode(substr(md5((string)$tenantDatabase . ':' . (int)($usuario['codusuario'] ?? 0)), 0, 12)); ?>;</script>
 <script src="<?php echo $baseUrl; ?>/assets/js/filtro-memoria.js?v=1"></script>

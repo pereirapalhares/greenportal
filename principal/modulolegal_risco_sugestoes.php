@@ -107,7 +107,7 @@ $cartao = static fn(string $rotulo, int $n, string $cor, string $aba, string $di
 <title><?= $e($T('titulo', ['pt' => 'Sugestões de risco (IA)', 'en' => 'Risk suggestions (AI)', 'es' => 'Sugerencias de riesgo (IA)'])) ?></title>
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php greenPortalGridLocalHead(); ?>
-<style>.risco-sug{padding:12px}.risco-sug .risco-sug-cartao{cursor:pointer;border-width:0 0 0 4px!important}.risco-sug .risco-sug-cartao:hover{background:#f6faf8}
+<style>.risco-sug{padding:12px}.risco-sug .risco-sug-cartao{cursor:pointer;border-width:0 0 0 4px!important}.risco-sug .risco-sug-cartao:hover{background:var(--gp-page, #f0f0e8)}
 .risco-sug .risco-sug-sel{font-size:11px;padding:2px 22px 2px 6px;min-width:0}.risco-sug .grid-row-actions-heading{width:70px}
 .risco-sug-pend th[data-column="AREA"]{width:130px}.risco-sug-pend th[data-column="ITEM"]{width:17%}.risco-sug-pend th[data-column="SEV"]{width:118px}.risco-sug-pend th[data-column="PROB"]{width:128px}
 .risco-sug-pend th[data-column="RISCO"]{width:100px}.risco-sug-pend th[data-column="CONFIANCA"]{width:74px}.risco-sug-pend th[data-column="LOTE"]{width:72px}.risco-sug-pend th[data-column="ATUAL"]{width:105px}

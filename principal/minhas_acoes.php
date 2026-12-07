@@ -90,7 +90,7 @@ $rotSit = [
 ];
 $cont = array_fill_keys(array_keys($rotSit), 0); foreach ($itens as $i) $cont[$i['sit']]++;
 $fmt = static fn(?DateTimeImmutable $d): string => $d ? $d->format($idioma === 'en' ? 'm/d/Y' : 'd/m/Y') : '';
-$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['verde', 'azul', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'verde';
+$theme = in_array((string)($_SESSION['layout_tema'] ?? ''), ['kinea', 'azul', 'verde', 'cinza'], true) ? (string)$_SESSION['layout_tema'] : 'kinea';
 session_write_close();
 require_once dirname(__DIR__) . '/components/grid_local.php';
 $sinal = ['atrasada' => 'vencido', 'vence' => 'a-vencer', 'no-prazo' => 'no-prazo'];
@@ -126,9 +126,9 @@ $rotAbertas = $t('filtro.abertas', ['pt' => 'Em aberto (não concluídas)', 'en'
 .mac-card{border:1px solid var(--gp-border);border-radius:8px;padding:6px 12px;min-width:112px;background:#fff;cursor:pointer;text-align:left}
 .mac-card b{display:block;font-size:18px;line-height:1.1}.mac-card small{color:var(--gp-muted)}.mac-card.ativo{outline:2px solid var(--gp-primary)}
 .mac-card[data-sit=atrasada] b{color:#c0392b}.mac-card[data-sit=vence] b{color:#c47f00}.mac-card[data-sit=concluida] b{color:#2e7d4f}.mac-card[data-sit=avaliar] b{color:#1f4f9a}
-.mac-sit{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;white-space:nowrap;background:#eef2f0}
+.mac-sit{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;white-space:nowrap;background:var(--gp-page, #f0f0e8)}
 .mac-sit.avaliar{background:#e3ecfb;color:#1f4f9a}.mac-sit.atrasada{background:#fde4e1;color:#a5281b}.mac-sit.vence{background:#fff1d1;color:#8a5a00}.mac-sit.concluida{background:#dff2e7;color:#226b40}
-.mac-pct{display:inline-block;width:56px;height:6px;border-radius:3px;background:#e5ebe8;vertical-align:middle;margin-right:5px;overflow:hidden}.mac-pct i{display:block;height:100%;background:var(--gp-primary,#3ba179)}
+.mac-pct{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--gp-border, #e1e1d8);vertical-align:middle;margin-right:5px;overflow:hidden}.mac-pct i{display:block;height:100%;background:var(--gp-primary,#062143)}
 </style></head>
 <body class="theme-<?= $e($theme) ?>" data-transacao="minhas_acoes"><main class="mac">
 <?php if ($erro): ?><div class="alert alert-warning py-2"><?= $e($erro) ?></div><?php endif; ?>

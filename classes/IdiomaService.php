@@ -51,6 +51,14 @@ final class IdiomaService
         return in_array($idioma, self::IDIOMAS, true) ? $idioma : 'pt';
     }
 
+    /** 07/12/2026: valor do atributo lang do <html> no idioma da sessão (pt-BR, en ou es). Os scripts da tela (barra e paginação
+     *  dos grids, filtros) leem esse atributo para escolher o idioma; antes 27 páginas tinham lang="pt-BR" fixo. */
+    public static function langHtml(): string
+    {
+        $i = self::idioma();
+        return $i === 'pt' ? 'pt-BR' : $i;
+    }
+
     /** Usa um idioma nesta requisição sem depender da sessão (tela de login). */
     public static function usarIdioma(string $idioma): void
     {

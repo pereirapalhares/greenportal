@@ -51,6 +51,8 @@ final class IaTaximetro
         'LEG_PALAVRAS_CHAVE' => ['Módulo Legal', 'Sugestão de palavras-chave da legislação'],
         // Migração 435: Home › Meu plano da semana (resumo e prioridades das pendências do usuário)
         'PLANO_SEMANA' => ['Home', 'Meu plano da semana'],
+        // 07/12/2026: Requisitos legais › Solicitar análise (fila ml_potenciais_solicitacoes, classes/IaPotencialFila.php)
+        'ML_POTENCIAIS' => ['Módulo Legal', 'Potenciais de gestão do requisito legal'],
     ];
 
     public const SITUACOES = [

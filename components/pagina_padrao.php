@@ -8,14 +8,14 @@ declare(strict_types=1);
  *   <?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?>
  *
  * Emite assets/css/pagina-padrao.css e marca o <html> com "gp-pagina theme-<tema>". O tema vem da janela
- * principal do portal (classe theme-verde|azul|cinza do <body> do main.php); fora dela, da sessão; senão verde.
+ * principal do portal (classe theme-kinea|azul|verde|cinza do <body> do main.php); fora dela, da sessão; senão kinea (padrão desde 07/12/2026).
  * $base: caminho até a raiz do portal a partir da página ('..' para principal/, '.' para a raiz).
  */
 if (!function_exists('greenPortalEstiloPagina')) {
     function greenPortalEstiloPagina(string $base = '..'): void
     {
-        $tema = (string)($_SESSION['layout_tema'] ?? ($_SESSION['tema'] ?? 'verde'));
-        if (!in_array($tema, ['verde', 'azul', 'cinza'], true)) $tema = 'verde';
+        $tema = (string)($_SESSION['layout_tema'] ?? ($_SESSION['tema'] ?? 'kinea'));
+        if (!in_array($tema, ['kinea', 'azul', 'verde', 'cinza'], true)) $tema = 'kinea';
         $base = rtrim($base, '/');
         echo '<link href="' . htmlspecialchars($base, ENT_QUOTES, 'UTF-8') . '/assets/css/design-system.css?v=3" rel="stylesheet">';
         echo '<link href="' . htmlspecialchars($base, ENT_QUOTES, 'UTF-8') . '/assets/css/popups.css?v=1" rel="stylesheet">';
@@ -26,7 +26,7 @@ if (!function_exists('greenPortalEstiloPagina')) {
         // 06/12/2026: diálogos do portal (GPDialogo) no lugar de alert/confirm/prompt nativos
         echo '<script src="' . htmlspecialchars($base, ENT_QUOTES, 'UTF-8') . '/assets/js/dialogo-portal.js?v=1"></script>';
         echo '<script>(function(){var t=' . json_encode($tema) . ';try{var b=window.top&&window.top!==window&&window.top.document.body;'
-            . 'var m=b&&String(b.className).match(/\\btheme-(verde|azul|cinza)\\b/);if(m)t=m[1];}catch(e){}'
+            . 'var m=b&&String(b.className).match(/\\btheme-(kinea|azul|verde|cinza)\\b/);if(m)t=m[1];}catch(e){}'
             . 'document.documentElement.classList.add("gp-pagina","theme-"+t);})();</script>';
     }
 }

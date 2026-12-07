@@ -82,7 +82,7 @@ $cartao = static fn(string $rotulo, int $n, string $cor, string $filtro = '', st
 <title><?= $e(ncT('san.titulo')) ?></title>
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php greenPortalGridLocalHead(); ?>
-<style>.nc-san{padding:12px}.nc-san .nc-cartao{cursor:pointer;border-width:0 0 0 4px!important}.nc-san .nc-cartao:hover{background:#f6faf8}
+<style>.nc-san{padding:12px}.nc-san .nc-cartao{cursor:pointer;border-width:0 0 0 4px!important}.nc-san .nc-cartao:hover{background:var(--gp-page, #f0f0e8)}
 .nc-san-ncs th[data-column="NUMERO"]{width:110px}.nc-san-ncs th[data-column="SUMARIO"]{width:22%}.nc-san-ncs th[data-column="SEM_GESTOR"],.nc-san-ncs th[data-column="INATIVA"]{width:90px}
 .nc-san-ncs th[data-column="ORIGEM"],.nc-san-acoes th[data-column="ORIGEM"]{width:120px}.nc-san-acoes th[data-column="ACAO"]{width:30%}.nc-san .grid-row-actions-heading{width:80px}</style>
 </head>

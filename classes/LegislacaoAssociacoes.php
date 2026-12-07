@@ -915,6 +915,66 @@ final class LegislacaoAssociacoes
         return ['cod' => $cod, 'texto' => (string)($p['dscpalavrachave'] ?? ''), 'usos' => self::usosPalavra($cod)];
     }
 
+    /**
+     * Grupos de leis (07/12/2026): código, padrão, assuntos e palavras-chave de várias leis, lendo direto o banco da legislação
+     * (a view de Requisitos legais é pesada para ler lei por lei). Devolve [id => ['codigo','padrao','assuntos' (texto), 'palavras' []]].
+     */
+    public static function resumoLeis(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        $assuntos = []; $saida = [];
+        $palavras = self::palavrasTextos($ids);
+        foreach ($ids as $id) {
+            $lei = null;
+            foreach (self::ler('legislacao', ['CODLEGISLACAO' => $id], '', 50) as $r) if ((int)($r['CODLEGISLACAO'] ?? $r['codlegislacao'] ?? 0) === $id) { $lei = $r; break; }
+            $nomes = [];
+            foreach (self::ler('legislacaoxassunto', ['CODLEGISLACAO' => $id]) as $r) {
+                $r = array_change_key_case($r, CASE_UPPER);
+                if ((int)($r['CODLEGISLACAO'] ?? 0) !== $id) continue;
+                $c = (int)($r['CODASSUNTO'] ?? 0); if ($c < 1) continue;
+                if (!array_key_exists($c, $assuntos)) { $a = null; foreach (self::ler('assuntos', ['CODASSUNTO' => $c], '', 20) as $x) if ((int)($x['CODASSUNTO'] ?? $x['codassunto'] ?? 0) === $c) { $a = $x; break; } $assuntos[$c] = trim((string)($a['DSCASSUNTO'] ?? $a['dscassunto'] ?? '')); }
+                if ($assuntos[$c] !== '') $nomes[$assuntos[$c]] = true;
+            }
+            $nomes = array_keys($nomes); natcasesort($nomes);
+            // 07/12/2026: todos os campos do grid de Legislação (manutencaolegal_legislacao.php), com o nome do âmbito e do tipo
+            $lei = $lei ? array_change_key_case($lei, CASE_UPPER) : [];
+            $campos = [];
+            foreach (['CODIGO', 'NR', 'ANO', 'ARTIGOS', 'MEIO_AMBIENTE', 'SEGURANCA', 'QUALIDADE', 'RESPOSABILIDADE', 'PADRAO', 'DATA_ATUALIZACAO', 'SITUACAO_DA_LEI', 'DEVIDO_DA_LEI', 'RAZAO_INCLUSAO'] as $c) $campos[$c] = trim((string)($lei[$c] ?? ''));
+            foreach (['AMBITO' => ['ambitos', 'CODAMBITO', 'DSCAMBITO'], 'TIPO' => ['tipos', 'CODTIPO', 'DSCTIPO']] as $c => [$tab, $chave, $desc]) {
+                $cod = (int)($lei[$chave] ?? 0); $campos[$c] = '';
+                if ($cod < 1) continue;
+                $k = $tab . ':' . $cod;
+                if (!array_key_exists($k, $assuntos)) { $a = null; foreach (self::ler($tab, [$chave => $cod], '', 20) as $x) { $x = array_change_key_case($x, CASE_UPPER); if ((int)($x[$chave] ?? 0) === $cod) { $a = $x; break; } } $assuntos[$k] = trim((string)($a[$desc] ?? '')); }
+                $campos[$c] = $assuntos[$k];
+            }
+            $campos['ASSUNTOS'] = implode('; ', $nomes);
+            $campos['PALAVRAS'] = implode('; ', $palavras[$id] ?? []);
+            $saida[$id] = ['codigo' => $campos['CODIGO'], 'padrao' => $campos['PADRAO'], 'assuntos' => $campos['ASSUNTOS'], 'palavras' => $palavras[$id] ?? [], 'campos' => $campos];
+        }
+        return $saida;
+    }
+
+    /** Só os textos das palavras-chave de cada lei, sem contar os usos (Grupos de leis, 07/12/2026). $ids = CODLEGISLACAO; devolve [id => [textos]]. */
+    public static function palavrasTextos(array $ids): array
+    {
+        $nomes = []; $saida = [];
+        foreach (array_values(array_unique(array_filter(array_map('intval', $ids)))) as $id) {
+            $lista = [];
+            foreach (self::ler('legislacaoxpalavraschave', ['codlegislacao' => $id]) as $r) {
+                $r = array_change_key_case($r, CASE_LOWER);
+                if ((int)($r['codlegislacao'] ?? 0) !== $id) continue; // o sp_crud_select do banco da legislação compara com LIKE
+                $cod = (int)($r['codpalavrachave'] ?? 0);
+                if ($cod < 1) continue;
+                if (!array_key_exists($cod, $nomes)) $nomes[$cod] = trim((string)(self::palavra($cod)['dscpalavrachave'] ?? ''));
+                if ($nomes[$cod] !== '') $lista[$nomes[$cod]] = true;
+            }
+            $lista = array_keys($lista);
+            natcasesort($lista);
+            $saida[$id] = array_values($lista);
+        }
+        return $saida;
+    }
+
     public static function palavrasDaLei(int $id): array
     {
         $lista = [];

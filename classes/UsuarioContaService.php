@@ -46,11 +46,12 @@ final class UsuarioContaService
 
     public function salvarTema(string $tema): string
     {
-        if (!in_array($tema, ['verde', 'azul', 'cinza'], true)) $tema = 'verde';
+        if (!in_array($tema, ['kinea', 'azul', 'verde', 'cinza'], true)) $tema = 'kinea';
         $current = $this->call('CALL sp_crud_select(:tabela, :filtros, NULL, 1, 0)', ['tabela' => 'preferencias_usuario', 'filtros' => json_encode(['codusuario' => $this->codusuario, 'chave' => 'layout_tema'], JSON_UNESCAPED_UNICODE)]);
         $data = ['codusuario' => $this->codusuario, 'chave' => 'layout_tema', 'valor' => $tema];
         if ($current) $this->call('CALL sp_crud_update(:tabela, :chave, :dados)', ['tabela' => 'preferencias_usuario', 'chave' => json_encode(['codpreferenciausuario' => (int)$current[0]['codpreferenciausuario']]), 'dados' => json_encode($data, JSON_UNESCAPED_UNICODE)]);
         else $this->call('CALL sp_crud_insert(:tabela, :dados)', ['tabela' => 'preferencias_usuario', 'dados' => json_encode($data, JSON_UNESCAPED_UNICODE)]);
+        $_SESSION['layout_tema'] = $tema; // telas internas (iframes) leem o tema da sessão
         return $tema;
     }
 

@@ -101,8 +101,8 @@ $escolha = '<div class="tpc-tipo"><label for="tpcTipo">' . $h($X('tpc.tipo_label
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php greenPortalGridLocalHead(); greenPortalListaDuplaHead(); ?>
 <style>body{display:flex;flex-direction:column;padding:10px 12px;gap:8px;background:#fff}html,body{height:100%!important;overflow:hidden!important}
-.tpc-sub{flex:0 0 auto;font-size:11px;color:var(--gp-muted,#71877d)}.tpc-aviso{flex:0 0 auto;font-size:12px}.tpc-aviso:empty{display:none}
-.tpc-tipo{flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tpc-tipo label{font-size:12px;font-weight:700;color:#1f4d3a;margin:0}.tpc-tipo select{width:auto;min-width:220px;font-size:12px}</style>
+.tpc-sub{flex:0 0 auto;font-size:11px;color:var(--gp-muted,#5f6878)}.tpc-aviso{flex:0 0 auto;font-size:12px}.tpc-aviso:empty{display:none}
+.tpc-tipo{flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tpc-tipo label{font-size:12px;font-weight:700;color:var(--gp-primary-dark, #0a152e);margin:0}.tpc-tipo select{width:auto;min-width:220px;font-size:12px}</style>
 </head><body>
 <div class="tpc-sub"><?= $X('tpc.explica') ?><?= $perm['editar'] ? '' : ' <i class="bi bi-lock"></i> ' . $h($X('texto.somente_consulta')) ?></div>
 <div class="tpc-aviso" data-tpc-aviso></div>

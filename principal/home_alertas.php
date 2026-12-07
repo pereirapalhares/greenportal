@@ -86,7 +86,7 @@ foreach ($alerts as $alert) {
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css?v=2" rel="stylesheet"><link href="../assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css?v=2" rel="stylesheet">
 <?php greenPortalGridLocalHead(); ?>
 <style>.home-alertas-grid-fragment th[data-column="DATA"]{width:130px}.home-alertas-grid-fragment th[data-column="ALERTA"]{width:28%}.home-alertas-grid-fragment th[data-column="SITUACAO"]{width:170px}
-.alert-status-progress{height:8px;background:var(--gp-primary-soft,#e7f4ee);border-radius:8px;overflow:hidden;margin:10px 0}.alert-status-progress span{display:block;height:100%;background:var(--gp-primary,#27815f)}</style>
+.alert-status-progress{height:8px;background:var(--gp-primary-soft,#e2f3fa);border-radius:8px;overflow:hidden;margin:10px 0}.alert-status-progress span{display:block;height:100%;background:var(--gp-primary,#062143)}</style>
 </head><body data-transacao="home_alertas">
 <?php greenPortalGridLocal([
     'transaction' => 'home_alertas', 'fragment_class' => 'home-alertas-grid-fragment', 'id' => 'homeAlertasGrid',

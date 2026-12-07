@@ -51,6 +51,35 @@ $T = [
     'g_original_d' => $x('g_original_d', 'Com a cópia controlada ligada, só estes perfis (e quem enviou o arquivo) baixam o original, sem marca d\'água; o download fica na auditoria. Os demais recebem a cópia controlada; planilhas, textos e mídia ficam só para ver na tela.', 'With controlled copies on, only these profiles (and whoever uploaded the file) download the original, with no watermark; the download is logged. Others get the controlled copy; spreadsheets, text and media are view-only.', 'Con la copia controlada activada, solo estos perfiles (y quien subió el archivo) descargan el original, sin marca de agua; la descarga queda en la auditoría. Los demás reciben la copia controlada; hojas de cálculo, textos y medios quedan solo para ver en pantalla.'),
     'g_original_salvar' => $x('g_original_salvar', 'Salvar perfis', 'Save profiles', 'Guardar perfiles'),
     'aba_copias' => $x('aba_copias', 'Cópias emitidas', 'Issued copies', 'Copias emitidas'),
+    // migração 451: aba Manutenção (resultado do serviço noturno VISUALIZADOR_MANUTENCAO)
+    'aba_manut' => $x('aba_manut', 'Manutenção', 'Maintenance', 'Mantenimiento'),
+    'mt_nunca' => $x('mt_nunca', 'O serviço de manutenção ainda não rodou (Administração › Serviços, VISUALIZADOR_MANUTENCAO, todo dia às 02:40).', 'The maintenance service has not run yet (Administration › Services, VISUALIZADOR_MANUTENCAO, every day at 02:40).', 'El servicio de mantenimiento aún no se ejecutó (Administración › Servicios, VISUALIZADOR_MANUTENCAO, todos los días a las 02:40).'),
+    'mt_ultima' => $x('mt_ultima', 'Última execução', 'Last run', 'Última ejecución'),
+    'mt_cache' => $x('mt_cache', 'Cache do visualizador (todas as empresas)', 'Viewer cache (all companies)', 'Caché del visor (todas las empresas)'),
+    'mt_cache_d' => $x('mt_cache_d', 'O que não é aberto há muito tempo sai sozinho e é refeito quando alguém abrir o documento de novo. O arquivo do GED nunca é tocado.', 'Anything not opened for a long time is removed automatically and rebuilt when someone opens the document again. The GED file is never touched.', 'Lo que no se abre hace mucho tiempo sale solo y se rehace cuando alguien abre el documento de nuevo. El archivo del GED nunca se toca.'),
+    'mt_uso' => $x('mt_uso', 'Em uso', 'In use', 'En uso'),
+    'mt_limite' => $x('mt_limite', 'limite', 'limit', 'límite'),
+    'mt_area' => $x('mt_area', 'Área', 'Area', 'Área'),
+    'mt_itens' => $x('mt_itens', 'Itens', 'Items', 'Ítems'),
+    'mt_apagados' => $x('mt_apagados', 'Apagados na última execução', 'Deleted in the last run', 'Borrados en la última ejecución'),
+    'mt_previas' => $x('mt_previas', 'Prévias convertidas (Office, desenhos)', 'Converted previews (Office, drawings)', 'Vistas previas convertidas (Office, dibujos)'),
+    'mt_imagens' => $x('mt_imagens', 'Fotos em PDF', 'Photos as PDF', 'Fotos en PDF'),
+    'mt_indices' => $x('mt_indices', 'Índices de páginas e busca', 'Page and search indexes', 'Índices de páginas y búsqueda'),
+    'mt_comparacoes' => $x('mt_comparacoes', 'Comparações de revisões', 'Revision comparisons', 'Comparaciones de revisiones'),
+    'mt_copias_temporarias' => $x('mt_copias_temp', 'Cópias temporárias', 'Temporary copies', 'Copias temporales'),
+    'mt_diagnostico' => $x('mt_diagnostico', 'Diagnóstico e testes', 'Diagnostics and tests', 'Diagnóstico y pruebas'),
+    'mt_assin' => $x('mt_assin', 'Assinaturas desta empresa', 'Signatures of this company', 'Firmas de esta empresa'),
+    'mt_assin_ok' => $x('mt_assin_ok', 'assinaturas concluídas verificadas: todas conferem.', 'completed signatures verified: all match.', 'firmas concluidas verificadas: todas coinciden.'),
+    'mt_assin_falha' => $x('mt_assin_falha', 'Não conferem (o PDF guardado ou uma assinatura foi alterado). Cada caso fica no histórico do pedido.', 'Do not match (the stored PDF or a signature was changed). Each case is logged in the request history.', 'No coinciden (el PDF guardado o una firma fue alterado). Cada caso queda en el historial de la solicitud.'),
+    'mt_parados' => $x('mt_parados', 'Pedidos parados há mais de 2 horas (preparando ou finalizando o PDF)', 'Requests stuck for more than 2 hours (preparing or finalizing the PDF)', 'Solicitudes detenidas hace más de 2 horas (preparando o finalizando el PDF)'),
+    'mt_copias' => $x('mt_copias', 'Cópias controladas de revisões obsoletas (a recolher)', 'Controlled copies of obsolete revisions (to recall)', 'Copias controladas de revisiones obsoletas (para recoger)'),
+    'mt_copias_d' => $x('mt_copias_d', 'Emitidas no último ano a partir de arquivos que hoje estão obsoletos no Controle de documentos.', 'Issued in the last year from files that are now obsolete in Document control.', 'Emitidas en el último año a partir de archivos que hoy están obsoletos en el Control de documentos.'),
+    'mt_versao' => $x('mt_versao', 'Obsoleto na versão', 'Obsolete in version', 'Obsoleto en la versión'),
+    'mt_leituras' => $x('mt_leituras', 'Confirmações de leitura', 'Read confirmations', 'Confirmaciones de lectura'),
+    'mt_pendentes' => $x('mt_pendentes', 'pendentes', 'pending', 'pendientes'),
+    'mt_atrasadas' => $x('mt_atrasadas', 'com o prazo vencido', 'overdue', 'con el plazo vencido'),
+    'mt_nada' => $x('mt_nada', 'Nenhum.', 'None.', 'Ninguno.'),
+    'mt_erros' => $x('mt_erros', 'Problemas na última execução', 'Problems in the last run', 'Problemas en la última ejecución'),
     'cp_buscar' => $x('cp_buscar', 'Código, documento ou usuário…', 'Code, document or user…', 'Código, documento o usuario…'),
     'cp_quando' => $x('cp_quando', 'Quando', 'When', 'Cuándo'),
     'cp_usuario' => $x('cp_usuario', 'Usuário', 'User', 'Usuario'),
@@ -145,6 +174,7 @@ $T = [
         <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-sv-aba="CARIMBO"><i class="bi bi-patch-check"></i> <?= $h($T['aba_carimbos']) ?></button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-sv-aba="MARCA"><i class="bi bi-droplet-half"></i> <?= $h($T['aba_marcas']) ?></button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-sv-aba="COPIAS"><i class="bi bi-qr-code"></i> <?= $h($T['aba_copias']) ?></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-sv-aba="MANUTENCAO"><i class="bi bi-tools"></i> <?= $h($T['aba_manut']) ?></button></li>
         <?php if ($abaPolitica): ?><li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-sv-aba="POLITICA"><i class="bi bi-shield-lock"></i> <?= $h($x('aba_politica', 'Política de documentos', 'Document policy', 'Política de documentos')) ?></button></li><?php endif; ?>
     </ul>
     <div class="sv-msg" data-sv-msg hidden></div>
@@ -158,6 +188,7 @@ $T = [
             <div class="sv-tabela-caixa"><table class="sv-tabela"><thead><tr><th><?= $h($T['codigo']) ?></th><th><?= $h($T['cp_quando']) ?></th><th><?= $h($T['cp_usuario']) ?></th><th><?= $h($T['cp_acao']) ?></th><th><?= $h($T['cp_documento']) ?></th><th><?= $h($T['cp_detalhes']) ?></th><th></th></tr></thead><tbody data-sv-cp-linhas></tbody></table></div>
         </div>
     </section>
+    <section class="sv-painel" data-sv-painel="manutencao" hidden><div class="sv-geral" data-sv-mt><?= $h($T['carregando']) ?></div></section>
     <section class="sv-painel" data-sv-painel="itens" hidden>
         <div class="sv-dupla">
             <div class="sv-lista">
@@ -172,7 +203,7 @@ $T = [
     </section>
 </div>
 <script>window.SV = <?= json_encode(['api' => 'api/setup_visualizador.php', 'csrf' => $csrf, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
-<script src="../assets/js/setup-visualizador.js?v=6"></script>
+<script src="../assets/js/setup-visualizador.js?v=7"></script>
 <script src="../assets/js/ajuda-transacao.js?v=2"></script>
 </body>
 </html>

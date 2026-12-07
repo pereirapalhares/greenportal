@@ -74,7 +74,7 @@ if ($perm['ver_todas']) $filtros[] = 'TODAS';
 <style>.dp{padding:10px 12px;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}.dp .grid-local-fragment{flex:1 1 auto;min-height:0;padding:0;background:transparent}.dp .grid-local-fragment[hidden]{display:none!important}
 .dp .cd-topo{margin-bottom:6px}.dp-filtros .btn{white-space:nowrap}.dp td[data-column="DOCUMENTO"] .cd-ctx{margin-top:2px}
 .cd-sit-lido,.cd-sit-concluido{background:#d1e7dd;color:#0f5132}.cd-sit-atrasado,.cd-sit-recusado,.cd-sit-erro{background:#f8d7da;color:#842029}.cd-sit-em_andamento,.cd-sit-preparando,.cd-sit-finalizando{background:#e0ecff;color:#1a3d7c}
-.ld-agrupar{display:inline-flex;align-items:center;gap:5px;color:#33463e;font-size:12px;white-space:nowrap}.ld-barra{display:inline-block;width:56px;height:6px;background:#eef2f0;border-radius:3px;vertical-align:middle;margin-right:5px;overflow:hidden}.ld-barra span{display:block;height:100%;background:#2f7d5b}</style>
+.ld-agrupar{display:inline-flex;align-items:center;gap:5px;color:var(--gp-text, #062143);font-size:12px;white-space:nowrap}.ld-barra{display:inline-block;width:56px;height:6px;background:var(--gp-page, #f0f0e8);border-radius:3px;vertical-align:middle;margin-right:5px;overflow:hidden}.ld-barra span{display:block;height:100%;background:var(--gp-primary, #062143)}</style>
 </head>
 <body data-transacao="LEITURA_DOCUMENTOS">
 <main class="dp cd">

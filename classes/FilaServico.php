@@ -162,10 +162,10 @@ final class FilaServico
         header('Content-Type: text/html; charset=UTF-8');
         header('Cache-Control: no-store');
         echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $e($titulo) . '</title>'
-            . '<style>body{margin:0;font:14px/1.5 system-ui,Segoe UI,Arial,sans-serif;color:#24332a;background:#f4f7f5;display:flex;align-items:center;justify-content:center;min-height:100vh}'
-            . '.c{background:#fff;border:1px solid #dfe7e3;border-radius:10px;padding:22px 26px;max-width:460px;box-shadow:0 2px 10px rgba(0,0,0,.05)}'
-            . '.g{display:inline-block;width:18px;height:18px;border:3px solid #cfe2d8;border-top-color:#2f7d5b;border-radius:50%;animation:r 1s linear infinite;vertical-align:-4px;margin-right:8px}'
-            . '@keyframes r{to{transform:rotate(360deg)}}.n{color:#6b7f76;font-size:12.5px;margin-top:6px}.erro{color:#b42318}</style></head><body><div class="c"><b>' . $e($titulo) . '</b>'
+            . '<style>body{margin:0;font:14px/1.5 system-ui,Segoe UI,Arial,sans-serif;color:var(--gp-text, #062143);background:var(--gp-page, #f0f0e8);display:flex;align-items:center;justify-content:center;min-height:100vh}'
+            . '.c{background:#fff;border:1px solid var(--gp-border, #e1e1d8);border-radius:10px;padding:22px 26px;max-width:460px;box-shadow:0 2px 10px rgba(0,0,0,.05)}'
+            . '.g{display:inline-block;width:18px;height:18px;border:3px solid var(--gp-border, #e1e1d8);border-top-color:var(--gp-primary, #062143);border-radius:50%;animation:r 1s linear infinite;vertical-align:-4px;margin-right:8px}'
+            . '@keyframes r{to{transform:rotate(360deg)}}.n{color:var(--gp-muted, #5f6878);font-size:12.5px;margin-top:6px}.erro{color:#b42318}</style></head><body><div class="c"><b>' . $e($titulo) . '</b>'
             . '<div id="m"><span class="g"></span>' . $e($T['gerando']) . '</div><div class="n" id="n"></div></div>'
             . '<script>(function(){var E=' . json_encode($urlEstado, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . ',P=' . json_encode($urlPronto, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP)
             . ',T=' . json_encode($T, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . ',ini=Date.now();'

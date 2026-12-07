@@ -113,10 +113,10 @@ final class DashboardGrid
         greenPortalGridLocalHead();
         echo '<style>.dash-grid.menu-grid-fragment{margin:0}.dash-subabas-unica .menu-grid-scroll,.dash-subabas .menu-grid-scroll{max-height:none}'
             // sub-abas (também em assets/css/dashboard-abas.css, para as páginas que não usam o dashboard)
-            . '.dash-subabas-nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #d9e6df;margin-bottom:8px}'
-            . '.dash-subaba{border:1px solid transparent;border-bottom:0;background:none;padding:6px 12px;border-radius:8px 8px 0 0;color:#4f675d;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px;margin-bottom:-1px}'
-            . '.dash-subaba:hover{color:#1f4d3a;background:#f2f8f5}.dash-subaba.active{background:#fff;border-color:#d9e6df;color:#1f4d3a}'
-            . '.dash-subaba-n{background:#e6f1eb;color:#1f4d3a;border-radius:10px;padding:0 7px;font-size:11px}.dash-subaba.active .dash-subaba-n{background:#1f7a52;color:#fff}</style>';
+            . '.dash-subabas-nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--gp-border, #e1e1d8);margin-bottom:8px}'
+            . '.dash-subaba{border:1px solid transparent;border-bottom:0;background:none;padding:6px 12px;border-radius:8px 8px 0 0;color:var(--gp-text, #062143);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px;margin-bottom:-1px}'
+            . '.dash-subaba:hover{color:var(--gp-primary-dark, #0a152e);background:var(--gp-primary-soft, #e2f3fa)}.dash-subaba.active{background:#fff;border-color:var(--gp-border, #e1e1d8);color:var(--gp-primary-dark, #0a152e)}'
+            . '.dash-subaba-n{background:var(--gp-border, #e1e1d8);color:var(--gp-primary-dark, #0a152e);border-radius:10px;padding:0 7px;font-size:11px}.dash-subaba.active .dash-subaba-n{background:var(--gp-primary, #062143);color:#fff}</style>';
     }
 
     public static function scripts(): void

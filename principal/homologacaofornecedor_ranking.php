@@ -85,7 +85,7 @@ body{background:var(--gp-surface)}.rk{padding:12px 16px;color:var(--gp-text);fon
 .rk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}.rk-card{background:#fff;border:1px solid var(--gp-border);border-radius:10px;padding:9px 12px;cursor:pointer;border-left:5px solid var(--cor,#999)}
 .rk-card.ativo{outline:2px solid var(--cor,#999)}.rk-card b{font-size:20px;display:block;line-height:1.2}.rk-card span{font-size:11px;color:var(--gp-muted)}
 .rk-faixa{display:inline-block;width:22px;height:22px;border-radius:6px;color:#fff;font-weight:700;text-align:center;line-height:22px}
-.rk-barra{display:flex;align-items:center;gap:6px;min-width:120px}.rk-barra i{display:block;height:7px;border-radius:4px;background:var(--cor)}.rk-barra .fundo{flex:1;background:#edf1ef;border-radius:4px}
+.rk-barra{display:flex;align-items:center;gap:6px;min-width:120px}.rk-barra i{display:block;height:7px;border-radius:4px;background:var(--cor)}.rk-barra .fundo{flex:1;background:var(--gp-page, #f0f0e8);border-radius:4px}
 .rk-sobe{color:#1f8a5b}.rk-desce{color:#c0392b}.rk tr.rk-bloq td{background:#fdf0ef}
 .rk-rodape{font-size:11px;color:var(--gp-muted);margin-top:8px}
 </style><?php require_once dirname(__DIR__) . '/components/pagina_padrao.php'; greenPortalEstiloPagina(); ?></head>
