@@ -27,7 +27,7 @@
     var TX = {
         pt: { ok: 'Em dia', atencao: 'Em aten\u00e7\u00e3o', vencido: 'Vencido', critico: 'Cr\u00edtico', andamento: 'Em andamento', nao_avaliado: 'N\u00e3o avaliado / sem data', inativo: 'Inativo',
             lic_ok: 'V\u00e1lida', lic_nao_vence: 'Sem validade (n\u00e3o vence)', lic_arquivada: 'Arquivada (fora dos indicadores e avisos)', lic_atencao: 'Em aten\u00e7\u00e3o (prazo de rea\u00e7\u00e3o atingido)', lic_vencido: 'Vencida', lic_protocolo: 'V\u00e1lida (em protocolo): renova\u00e7\u00e3o protocolada no prazo', lic_prot_sem: 'Em protocolo (prazo n\u00e3o informado)', lic_sem: 'Sem data de vencimento', lic_entrega: 'Entrega peri\u00f3dica',
-            leg_ok: 'Atendido', leg_atencao: 'Parcialmente atendido', leg_critico: 'N\u00e3o atendido', leg_na: 'N\u00e3o avaliado (indefinido)',
+            leg_ok: 'Atendido', leg_atencao: 'Parcialmente atendido', leg_critico: 'N\u00e3o atendido', leg_na: 'N\u00e3o avaliado (indefinido)', leg_sem_ev: 'Declarado atendido, mas sem evid\u00eancia vinculada', leg_decl: 'Declarado pelo respons\u00e1vel', leg_calc: 'Calculado pelas evid\u00eancias',
             med_ok: 'Medi\u00e7\u00e3o em dia', med_atencao: 'Prazo de rea\u00e7\u00e3o atingido', med_vencido: 'Data da medi\u00e7\u00e3o vencida', med_na: 'Sem data da medi\u00e7\u00e3o',
             nc_ok: 'Encerrada', nc_andamento: 'Em andamento no prazo', nc_vencido: 'Prazo vencido', nc_critico: 'Risco alto',
             fo_ok: 'Avalia\u00e7\u00e3o em dia', fo_atencao: 'Pr\u00f3xima avalia\u00e7\u00e3o em at\u00e9 30 dias', fo_vencido: 'Avalia\u00e7\u00e3o vencida', fo_na: 'Sem data da pr\u00f3xima avalia\u00e7\u00e3o', fo_inativo: 'Fornecedor desativado',
@@ -36,7 +36,7 @@
             legenda: 'Legenda dos \u00edcones de status' },
         en: { ok: 'Up to date', atencao: 'Attention', vencido: 'Expired', critico: 'Critical', andamento: 'In progress', nao_avaliado: 'Not assessed / no date', inativo: 'Inactive',
             lic_ok: 'Valid', lic_nao_vence: 'No expiry (does not expire)', lic_arquivada: 'Archived (out of indicators and notices)', lic_atencao: 'Attention (reaction date reached)', lic_vencido: 'Expired', lic_protocolo: 'Valid (renewal filed on time)', lic_prot_sem: 'Renewal filed (deadline not informed)', lic_sem: 'No due date', lic_entrega: 'Periodic submission',
-            leg_ok: 'Met', leg_atencao: 'Partially met', leg_critico: 'Not met', leg_na: 'Not assessed (undefined)',
+            leg_ok: 'Met', leg_atencao: 'Partially met', leg_critico: 'Not met', leg_na: 'Not assessed (undefined)', leg_sem_ev: 'Declared met, but no linked evidence', leg_decl: 'Declared by the person responsible', leg_calc: 'Calculated from evidence',
             med_ok: 'Measurement up to date', med_atencao: 'Reaction date reached', med_vencido: 'Measurement date expired', med_na: 'No measurement date',
             nc_ok: 'Closed', nc_andamento: 'In progress, on time', nc_vencido: 'Deadline expired', nc_critico: 'High risk',
             fo_ok: 'Evaluation up to date', fo_atencao: 'Next evaluation within 30 days', fo_vencido: 'Evaluation expired', fo_na: 'No next evaluation date', fo_inativo: 'Supplier deactivated',
@@ -45,7 +45,7 @@
             legenda: 'Status icon legend' },
         es: { ok: 'Al d\u00eda', atencao: 'En atenci\u00f3n', vencido: 'Vencido', critico: 'Cr\u00edtico', andamento: 'En curso', nao_avaliado: 'No evaluado / sin fecha', inativo: 'Inactivo',
             lic_ok: 'V\u00e1lida', lic_nao_vence: 'Sin validez (no vence)', lic_arquivada: 'Archivada (fuera de indicadores y avisos)', lic_atencao: 'En atenci\u00f3n (fecha de reacci\u00f3n alcanzada)', lic_vencido: 'Vencida', lic_protocolo: 'V\u00e1lida (en protocolo)', lic_prot_sem: 'En protocolo (plazo no informado)', lic_sem: 'Sin fecha de vencimiento', lic_entrega: 'Entrega peri\u00f3dica',
-            leg_ok: 'Cumplido', leg_atencao: 'Parcialmente cumplido', leg_critico: 'No cumplido', leg_na: 'No evaluado (indefinido)',
+            leg_ok: 'Cumplido', leg_atencao: 'Parcialmente cumplido', leg_critico: 'No cumplido', leg_na: 'No evaluado (indefinido)', leg_sem_ev: 'Declarado cumplido, pero sin evidencia vinculada', leg_decl: 'Declarado por el responsable', leg_calc: 'Calculado por las evidencias',
             med_ok: 'Medici\u00f3n al d\u00eda', med_atencao: 'Fecha de reacci\u00f3n alcanzada', med_vencido: 'Fecha de medici\u00f3n vencida', med_na: 'Sin fecha de medici\u00f3n',
             nc_ok: 'Cerrada', nc_andamento: 'En curso, en plazo', nc_vencido: 'Plazo vencido', nc_critico: 'Riesgo alto',
             fo_ok: 'Evaluaci\u00f3n al d\u00eda', fo_atencao: 'Pr\u00f3xima evaluaci\u00f3n en hasta 30 d\u00edas', fo_vencido: 'Evaluaci\u00f3n vencida', fo_na: 'Sin fecha de pr\u00f3xima evaluaci\u00f3n', fo_inativo: 'Proveedor desactivado',
@@ -138,8 +138,22 @@
             } },
         { sel: '.modulo-legal-requisitos-fragment', legenda: [['critico', 'leg_critico'], ['atencao', 'leg_atencao'], ['ok', 'leg_ok'], ['nao_avaliado', 'leg_na']],
             estado: function (tr) {
+                // 08/12/2026: um selo só — o verde vale só com evidência. A situação calculada (evidências) manda; sem evidência,
+                // o "Atendido? Sim" declarado vira atenção. A dica mostra o declarado e o calculado.
+                var calc = valor(tr, 'SITUACAO_CALCULADA'), decl = valor(tr, 'ATENDIDO');
+                if (calc !== null) {
+                    var c = sem(calc), d = sem(decl || ''), det = t('leg_decl') + ': ' + (decl || '\u2014') + ' \u00b7 ' + t('leg_calc') + ': ' + calc;
+                    if (c.indexOf('NAO ATENDIDO') === 0) return ['critico', 'leg_critico', det];
+                    if (c.indexOf('PARCIAL') === 0) return ['atencao', 'leg_atencao', det];
+                    if (c.indexOf('ATENDIDO') === 0) return ['ok', 'leg_ok', det];
+                    if (c.indexOf('SEM EVID') === 0) {
+                        if (d === 'SIM' || d === 'S' || d.indexOf('ATENDIDO') === 0) return ['atencao', 'leg_sem_ev', det];
+                        if (d === 'NAO' || d === 'N' || d.indexOf('NAO ATENDIDO') === 0) return ['critico', 'leg_critico', det];
+                    }
+                    return ['nao_avaliado', 'leg_na', det];
+                }
                 var v = valor(tr, 'SITUACAO_CONSOLIDADA');
-                if (v === null) v = valor(tr, 'ATENDIDO');
+                if (v === null) v = decl;
                 if (v === null) return null;
                 v = sem(v);
                 if (v.indexOf('PARCIAL') === 0) return ['atencao', 'leg_atencao'];

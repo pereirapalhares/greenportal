@@ -55,9 +55,47 @@
                 // seta quando a linha tem a chave do próprio negócio ou de algum negócio ligado (extras)
                 var chave = cfg.tipo && cfg.campo ? valorCampo(tr, cfg.campo) : '';
                 if (!chave) cfg.extras.some(function (x) { var v = valorCampo(tr, x.campo); if (v && v !== '0') { chave = v; return true; } return false; });
-                if (chave && chave !== '0' && !/^novo_/.test(tr.getAttribute('data-key') || '')) td.innerHTML = '<button type="button" class="ga-seta" aria-expanded="false" title="' + esc(T.ver) + '" aria-label="' + esc(T.ver) + '"><i class="bi bi-chevron-right"></i></button>';
+                if (chave && chave !== '0' && !/^novo_/.test(tr.getAttribute('data-key') || '')) td.innerHTML = '<button type="button" class="ga-seta" aria-expanded="false" title="' + esc(T.ver) + '" aria-label="' + esc(T.ver) + '"' + (cfg.popup ? ' style="visibility:hidden"' : '') + '><i class="bi bi-chevron-right"></i></button>';
                 tr.insertBefore(td, tr.firstChild);
             });
+            if (cfg.popup) contarPopup();
+        }
+        // 08/12/2026 (Requisitos legais): cfg.popup = a seta abre um popup com todos os relacionamentos do registro, e só aparece
+        // quando há algo relacionado — cfg.contagem = {url, campos}: uma chamada para as linhas da página (pares chave:campo1:campo2)
+        var qtdCache = {};
+        function aplicarQtd(tr) {
+            var bt = tr.querySelector('td.ga-col .ga-seta'), k = tr.getAttribute('data-key'); if (!bt || !(k in qtdCache)) return;
+            var n = qtdCache[k];
+            if (n > 0) { bt.style.visibility = ''; bt.title = (T.relacionados || T.ver || '') + ' (' + n + ')'; bt.setAttribute('aria-label', bt.title); }
+            else bt.remove();
+        }
+        function contarPopup() {
+            var faltam = [], pares = [];
+            Array.prototype.forEach.call(tabela.querySelectorAll('tbody > tr[data-row]'), function (tr) {
+                var k = tr.getAttribute('data-key'); if (!k || !tr.querySelector('td.ga-col .ga-seta')) return;
+                if (k in qtdCache) { aplicarQtd(tr); return; }
+                var vals = ((cfg.contagem && cfg.contagem.campos) || []).map(function (c) { return valorCampo(tr, c); });
+                if (vals.some(function (v) { return !/^\d+$/.test(v); })) return;
+                faltam.push(tr); pares.push([k].concat(vals).join(':'));
+            });
+            if (!pares.length || !cfg.contagem || !cfg.contagem.url) return;
+            fetch(cfg.contagem.url + (cfg.contagem.url.indexOf('?') >= 0 ? '&' : '?') + new URLSearchParams({ acao: 'qtd', pares: pares.join(',') }).toString(), { credentials: 'same-origin', cache: 'no-store' })
+                .then(function (r) { return r.json(); }).then(function (j) {
+                    if (!j || !j.ok) return;
+                    Object.keys(j.qtd || {}).forEach(function (k) { qtdCache[k] = Number(j.qtd[k]) || 0; });
+                    proprio = true; try { faltam.forEach(aplicarQtd); } finally { setTimeout(function () { proprio = false; }, 0); }
+                }).catch(function () { faltam.forEach(function (tr) { var bt = tr.querySelector('td.ga-col .ga-seta'); if (bt) bt.style.visibility = ''; }); });
+        }
+        function abrirPopup(tr) {
+            var p = {}; ((cfg.popup && cfg.popup.campos) || []).forEach(function (c) { p[c[0]] = valorCampo(tr, c[1]); });
+            var cod = cfg.popup.titulo_campo ? valorCampo(tr, cfg.popup.titulo_campo) : '';
+            var titulo = (T.relacionados || T.ver || '') + (cod ? ' — ' + cod : '');
+            var url = abs(cfg.popup.url + (cfg.popup.url.indexOf('?') >= 0 ? '&' : '?') + new URLSearchParams(p).toString());
+            try {
+                var h = host;
+                if (h.GreenPortalPopups && h.jQuery) { h.GreenPortalPopups.transacao({ titulo: titulo, conteudo: h.jQuery('<iframe>', { title: titulo, style: 'width:100%;height:100%;border:0;display:block;' }).attr('src', url) }); return; }
+            } catch (e) {}
+            window.open(url, '_blank');
             // associações abertas seguem a linha do registro (ordenação, filtros, paginação); sem a linha, saem
             Array.prototype.forEach.call(tabela.querySelectorAll('tbody > tr.ga-linha'), function (l) {
                 var pai = null, k = l.getAttribute('data-pai');
@@ -86,12 +124,12 @@
         var itens = [];
         function linhaItem(it, nivel) {
             var i = itens.push(it) - 1, ext = String(it.formato || it.arquivo.split('.').pop() || '').toLowerCase();
-            var icone = it.item === 'ARQUIVO' ? (ICONE_ARQ[ext] || 'bi-file-earmark') : (ICONE_TIPO[it.tipo] || 'bi-card-text');
+            var icone = it.item === 'ARQUIVO' ? (ICONE_ARQ[ext] || 'bi-file-earmark') : (it.icone || ICONE_TIPO[it.tipo] || 'bi-card-text');
             var titulo = it.item === 'ARQUIVO' ? (it.titulo || '') : (it.descricao || it.titulo || '');
             return '<tr class="ga-item ga-nivel-' + nivel + '" data-i="' + i + '" tabindex="0">'
                 + '<td class="ga-nome" title="' + esc(it.nome) + '"><i class="bi ' + icone + ' ga-icone" aria-hidden="true"></i><a href="#" data-ga-acao="padrao" data-i="' + i + '">' + esc(it.nome) + '</a></td>'
                 + '<td class="ga-titulo" title="' + esc(titulo) + '">' + esc(titulo) + '</td>'
-                + '<td class="ga-tipo">' + esc(tipoNome(it.tipo)) + (it.item === 'ARQUIVO' ? ' <span class="ga-formato">' + esc(ext.toUpperCase()) + '</span>' : '') + '</td>'
+                + '<td class="ga-tipo">' + esc(it.tipo_nome || tipoNome(it.tipo)) + (it.item === 'ARQUIVO' ? ' <span class="ga-formato">' + esc(ext.toUpperCase()) + '</span>' : '') + '</td>'
                 + '<td>' + (it.situacao ? '<span class="ga-sit"><i class="ga-cor ga-cor-' + esc(it.cor || 'sem-situacao') + '"></i>' + esc(it.situacao) + '</span>' : '<span class="text-muted">—</span>') + '</td>'
                 + '<td class="ga-unidade" title="' + esc(it.unidade || '') + '">' + esc(it.unidade || '') + '</td>'
                 + '<td class="ga-resp" title="' + esc(it.responsavel || '') + '">' + esc(it.responsavel || '') + '</td>'
@@ -214,10 +252,11 @@
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharMenu(); });
 
         tabela.addEventListener('click', function (e) {
-            var s = e.target.closest('td.ga-col .ga-seta'); if (s) { e.preventDefault(); e.stopPropagation(); var trS = s.closest('tr'); abrirLinha(trS); selecionar(trS); return; }
+            var s = e.target.closest('td.ga-col .ga-seta'); if (s) { e.preventDefault(); e.stopPropagation(); var trS = s.closest('tr'); if (cfg.popup) { selecionar(trS); abrirPopup(trS); return; } abrirLinha(trS); selecionar(trS); return; }
             var t = e.target.closest('.ga-todos');
             if (t) {
                 e.preventDefault(); e.stopPropagation();
+                if (cfg.popup) return; // modo popup: não expande dentro do grid
                 var abrir = !t.classList.contains('ga-todos-abertos'); t.classList.toggle('ga-todos-abertos', abrir);
                 t.innerHTML = '<i class="bi ' + (abrir ? 'bi-chevron-double-up' : 'bi-chevron-double-down') + '"></i>';
                 Array.prototype.forEach.call(tabela.querySelectorAll('tbody > tr[data-row]'), function (tr) {

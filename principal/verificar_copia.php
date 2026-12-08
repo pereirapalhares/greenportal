@@ -91,8 +91,8 @@ body { background: var(--gp-page, #f0f0e8); font-size: 15px; }
             <button class="btn btn-success" type="submit"><?= $h($x('verificar', 'Verificar', 'Verify', 'Verificar')) ?></button>
         </form>
         <?php if (!$logado): ?>
-            <div class="vc-sit vc-alerta"><i class="bi bi-box-arrow-in-right"></i><div><?= $h($x('login', 'Entre no portal com o seu usuário da empresa que emitiu a cópia e abra este link (ou leia o QR) de novo.', 'Sign in to the portal with your user of the company that issued the copy and open this link (or scan the QR) again.', 'Entre al portal con su usuario de la empresa que emitió la copia y abra este enlace (o lea el QR) de nuevo.')) ?>
-                <div class="mt-2"><a class="btn btn-sm btn-outline-success" href="../index.php"><?= $h($x('entrar', 'Entrar no portal', 'Sign in', 'Entrar al portal')) ?></a></div></div></div>
+            <div class="vc-sit vc-alerta"><i class="bi bi-box-arrow-in-right"></i><div><?= $h($x('login_volta', 'Para conferir a cópia, entre no portal com o seu usuário da empresa que emitiu a cópia. Depois de entrar, você volta direto para esta verificação, com quem emitiu, quando e se o documento continua válido.', 'To check the copy, sign in to the portal with your user of the company that issued it. After signing in you come straight back to this check, with who issued it, when, and whether the document is still valid.', 'Para verificar la copia, entre al portal con su usuario de la empresa que la emitió. Después de entrar, vuelve directo a esta verificación, con quién la emitió, cuándo y si el documento sigue válido.')) ?>
+                <div class="mt-2"><a class="btn btn-sm btn-outline-success" href="../index.php<?= $codigo !== '' ? '?copia=' . $h($codigo) : '' ?>"><?= $h($x('entrar', 'Entrar no portal', 'Sign in', 'Entrar al portal')) ?></a></div></div></div>
         <?php elseif ($erro !== ''): ?>
             <div class="vc-sit vc-erro"><i class="bi bi-x-octagon-fill"></i><div><?= $h($erro) ?></div></div>
         <?php elseif ($codigo !== '' && !$copia): ?>

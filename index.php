@@ -70,6 +70,9 @@ $empresasAtivas = [];
 // Migração 343: link "Abrir no portal" do e-mail de alerta (principal/abrir_alerta.php): empresa já escolhida e, depois do login, a tela do alerta
 $empresaLink = preg_replace('/[^A-Za-z0-9_.-]/', '', (string)($_GET['empresa'] ?? '')) ?? '';
 $abrirAlerta = max(0, (int)($_GET['abrir_alerta'] ?? 0));
+// 08/12/2026: QR da cópia controlada lido sem estar logado (ex.: no celular) → depois do login volta para a verificação da cópia
+$verificarCopia = strtoupper(trim((string)($_GET['copia'] ?? '')));
+if (!preg_match('/^[A-Z0-9]{4}-[A-Z0-9]{4}$/', $verificarCopia)) $verificarCopia = '';
 try {
     $env = GreenPortalDatabase::env();
     $pdo = GreenPortalDatabase::connect($env, $env['GUNIVERSAL_DB_DATABASE'] ?? 'guniversal_dbp', 'GUNIVERSAL');
@@ -147,6 +150,7 @@ $e = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
 
         <form class="gl-form" action="credenciais/logar.php" method="post">
             <?php if ($abrirAlerta > 0): ?><input type="hidden" name="abrir_alerta" value="<?php echo $abrirAlerta; ?>"><?php endif; ?>
+            <?php if ($verificarCopia !== ''): ?><input type="hidden" name="verificar_copia" value="<?php echo htmlspecialchars($verificarCopia, ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
             <div class="gl-campo">
                 <label for="empresa"><?php echo $H('login.label_empresa'); ?></label>
                 <select class="gl-select" id="empresa" name="empresa" autocomplete="organization" required<?php echo $empresaLink !== '' ? ' data-empresa-link' : ''; ?>>

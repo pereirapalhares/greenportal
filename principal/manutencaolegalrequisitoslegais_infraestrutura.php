@@ -9,6 +9,9 @@ $_GET['filtros'] = json_encode([
 ]);
 
 ManutencaoLegalCadastroGrid::render([
+    // 08/12/2026: o que é a tela e o que fazer quando não há nada vinculado
+    'intro' => ['pt' => 'Instalações e equipamentos (infraestrutura) exigidos por este requisito legal nesta unidade. Cada item vinculado conta como evidência na situação do requisito.', 'en' => 'Facilities and equipment (infrastructure) required by this legal requirement at this unit. Each linked item counts as evidence in the requirement status.', 'es' => 'Instalaciones y equipos (infraestructura) exigidos por este requisito legal en esta unidad. Cada ítem vinculado cuenta como evidencia en la situación del requisito.'],
+    'empty_message' => ['pt' => 'Nenhuma infraestrutura vinculada a este requisito nesta unidade. Para vincular, clique em + (Novo), escolha a infraestrutura e clique em ✓ (Salvar). Para cadastrar uma nova, use a tela Infraestrutura.', 'en' => 'No infrastructure linked to this requirement at this unit. To link one, click + (New), choose the infrastructure and click ✓ (Save). To register a new one, use the Infrastructure screen.', 'es' => 'Ninguna infraestructura vinculada a este requisito en esta unidad. Para vincular, haga clic en + (Nuevo), elija la infraestructura y haga clic en ✓ (Guardar). Para registrar una nueva, use la pantalla Infraestructura.'],
     'context_crud' => true,
     'context_crud_keys' => ['CODLEGISLACAO', 'CODUNIDADE'],
     'menu' => 'REQUISITOS_LEGAIS',

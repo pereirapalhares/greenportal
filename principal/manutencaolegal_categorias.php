@@ -1,0 +1,10 @@
+<?php
+/*
+ * Manutenção Legal › Categorias de leis (migração 456, reunião de 07/12/2026: "não achei onde cadastra as categorias").
+ * Catálogo central glegislacao_dbp.legislacao_categoria (migração 407: só o ADMINISTRADOR mantém). As empresas usam estas
+ * categorias no botão "Categorias" de Requisitos legais e em Responsáveis e avisos (Requisitos legais).
+ */
+require_once dirname(__DIR__) . '/classes/ManutencaoLegalCadastroGrid.php';
+ManutencaoLegalCadastroGrid::render(['menu' => 'LEGISLACAO_CATEGORIAS', 'title' => ['pt' => 'Categorias de leis', 'en' => 'Law categories', 'es' => 'Categorías de leyes'], 'transaction' => 'manutencaolegal_categorias', 'database' => 'glegislacao_dbp', 'prefix' => 'GLEGISLACAO', 'table' => 'legislacao_categoria', 'view' => 'vw_legislacao_categoria_grid', 'primary' => 'CODCATEGORIALEGISLACAO', 'primary_auto' => true, 'default_sort' => ['column' => 'NOME', 'direction' => 'asc'],
+    'intro' => ['pt' => 'Categorias usadas para agrupar as leis por assunto de trabalho (ex.: Segurança de Alimentos, Folha de pagamento). Nas empresas, a lei é ligada às categorias pelo botão Categorias de Requisitos legais, e o responsável de cada categoria é definido em Responsáveis e avisos (Requisitos legais).', 'en' => 'Categories used to group laws by work subject (e.g. Food safety, Payroll). In each company, laws are linked to categories with the Categories button of Legal requirements, and the owner of each category is set in Owners and notices (Legal requirements).', 'es' => 'Categorías usadas para agrupar las leyes por tema de trabajo (ej.: Seguridad alimentaria, Nómina). En cada empresa, la ley se vincula a las categorías con el botón Categorías de Requisitos legales, y el responsable de cada categoría se define en Responsables y avisos (Requisitos legales).'],
+    'fields' => ['CODCATEGORIALEGISLACAO' => ['label' => ['pt' => 'Código', 'en' => 'Code', 'es' => 'Código'], 'readonly' => true], 'NOME' => ['label' => ['pt' => 'Categoria', 'en' => 'Category', 'es' => 'Categoría'], 'required' => true]]]);

@@ -230,6 +230,42 @@ ksort($grupos);
 .orq-modal.aberto{display:flex}.orq-modal-caixa{background:var(--bs-body-bg);border-radius:.5rem;width:min(560px,94vw);padding:1rem 1.25rem;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .orq-modal-caixa label{font-size:.82rem;font-weight:500}.orq-modal-caixa .form-control,.orq-modal-caixa .form-select{padding:.25rem .5rem;min-height:0;height:auto}.orq-dias label{font-weight:400;margin-right:.6rem}
 </style>
+<?php
+// 08/12/2026 (reunião com o Ricardo: "quero saber como está o serviço que EU acabei de pedir"): os últimos pedidos do usuário
+// logado nas filas atendidas pelos serviços — análise de IA dos requisitos, exportações, IA de documentos e análises do GED.
+$Lm = static fn(string $k, string $pt, string $en, string $es): string => IdiomaService::t('servicos.meus.' . $k, ['pt' => $pt, 'en' => $en, 'es' => $es]);
+$meus = [];
+$uidMeus = (int)($_SESSION['usuario']['codusuario'] ?? 0);
+$lerMeus = static function (string $tabela) use ($pdo, $uidMeus): array {
+    try { $s = $pdo->prepare('CALL sp_crud_select(:t,:f,NULL,2000,0)'); $s->execute(['t' => $tabela, 'f' => json_encode(['codusuario' => $uidMeus])]); $r = $s->fetchAll(PDO::FETCH_ASSOC); $s->closeCursor(); return $r; }
+    catch (Throwable) { return []; }
+};
+if ($uidMeus > 0) {
+    foreach ($lerMeus('ml_potenciais_solicitacoes') as $r) {
+        $ctx = json_decode((string)($r['contexto_json'] ?? ''), true);
+        $meus[] = ['tipo' => $Lm('ia_req', 'Análise de IA do requisito', 'Requirement AI analysis', 'Análisis de IA del requisito'), 'item' => trim((string)($ctx['CODIGO'] ?? '') . ' ' . (string)($ctx['UNIDADE'] ?? '')), 'servico' => 'INTELIGENCIA_ARTIFICIAL',
+            'em' => (string)($r['solicitada_em'] ?? ''), 'ini' => (string)($r['iniciada_em'] ?? ''), 'fim' => (string)($r['concluida_em'] ?? ''), 'status' => (string)($r['status'] ?? ''), 'erro' => (string)($r['erro'] ?? '')];
+    }
+    foreach ($lerMeus('exportacoes_grid') as $r) $meus[] = ['tipo' => $Lm('exportacao', 'Exportação', 'Export', 'Exportación'), 'item' => (string)($r['transacao'] ?? ''), 'servico' => 'EXPORTACAO',
+        'em' => (string)($r['solicitado_em'] ?? ''), 'ini' => (string)($r['iniciada_em'] ?? ''), 'fim' => (string)($r['concluido_em'] ?? ''), 'status' => (string)($r['status'] ?? ''), 'erro' => (string)($r['erro'] ?? '')];
+    foreach ($lerMeus('green_ia_document_jobs') as $r) $meus[] = ['tipo' => $Lm('ia_doc', 'IA de documento', 'Document AI', 'IA de documento'), 'item' => trim((string)($r['tipo'] ?? '') . ' · ' . (string)preg_replace('/^upload_\d{8}_\d{6}_[0-9a-f]{8}_/', '', (string)($r['arquivo'] ?? '')), ' ·'), 'servico' => 'INTELIGENCIA_ARTIFICIAL',
+        'em' => (string)($r['criado_em'] ?? ''), 'ini' => (string)($r['iniciada_em'] ?? ''), 'fim' => (string)($r['concluida_em'] ?? ''), 'status' => (string)($r['status'] ?? ''), 'erro' => (string)($r['erro'] ?? '')];
+    foreach ($lerMeus('ged_analises_ia') as $r) $meus[] = ['tipo' => $Lm('ia_arquivo', 'Leitura de arquivo pela IA', 'AI file reading', 'Lectura de archivo por la IA'), 'item' => (string)($r['descricao'] ?: ($r['arquivo'] ?? '')), 'servico' => 'INTELIGENCIA_ARTIFICIAL',
+        'em' => (string)($r['solicitado_em'] ?? ''), 'ini' => '', 'fim' => (string)($r['concluido_em'] ?? ''), 'status' => (string)($r['status'] ?? ''), 'erro' => (string)($r['status'] ?? '') === 'ERRO' ? (string)($r['mensagem'] ?? '') : ''];
+    usort($meus, static fn($a, $b) => strcmp($b['em'], $a['em']));
+    $meus = array_slice($meus, 0, 15);
+}
+$sitMeus = static function (array $m) use ($Lm): array {
+    $s = strtoupper($m['status']);
+    if (in_array($s, ['PENDENTE', 'NA_FILA', 'AGUARDANDO', 'QUEUED'], true)) return ['text-bg-secondary', $Lm('na_fila', 'Na fila', 'Queued', 'En cola')];
+    if (in_array($s, ['PROCESSANDO', 'EXECUTANDO', 'EM_ANDAMENTO', 'RUNNING', 'INICIADA'], true)) return ['text-bg-primary', $Lm('andamento', 'Em andamento', 'In progress', 'En curso')];
+    if (in_array($s, ['ERRO', 'FALHA', 'FAILED'], true)) return ['text-bg-danger', $Lm('erro', 'Terminou com erro', 'Finished with error', 'Terminó con error')];
+    if (in_array($s, ['CANCELADA', 'CANCELADO'], true)) return ['text-bg-light border', $Lm('cancelada', 'Cancelado', 'Cancelled', 'Cancelado')];
+    if ($m['fim'] !== '' || in_array($s, ['CONCLUIDA', 'CONCLUIDO', 'FINALIZADA', 'OK', 'PRONTA', 'CONFIRMADA', 'SUCESSO'], true)) return ['text-bg-success', $Lm('concluido', 'Concluído', 'Completed', 'Concluido')];
+    return ['text-bg-light border', $s !== '' ? $s : '—'];
+};
+$quandoMeus = static fn(string $d): string => $d === '' ? '—' : date('d/m H:i', (int)strtotime($d));
+?>
 <section class="setup-fragment menu-grid-fragment grid-ready services-fragment" data-services-page data-url="<?= $html($selfUrl) ?>" data-csrf="<?= $html($csrf) ?>" data-platform-admin="<?= $isPlatformAdmin ? '1' : '0' ?>">
     <div class="crud-toolbar menu-grid-toolbar">
         <div class="crud-actions crud-actions-standard">
@@ -256,6 +292,16 @@ ksort($grupos);
     <?php elseif ($erroOrq === ''): ?>
         <div class="alert alert-light border mb-3"><i class="bi bi-check-circle text-success me-2"></i><?= adm_h('Nenhum problema: as trilhas estão rodando e nenhum serviço ou empresa está suspenso.') ?></div>
     <?php endif; ?>
+
+    <details class="card border mb-3 servicos-meus"<?= array_filter($meus, static fn($m) => $m['fim'] === '' && !in_array(strtoupper($m['status']), ['ERRO', 'CANCELADA'], true)) ? ' open' : '' ?>>
+        <summary class="card-header py-2 small fw-semibold" style="cursor:pointer"><i class="bi bi-person-check me-1"></i><?= $html($Lm('titulo', 'Meus pedidos', 'My requests', 'Mis pedidos')) ?> <span class="text-muted fw-normal">— <?= $html($Lm('sub', 'como estão as tarefas que você pediu (análises de IA, exportações, leitura de arquivos)', 'status of the tasks you requested (AI analyses, exports, file reading)', 'cómo están las tareas que usted pidió (análisis de IA, exportaciones, lectura de archivos)')) ?></span></summary>
+        <div class="card-body p-0">
+        <?php if (!$meus): ?><div class="small text-muted p-2"><?= $html($Lm('nenhum', 'Você ainda não pediu nenhuma tarefa que roda em segundo plano.', 'You have not requested any background task yet.', 'Aún no pidió ninguna tarea en segundo plano.')) ?></div>
+        <?php else: ?><table class="table table-sm mb-0 small"><thead class="table-light"><tr><th><?= $html($Lm('pedido', 'Pedido', 'Request', 'Pedido')) ?></th><th><?= $html($Lm('item', 'Item', 'Item', 'Ítem')) ?></th><th><?= $html($Lm('em', 'Pedido em', 'Requested at', 'Pedido el')) ?></th><th><?= $html($Lm('inicio', 'Começou', 'Started', 'Empezó')) ?></th><th><?= $html($Lm('fim', 'Terminou', 'Finished', 'Terminó')) ?></th><th><?= $html($Lm('situacao', 'Situação', 'Status', 'Situación')) ?></th><th><?= $html($Lm('servico', 'Serviço que atende', 'Service', 'Servicio')) ?></th></tr></thead><tbody>
+        <?php foreach ($meus as $m): [$mc, $mt] = $sitMeus($m); ?><tr><td><?= $html($m['tipo']) ?></td><td><?= $html(mb_strimwidth($m['item'], 0, 70, '…')) ?></td><td class="text-nowrap"><?= $html($quandoMeus($m['em'])) ?></td><td class="text-nowrap"><?= $html($quandoMeus($m['ini'])) ?></td><td class="text-nowrap"><?= $html($quandoMeus($m['fim'])) ?></td><td><span class="badge <?= $mc ?>"<?= $m['erro'] !== '' ? ' title="' . $html(mb_substr($m['erro'], 0, 300)) . '"' : '' ?>><?= $html($mt) ?></span></td><td class="text-muted"><?= $html($m['servico']) ?></td></tr>
+        <?php endforeach; ?></tbody></table><?php endif; ?>
+        </div>
+    </details>
 
     <?php if ($trilhas): ?>
     <div class="orq-cards">

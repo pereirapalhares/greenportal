@@ -32,8 +32,10 @@
         atalho: ['Atalho: F1 ou ?', 'Shortcut: F1 or ?', 'Atajo: F1 o ?'], carregando: ['Carregando a ajuda...', 'Loading help...', 'Cargando la ayuda...'],
         erro: ['Não foi possível carregar a ajuda.', 'Could not load the help.', 'No fue posible cargar la ayuda.'],
         passo_de: ['Passo {n} de {t}', 'Step {n} of {t}', 'Paso {n} de {t}'], parte: ['Parte {n} de {t}: {p}', 'Part {n} of {t}: {p}', 'Parte {n} de {t}: {p}'],
+        voz_ligar: ['Ouvir o passo em voz alta', 'Read the step aloud', 'Escuchar el paso en voz alta'], voz_desligar: ['Desligar a voz', 'Turn off voice', 'Apagar la voz'], voz_repetir: ['Ouvir de novo', 'Listen again', 'Escuchar de nuevo'], voz_velocidade: ['Velocidade da voz', 'Voice speed', 'Velocidad de la voz'], voz_sem: ['Este navegador não tem voz disponível.', 'This browser has no voice available.', 'Este navegador no tiene voz disponible.'],
         voce_deve_ver: ['Você deve ver', 'You should see', 'Usted debe ver'], mostre_me: ['Mostre-me', 'Show me', 'Muéstreme'], ir_tela: ['Ir para a tela', 'Go to the screen', 'Ir a la pantalla'],
         proximo: ['Próximo', 'Next', 'Siguiente'], concluir: ['Concluir', 'Finish', 'Concluir'], minimizar: ['Minimizar', 'Minimize', 'Minimizar'], restaurar: ['Abrir o guia', 'Open the guide', 'Abrir la guía'],
+        fora_janela: ['Este item não está na janela "{j}". Feche a janela para ver o item na tela de trás.', 'This item is not in the "{j}" window. Close the window to see it on the screen behind.', 'Este ítem no está en la ventana "{j}". Cierre la ventana para verlo en la pantalla de atrás.'],
         sair_guia: ['Fechar o guia', 'Close the guide', 'Cerrar la guía'], nao_achei: ['Não encontrei esse item na tela aberta. Use "Ir para a tela" ou confira o passo anterior (às vezes ele só aparece com uma linha selecionada ou com a janela do passo anterior aberta).', 'I could not find this item on the open screen. Use "Go to the screen" or check the previous step (sometimes it only appears with a selected row or with the previous step window open).', 'No encontré este ítem en la pantalla abierta. Use "Ir a la pantalla" o revise el paso anterior (a veces solo aparece con una fila seleccionada o con la ventana del paso anterior abierta).'],
         muito_bem: ['Muito bem! Indo para o próximo passo...', 'Well done! Going to the next step...', '¡Muy bien! Pasando al siguiente paso...'], clique_aqui: ['Clique aqui', 'Click here', 'Haga clic aquí'],
         concluido: ['Guia concluído!', 'Guide completed!', '¡Guía concluida!'], concluido_txt: ['Você terminou todos os passos.', 'You finished all the steps.', 'Usted terminó todos los pasos.'],
@@ -86,6 +88,7 @@
             '.gpa-guide .gpg-body{padding:10px 14px}.gpa-guide .gpg-part{display:flex;gap:8px;align-items:center;padding:7px 9px;border-radius:8px;background:var(--gp-primary-soft,#e2f3fa);margin-bottom:9px;font-size:12px}.gpa-guide .gpg-label{color:var(--gp-muted,#71808c);font-size:11px;font-weight:700;text-transform:uppercase;margin-bottom:3px}.gpa-guide .gpg-text{font-size:14px;margin:0 0 10px}',
             '.gpa-guide .gpg-see{border:1px solid var(--gp-primary,#062143);border-radius:8px;background:var(--gp-primary-soft,#e2f3fa);color:var(--gp-primary-dark,#0a152e);padding:8px 10px;margin-bottom:10px}.gpa-guide .gpg-see strong{display:block;margin-bottom:2px}',
             '.gpa-guide .gpg-msg{font-size:12px;margin-bottom:8px;color:var(--gp-warning-dark,#8a5a00)}.gpa-guide .gpg-msg.ok{color:var(--gp-primary-dark,#0a152e);font-weight:600}',
+            '.gpa-guide .gpg-voz{display:flex;align-items:center;gap:6px;margin:-2px 0 8px;font-size:12px;color:var(--gp-muted,#71808c)}.gpa-guide .gpg-voz button{border:1px solid var(--gp-border,#e1e1d8);background:#fff;border-radius:6px;padding:2px 8px;line-height:1.4;color:var(--gp-primary,#062143)}.gpa-guide .gpg-voz button.on{background:var(--gp-primary-soft,#e2f3fa);border-color:var(--gp-accent,#39bae5)}.gpa-guide .gpg-voz select{border:1px solid var(--gp-border,#e1e1d8);border-radius:6px;font-size:12px;padding:1px 4px}.gpa-guide .gpg-voz .falando i{animation:gpaPulse 1s infinite}',
             '.gpa-guide .gpg-nav{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-top:1px solid var(--gp-border,#e1e1d8)}.gpa-guide .gpg-nav span{color:var(--gp-muted,#71808c);font-size:12px}',
             '.gpa-guide.is-min{width:auto;max-width:300px;cursor:pointer}.gpa-guide.is-min .gpg-bar,.gpa-guide.is-min .gpg-body,.gpa-guide.is-min .gpg-nav{display:none}.gpa-guide.is-min .gpg-head{padding:8px 12px}',
             '.gpa-ring{position:fixed;z-index:2147483646;pointer-events:none;border:3px solid var(--gp-info,#2f7fd0);border-radius:9px;box-shadow:0 0 0 4px rgba(47,127,208,.25);animation:gpaPulse 1s ease-in-out infinite}.gpa-tip{position:fixed;z-index:2147483647;pointer-events:none;background:var(--gp-info,#2f7fd0);color:#fff;border-radius:6px;padding:3px 8px;font:600 12px/1.3 var(--gp-font-body,system-ui,sans-serif);white-space:nowrap}',
@@ -164,7 +167,30 @@
         if (extra) c = c.concat(chavesDe(extra));
         return c.filter(function (v, i) { return v && c.indexOf(v) === i; });
     }
-    function telaAtual() {
+    // 08/12/2026 (pedido do usuário): janela (modal do Bootstrap) aberta DENTRO da tela, ex.: Requisitos legais › Avaliação em lote.
+    // Enquanto ela está aberta, a Ajuda e o "Mostre-me" são DA JANELA: chaves próprias (data-help-transaction ou modal_<id>),
+    // título da janela e busca só dentro dela. Ao fechar, volta tudo para a tela que abriu a janela.
+    function modalInterno(win) {
+        try {
+            var ms = Array.prototype.slice.call(win.document.querySelectorAll('.modal.show')).filter(visivel);
+            if (!ms.length) return null;
+            ms.sort(function (a, b) { return (Number(win.getComputedStyle(b).zIndex) || 0) - (Number(win.getComputedStyle(a).zIndex) || 0); });
+            return ms[0];
+        } catch (e) { return null; }
+    }
+    function comModal(tela) {
+        var m = tela && tela.win ? modalInterno(tela.win) : null;
+        if (!m) return tela;
+        var ch = [], hm = m.getAttribute('data-help-transaction');
+        if (hm) ch.push(hm);
+        Array.prototype.forEach.call(m.querySelectorAll('[data-help-transaction]'), function (el) { var v = el.getAttribute('data-help-transaction'); if (v) ch.push(v); });
+        if (m.id) ch.push('modal_' + m.id);
+        ch = ch.filter(function (v, i) { return v && ch.indexOf(v) === i; });
+        var tt = m.querySelector('.modal-title');
+        return { win: tela.win, titulo: (tt ? tt.textContent.trim() : '') || tela.titulo, chaves: ch.concat(tela.chaves), proprias: ch, janela: true, modalEl: m, abaWin: tela.abaWin, abaTitulo: tela.abaTitulo || tela.titulo, cadeia: tela.cadeia };
+    }
+    function telaAtual() { return comModal(telaAtualBase()); }
+    function telaAtualBase() {
         var aba = abaAtiva(), modais = modaisAbertos();
         for (var i = 0; i < modais.length; i++) {
             var w = janelaDe(modais[i].querySelector('iframe'));
@@ -213,7 +239,7 @@
                 if (n > nota || (n === nota && n > 0 && melhor && melhor.contains(el))) { nota = n; melhor = el; }
             });
         });
-        if (melhor && /^(LABEL)$/.test(melhor.tagName) && melhor.htmlFor) { var c = d.getElementById(melhor.htmlFor); if (c && visivel(c)) melhor = c; }
+        if (melhor && /^(LABEL)$/.test(melhor.tagName) && melhor.htmlFor) { var c = (d.getElementById ? d : d.ownerDocument).getElementById(melhor.htmlFor); if (c && visivel(c)) melhor = c; }
         return melhor;
     }
     function linhaPreferida(d) { return d.querySelector('tbody tr.selected, tbody tr.table-active, tbody tr.active, tbody tr.is-selected') || Array.prototype.slice.call(d.querySelectorAll('tbody tr[data-key^="novo"]')).filter(visivel)[0] || null; }
@@ -253,7 +279,7 @@
         return lista;
     }
     function achar(passo, tela) {
-        var specs = especificacoes(passo), docs = documentos(tela);
+        var specs = especificacoes(passo), docs = tela && tela.modalEl ? [tela.modalEl] : documentos(tela);
         for (var i = 0; i < specs.length; i++) {
             if (specs[i][0] === 'menu') { var m = buscarEm(D, 'menu', specs[i][1]); if (m) return m; continue; }
             for (var j = 0; j < docs.length; j++) { var el = buscarEm(docs[j], specs[i][0], specs[i][1]); if (el) return el; }
@@ -454,6 +480,7 @@
         return lista.filter(function (p) { return p.quem; }).length ? lista : [];
     }
     function iniciar(id) {
+        vozFalado = ''; // começar/continuar um guia (clique da pessoa) sempre lê o passo atual
         carregar().then(function () {
             var g = guia(id); if (!g) return;
             var ant = lsGet(CHAVE_GUIA);
@@ -461,7 +488,7 @@
             estado.min = false; salvar(); renderCartao();
         });
     }
-    function sair() { pararEspera(); limparAnel(); estado = null; salvar(); if (cartao) { cartao.remove(); cartao = null; } }
+    function sair() { vozParar(); vozFalado = ''; pararEspera(); limparAnel(); estado = null; salvar(); if (cartao) { cartao.remove(); cartao = null; } }
     function pararEspera() { if (esperaClique) { try { esperaClique.doc.removeEventListener('click', esperaClique.fn, true); } catch (e) {} esperaClique = null; } }
     function irPara(codigo) {
         var b = D.querySelector('[data-open-tab="menu-' + String(codigo).toLowerCase() + '"]');
@@ -470,7 +497,67 @@
     }
     function nomeMenu(codigo) { var m = dados && dados.menus && dados.menus[codigo]; return m ? (m.grupo ? m.grupo + ' › ' : '') + m.nome : codigo; }
     function msg(texto, ok) { var m = cartao && cartao.querySelector('[data-gpg-msg]'); if (m) { m.className = 'gpg-msg' + (ok ? ' ok' : ''); m.innerHTML = texto ? rico(texto) : ''; } }
+    // ------------------------------------------------------------------ voz (08/12/2026, piloto da reunião com o Ricardo)
+    // O guia lê o passo em voz alta com a voz do próprio navegador (Web Speech API: sem custo, sem servidor). Piloto só nos guias
+    // de VOZ_GUIAS; a escolha (ligada/desligada e velocidade) fica guardada no navegador. Melhoria futura: áudio gerado por IA.
+    var VOZ_GUIAS = ['ml-avaliar-requisito'], vozFalado = '', CHAVE_VOZ = 'gp.ajuda.voz';
+    function vozCfg() { try { var c = JSON.parse(W.localStorage.getItem(CHAVE_VOZ) || '{}'); return { on: c.on !== false, rate: Number(c.rate) || 1 }; } catch (e) { return { on: true, rate: 1 }; } }
+    function vozSalvar(c) { try { W.localStorage.setItem(CHAVE_VOZ, JSON.stringify(c)); } catch (e) {} }
+    function vozTem() { return 'speechSynthesis' in W && typeof W.SpeechSynthesisUtterance === 'function'; }
+    function vozEscolher(lang) {
+        var vs = W.speechSynthesis.getVoices() || [], pref = lang.toLowerCase(), base = pref.substring(0, 2);
+        var doIdioma = vs.filter(function (v) { return String(v.lang || '').toLowerCase().replace('_', '-') === pref; });
+        if (!doIdioma.length) doIdioma = vs.filter(function (v) { return String(v.lang || '').toLowerCase().indexOf(base) === 0; });
+        // 08/12/2026: voz MASCULINA (pedido do usuário): Daniel/Antonio (pt), Guy/David/Mark (en), Alvaro/Pablo/Jorge/Raul (es); sem nenhuma, a primeira do idioma
+        var homem = /\b(daniel|antonio|ant[oô]nio|donato|fabio|f[aá]bio|humberto|julio|j[uú]lio|nicolau|valerio|val[eé]rio|guy|david|mark|davis|tony|eric|andrew|brian|christopher|roger|steffan|alvaro|[aá]lvaro|pablo|jorge|raul|ra[uú]l|gonzalo|dario|tom[aá]s|male|masculin)\b/i;
+        var natural = function (v) { return /natural|online/i.test(v.name); };
+        var homens = doIdioma.filter(function (v) { return homem.test(v.name); });
+        return homens.filter(natural)[0] || homens[0] || doIdioma[0] || null;
+    }
+    function vozParar() { if (vozTem()) { try { W.speechSynthesis.cancel(); } catch (e) {} } var b = cartao && cartao.querySelector('[data-gpg-voz-on]'); if (b) b.classList.remove('falando'); }
+    function vozFalar(texto) {
+        if (!vozTem()) return;
+        var lang = LANG === 'en' ? 'en-US' : (LANG === 'es' ? 'es-ES' : 'pt-BR');
+        var limpo = String(texto || '').replace(/<[^>]+>/g, ' ').replace(/\*\*/g, '').replace(/[›»→←]/g, ', ').replace(/\s+/g, ' ').trim();
+        if (!limpo) return;
+        vozParar();
+        var u = new W.SpeechSynthesisUtterance(limpo), v = vozEscolher(lang);
+        u.lang = v ? v.lang : lang; if (v) u.voice = v; u.rate = vozCfg().rate; u.pitch = 1;
+        var b = cartao && cartao.querySelector('[data-gpg-voz-on]');
+        u.onstart = function () { if (b) b.classList.add('falando'); }; u.onend = u.onerror = function () { if (b) b.classList.remove('falando'); };
+        try { W.speechSynthesis.speak(u); } catch (e) {}
+    }
+    if (vozTem()) { try { W.speechSynthesis.getVoices(); W.speechSynthesis.onvoiceschanged = function () {}; } catch (e) {} }
+    function vozTextoPasso(g, n) {
+        var total = g.passos.length;
+        if (n >= total) return t('concluido') + ' ' + t('concluido_txt');
+        var p = g.passos[n];
+        var fr = function (x) { return String(x || '').trim().replace(/[.:;!?]+$/, ''); };
+        return t('passo_de', { n: n + 1, t: total }) + '. ' + fr(p.texto) + '.' + (p.ver ? ' ' + t('voce_deve_ver') + ': ' + fr(p.ver) + '.' : '');
+    }
+    function vozBarra() {
+        if (!vozTem()) return '<div class="gpg-voz"><i class="bi bi-volume-mute"></i> ' + esc(t('voz_sem')) + '</div>';
+        var c = vozCfg();
+        return '<div class="gpg-voz"><button type="button" data-gpg-voz-on class="' + (c.on ? 'on' : '') + '" title="' + esc(c.on ? t('voz_desligar') : t('voz_ligar')) + '" aria-label="' + esc(c.on ? t('voz_desligar') : t('voz_ligar')) + '"><i class="bi ' + (c.on ? 'bi-volume-up' : 'bi-volume-mute') + '"></i></button>'
+            + '<button type="button" data-gpg-voz-rep title="' + esc(t('voz_repetir')) + '" aria-label="' + esc(t('voz_repetir')) + '"><i class="bi bi-arrow-repeat"></i></button>'
+            + '<select data-gpg-voz-vel title="' + esc(t('voz_velocidade')) + '" aria-label="' + esc(t('voz_velocidade')) + '">' + [0.8, 1, 1.2, 1.4].map(function (r) { return '<option value="' + r + '"' + (Math.abs(r - c.rate) < 0.01 ? ' selected' : '') + '>' + r + 'x</option>'; }).join('') + '</select></div>';
+    }
+    function vozDepoisRender() {
+        if (!cartao || !estado || estado.min || VOZ_GUIAS.indexOf(estado.id) < 0) { if (!estado || estado.min) vozParar(); return; }
+        var sel = cartao.querySelector('[data-gpg-voz-vel]');
+        if (sel && !sel._gp) { sel._gp = 1; sel.addEventListener('change', function () { var c = vozCfg(); c.rate = Number(sel.value) || 1; vozSalvar(c); var g = guia(estado.id); if (g && c.on) vozFalar(vozTextoPasso(g, estado.passo)); }); sel.addEventListener('click', function (e) { e.stopPropagation(); }); }
+        var chave = estado.id + '#' + estado.passo;
+        if (chave === vozFalado || !vozCfg().on) return;
+        // guia retomado ao abrir o portal (sem clique ainda): o navegador não deixa falar; lê quando a pessoa interagir
+        if (W.navigator && W.navigator.userActivation && !W.navigator.userActivation.hasBeenActive) return;
+        vozFalado = chave;
+        var g = guia(estado.id); if (g) vozFalar(vozTextoPasso(g, estado.passo));
+    }
     function renderCartao() {
+        renderCartaoBase();
+        vozDepoisRender();
+    }
+    function renderCartaoBase() {
         pararEspera(); limparAnel();
         if (!estado || !dados) return;
         var g = guia(estado.id); if (!g) { sair(); return; }
@@ -485,7 +572,7 @@
         cartao.classList.toggle('is-min', !!estado.min);
         if (fim) {
             cartao.innerHTML = '<div class="gpg-head"><i class="bi bi-compass"></i><strong>' + esc(g.titulo) + '</strong><button type="button" class="gpa-x" data-gpg-sair aria-label="' + esc(t('sair_guia')) + '">×</button></div><div class="gpg-bar"><span style="width:100%"></span></div>'
-                + '<div class="gpg-body"><p class="gpg-text"><i class="bi bi-check2-circle"></i> <strong>' + esc(t('concluido')) + '</strong> ' + esc(t('concluido_txt')) + '</p>' + (g.depois ? '<div class="gpg-see"><strong>' + esc(t('depois')) + '</strong>' + rico(g.depois) + '</div>' : '')
+                + '<div class="gpg-body">' + (VOZ_GUIAS.indexOf(estado.id) >= 0 ? vozBarra() : '') + '<p class="gpg-text"><i class="bi bi-check2-circle"></i> <strong>' + esc(t('concluido')) + '</strong> ' + esc(t('concluido_txt')) + '</p>' + (g.depois ? '<div class="gpg-see"><strong>' + esc(t('depois')) + '</strong>' + rico(g.depois) + '</div>' : '')
                 + '<div class="gpa-useful"><span>' + esc(t('util')) + '</span><span><button type="button" data-gpg-util="1" aria-label="👍"><i class="bi bi-hand-thumbs-up"></i></button><button type="button" data-gpg-util="0" aria-label="👎"><i class="bi bi-hand-thumbs-down"></i></button></span></div></div>'
                 + '<div class="gpg-nav"><button type="button" class="gpa-link" data-gpg-ant>← ' + esc(t('voltar')) + '</button><button type="button" class="gpa-btn primary" data-gpg-sair>' + esc(t('fechar')) + '</button></div>';
             return;
@@ -502,6 +589,7 @@
             + (parteIdx >= 0 && ps[parteIdx].quem ? '<div class="gpg-part"><i class="bi bi-person"></i><div>' + esc(t('parte', { n: parteIdx + 1, t: ps.length, p: perfilNome(ps[parteIdx].quem) || ps[parteIdx].quem })) + '</div></div>' : '')
             + '<div class="gpg-label">' + esc(t('passo_de', { n: n + 1, t: total })) + '</div><p class="gpg-text">' + rico(p.texto) + '</p>'
             + (p.ver ? '<div class="gpg-see"><strong><i class="bi bi-eye"></i> ' + esc(t('voce_deve_ver')) + '</strong>' + rico(p.ver) + '</div>' : '')
+            + (VOZ_GUIAS.indexOf(estado.id) >= 0 ? vozBarra() : '')
             + '<div class="gpg-msg" data-gpg-msg>' + (!naTela && telaPasso ? rico(t('outra_tela', { t: '**' + nomeMenu(telaPasso) + '**' })) : '') + '</div>'
             + '<div class="gpa-acts">' + (temAlvo(p) ? '<button type="button" class="gpa-btn" data-gpg-mostrar><i class="bi bi-display"></i>' + esc(t('mostre_me')) + '</button>' : '') + (mostrarIr ? '<button type="button" class="gpa-btn" data-gpg-ir><i class="bi bi-arrows-angle-expand"></i>' + esc(t('ir_tela')) + '</button>' : '') + '</div></div>'
             + '<div class="gpg-nav"><button type="button" class="gpa-link" data-gpg-ant' + (n === 0 ? ' disabled' : '') + '>← ' + esc(t('voltar')) + '</button><span>' + (n + 1) + ' / ' + total + '</span><button type="button" class="gpa-btn primary" data-gpg-prox>' + esc(n === total - 1 ? t('concluir') : t('proximo')) + ' →</button></div>';
@@ -539,10 +627,13 @@
         var el = armarEspera(p, true);
         if (el) { msg(''); return; }
         if (!tentativa && cartao._tela && irPara(cartao._tela)) { msg(t('abrindo')); W.setTimeout(function () { mostrarPasso(1); }, 1800); return; }
-        msg(t('nao_achei'));
+        var tj = telaAtual();
+        msg(tj && tj.modalEl ? t('fora_janela', { j: tj.titulo }) : t('nao_achei'));
     }
     function cliqueCartao(e) {
         var el = e.target.closest('button,[data-gpg-restaurar]'); if (!el || !estado) return;
+        if (el.hasAttribute('data-gpg-voz-on')) { var cv = vozCfg(); cv.on = !cv.on; vozSalvar(cv); if (!cv.on) vozParar(); vozFalado = ''; return renderCartao(); }
+        if (el.hasAttribute('data-gpg-voz-rep')) { var gv = guia(estado.id); if (gv) vozFalar(vozTextoPasso(gv, estado.passo)); return; }
         if (el.hasAttribute('data-gpg-sair')) return sair();
         if (el.hasAttribute('data-gpg-min')) { estado.min = !estado.min; salvar(); return renderCartao(); }
         if (el.hasAttribute('data-gpg-restaurar')) { if (estado.min) { estado.min = false; salvar(); renderCartao(); } return; }

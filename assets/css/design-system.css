@@ -38,13 +38,16 @@ body.login-theme-kinea {
     --gp-muted: #5f6878;
     --gp-shadow-sm: 0 3px 12px rgba(6, 33, 67, .07);
     --gp-shadow-md: 0 10px 28px rgba(6, 33, 67, .10);
-    --gp-frame: #0a152e;
+    --gp-frame: #062143;
     --gp-frame-2: #062143;
-    --gp-frame-3: #0e3a6b;
-    --gp-frame-line: #16294a;
+    --gp-frame-3: rgba(255, 255, 255, .16);
+    --gp-frame-line: rgba(255, 255, 255, .14);
     --gp-frame-text: #f0f0e8;
-    --gp-frame-muted: #91a1b9;
+    --gp-frame-muted: #a9bdd6;
     --gp-mark: #39bae5;
+    --gp-frame-strong: #ffffff;
+    --gp-frame-hover: rgba(255, 255, 255, .09);
+    --gp-frame-fim: #38a8dc;
 }
 .theme-azul,
 body.login-theme-azul {
@@ -60,12 +63,15 @@ body.login-theme-azul {
     --gp-shadow-sm: 0 3px 12px rgba(13, 27, 42, .07);
     --gp-shadow-md: 0 10px 28px rgba(13, 27, 42, .10);
     --gp-frame: #0d1b2a;
-    --gp-frame-2: #1b263b;
-    --gp-frame-3: #2a3a55;
-    --gp-frame-line: #22314a;
+    --gp-frame-2: #0d1b2a;
+    --gp-frame-3: rgba(255, 255, 255, .16);
+    --gp-frame-line: rgba(255, 255, 255, .14);
     --gp-frame-text: #e0e1dd;
-    --gp-frame-muted: #9da9b8;
-    --gp-mark: #778da9;
+    --gp-frame-muted: #a9b5c4;
+    --gp-mark: #9fb4cf;
+    --gp-frame-strong: #ffffff;
+    --gp-frame-hover: rgba(255, 255, 255, .09);
+    --gp-frame-fim: #7493bd;
 }
 .theme-verde,
 body.login-theme-verde {
@@ -80,13 +86,16 @@ body.login-theme-verde {
     --gp-muted: #5b6b7f;
     --gp-shadow-sm: 0 3px 12px rgba(16, 41, 31, .07);
     --gp-shadow-md: 0 10px 28px rgba(16, 41, 31, .10);
-    --gp-frame: #10291f;
-    --gp-frame-2: #1a3a2d;
-    --gp-frame-3: #25503f;
-    --gp-frame-line: #1f3a2e;
+    --gp-frame: #0f2a1f;
+    --gp-frame-2: #0f2a1f;
+    --gp-frame-3: rgba(255, 255, 255, .16);
+    --gp-frame-line: rgba(255, 255, 255, .14);
     --gp-frame-text: #e3ece7;
-    --gp-frame-muted: #a3bdb0;
-    --gp-mark: #6fbf98;
+    --gp-frame-muted: #a9c4b6;
+    --gp-mark: #7fd3a8;
+    --gp-frame-strong: #ffffff;
+    --gp-frame-hover: rgba(255, 255, 255, .09);
+    --gp-frame-fim: #45a377;
 }
 .theme-cinza,
 body.login-theme-cinza {
@@ -102,12 +111,15 @@ body.login-theme-cinza {
     --gp-shadow-sm: 0 3px 12px rgba(31, 38, 45, .07);
     --gp-shadow-md: 0 10px 28px rgba(31, 38, 45, .10);
     --gp-frame: #1f262d;
-    --gp-frame-2: #2b343d;
-    --gp-frame-3: #3a4550;
-    --gp-frame-line: #2e3740;
+    --gp-frame-2: #1f262d;
+    --gp-frame-3: rgba(255, 255, 255, .16);
+    --gp-frame-line: rgba(255, 255, 255, .14);
     --gp-frame-text: #e4e7ea;
-    --gp-frame-muted: #aab3bc;
-    --gp-mark: #a9b4bf;
+    --gp-frame-muted: #b3bcc5;
+    --gp-mark: #c3ccd5;
+    --gp-frame-strong: #ffffff;
+    --gp-frame-hover: rgba(255, 255, 255, .09);
+    --gp-frame-fim: #8a9aaa;
 }
 
 .portal-shell { background: var(--gp-page); color: var(--gp-text); }

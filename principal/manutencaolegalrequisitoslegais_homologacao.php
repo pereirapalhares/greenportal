@@ -8,6 +8,9 @@ $_GET['filtros'] = json_encode([
 ]);
 
 ManutencaoLegalCadastroGrid::render([
+    // 08/12/2026: o que é a tela e o que fazer quando não há nada vinculado
+    'intro' => ['pt' => 'Fornecedores que precisam atender a este requisito legal nesta unidade (ex.: transportadores e destinadores de resíduos). Cada fornecedor vinculado conta como evidência; a documentação dele é tratada na Homologação de fornecedores.', 'en' => 'Suppliers that must meet this legal requirement at this unit (e.g., waste carriers and receivers). Each linked supplier counts as evidence; their documents are handled in Supplier approval.', 'es' => 'Proveedores que deben cumplir este requisito legal en esta unidad (ej.: transportistas y destinatarios de residuos). Cada proveedor vinculado cuenta como evidencia; su documentación se trata en Homologación de proveedores.'],
+    'empty_message' => ['pt' => 'Nenhum fornecedor vinculado a este requisito nesta unidade. Para vincular, clique em + (Novo), escolha o fornecedor e clique em ✓ (Salvar).', 'en' => 'No supplier linked to this requirement at this unit. To link one, click + (New), choose the supplier and click ✓ (Save).', 'es' => 'Ningún proveedor vinculado a este requisito en esta unidad. Para vincular, haga clic en + (Nuevo), elija el proveedor y haga clic en ✓ (Guardar).'],
     'context_crud' => true,
     'context_crud_keys' => ['CODLEGISLACAO', 'CODUNIDADE'],
     'menu' => 'REQUISITOS_LEGAIS',

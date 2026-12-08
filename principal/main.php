@@ -287,7 +287,7 @@ if ($assistenteLiberado && empty($_SESSION['assistente_ia_csrf'])) $_SESSION['as
     <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script>
     <script src="../assets/js/popups.js?v=24"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/guia-usuario.js?v=2"></script>
-<script src="<?php echo $baseUrl; ?>/assets/js/ajuda.js?v=11"></script>
+<script src="<?php echo $baseUrl; ?>/assets/js/ajuda.js?v=16"></script>
 <script>window.greenPortalBaseUrl = <?php echo json_encode($baseUrl, JSON_UNESCAPED_SLASHES); ?>; window.greenPortalIdioma = <?php echo json_encode((string)($_SESSION['idioma'] ?? 'pt')); ?>; window.greenPortalTimeoutSeconds = <?php echo (int)$sessionTimeoutMinutes * 60; ?>; window.greenPortalDefaultTransaction = <?php echo json_encode($defaultTransaction); ?>; window.greenPortalPermissions = <?php echo json_encode(array_values((array)($_SESSION['permissoes'] ?? [])), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;</script>
 <script src="<?php echo $baseUrl; ?>/assets/js/sessao-expirada.js?v=1"></script>
 <?php /* 03/12/2026: telas confortáveis em monitores de 14" (o CSS só age em janela pequena; em 17" nada muda) */ ?>
@@ -348,9 +348,9 @@ if ($assistenteLiberado && empty($_SESSION['assistente_ia_csrf'])) $_SESSION['as
 <script>window.greenPortalFiltroChave = <?php echo json_encode(substr(md5((string)$tenantDatabase . ':' . (int)($usuario['codusuario'] ?? 0)), 0, 12)); ?>;</script>
 <script src="<?php echo $baseUrl; ?>/assets/js/filtro-memoria.js?v=1"></script>
 <script src="<?php echo $baseUrl; ?>/assets/js/filtros-favoritos.js?v=2"></script>
-<script src="<?php echo $baseUrl; ?>/assets/js/status-icones.js?v=8"></script>
-<script src="<?php echo $baseUrl; ?>/assets/js/fluxo-etapas.js?v=6"></script>
-<script src="<?php echo $baseUrl; ?>/assets/js/legislacao-categorias.js?v=1"></script>
+<script src="<?php echo $baseUrl; ?>/assets/js/status-icones.js?v=9"></script>
+<script src="<?php echo $baseUrl; ?>/assets/js/fluxo-etapas.js?v=7"></script>
+<script src="<?php echo $baseUrl; ?>/assets/js/legislacao-categorias.js?v=3"></script>
 <?php if ($abrirAlertaJs): ?><script>(function(){var a=<?php echo json_encode($abrirAlertaJs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;try{history.replaceState(null,'',location.pathname);}catch(e){}window.setTimeout(function(){if(typeof window.greenPortalOpenTab==='function')window.greenPortalOpenTab(a.id,a.url,a.titulo);},300);}());</script><?php endif; ?>
 <?php if ($buscaLiberada): ?><script src="<?php echo $baseUrl; ?>/assets/js/busca-cabecalho.js?v=2"></script><?php endif; ?>
 <script src="<?php echo $baseUrl; ?>/assets/js/idioma-cabecalho.js?v=1"></script>

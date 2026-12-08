@@ -6,6 +6,9 @@ require_once dirname(__DIR__) . '/classes/ManutencaoLegalCadastroGrid.php';
 $responsibilityButton = '<button type="button" class="btn btn-sm btn-outline-primary" data-open-monitoramento-responsabilidades disabled title="Responsabilidades" aria-label="Responsabilidades"><i class="bi bi-people"></i></button>';
 
 ManutencaoLegalCadastroGrid::render([
+    // 08/12/2026: o que é a tela e o que fazer quando não há nada vinculado
+    'intro' => ['pt' => 'Medições e monitoramentos ligados a esta lei nesta unidade (efluentes, emissões, ruído etc.). Cada um conta como evidência na situação do requisito. Esta tela é só de consulta.', 'en' => 'Measurements and monitoring linked to this law at this unit (effluents, emissions, noise etc.). Each one counts as evidence in the requirement status. This screen is view only.', 'es' => 'Mediciones y monitoreos vinculados a esta ley en esta unidad (efluentes, emisiones, ruido etc.). Cada uno cuenta como evidencia en la situación del requisito. Esta pantalla es solo de consulta.'],
+    'empty_message' => ['pt' => 'Nenhuma medição ou monitoramento ligado a esta lei nesta unidade. O vínculo é feito na tela Medição e Monitoramento, escolhendo esta lei no monitoramento.', 'en' => 'No measurement or monitoring linked to this law at this unit. The link is made in the Measurement and Monitoring screen, choosing this law in the monitoring.', 'es' => 'Ninguna medición o monitoreo vinculado a esta ley en esta unidad. El vínculo se hace en la pantalla Medición y Monitoreo, eligiendo esta ley en el monitoreo.'],
     'context_crud' => true,
     'context_crud_keys' => ['CODLEGISLACAO','CODUNIDADE'],
     'context_key_visible' => ['CODUNIDADE'],

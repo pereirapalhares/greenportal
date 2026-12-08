@@ -92,6 +92,20 @@ html,body{height:100%;margin:0;background:transparent}
     if (inicial) abrir(inicial);
     // a aba Perfis carrega junto (em segundo plano) para o atalho já achar o perfil selecionado
     carregar('perfis');
+    // 08/12/2026 (reunião com o Ricardo: "dois cliques no Admin da empresa não deu nada"): dois cliques num perfil abrem as permissões dele
+    var fp = frame('perfis');
+    if (fp && raiz.querySelector('[data-pp-aba="permissoes"]')) fp.addEventListener('load', function () {
+        var d; try { d = fp.contentDocument; } catch (e) { d = null; }
+        if (!d) return;
+        d.addEventListener('dblclick', function (ev) {
+            var tr = ev.target.closest && ev.target.closest('tbody tr[data-key]');
+            if (!tr || !/^\d+$/.test(String(tr.getAttribute('data-key')))) return;
+            if (!tr.classList.contains('selected')) tr.click();
+            setTimeout(function () { abrir('permissoes'); }, 50);
+        });
+        var t = d.querySelector('thead');
+        if (t && !d.querySelector('[data-pp-dica]')) { var dica = d.createElement('div'); dica.setAttribute('data-pp-dica', ''); dica.className = 'small text-muted px-1 pb-1'; dica.textContent = <?= json_encode(IdiomaService::t('seguranca_perfis_permissoes.dica_duplo_clique', ['pt' => 'Dica: dê dois cliques num perfil para ver e alterar as permissões dele.', 'en' => 'Tip: double-click a profile to see and change its permissions.', 'es' => 'Consejo: haga doble clic en un perfil para ver y cambiar sus permisos.']), JSON_UNESCAPED_UNICODE) ?>; var tabela = t.closest('table'); var alvo = tabela && (tabela.closest('.table-responsive, .grid-scroll, [data-grid-scroll]') || tabela); if (alvo && alvo.parentNode) alvo.parentNode.insertBefore(dica, alvo); }
+    });
 }());
 </script>
 </body>

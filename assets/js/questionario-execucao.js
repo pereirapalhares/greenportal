@@ -34,6 +34,8 @@
         try {
             var data = await call(api + '?action=catalog&contexto=' + encodeURIComponent(context));
             select.innerHTML = data.rows.map(function (row) { return '<option value="' + esc(row.codigo) + '">' + esc(row['nome_' + idioma] || row.nome_pt) + ' — v' + esc(row.versao) + '</option>'; }).join('') || '<option value="">' + esc(T('nenhum', 'Nenhum questionário publicado para este contexto')) + '</option>';
+            // 08/12/2026 (reunião com o Ricardo: "clica no combo, não tem nada"): sem questionário publicado, explica o porquê e trava o Iniciar
+            if (!data.rows.length) { select.disabled = true; document.querySelector('[data-start]').disabled = true; show(T('nenhum_explica', 'Ainda não há questionário publicado para este contexto. Os questionários são preparados e publicados pelo administrador em Configurações › Questionários; enquanto estão em rascunho, não aparecem aqui.'), 'info'); }
         } catch (error) { select.innerHTML = '<option value="">' + esc(T('erro_carregar', 'Erro ao carregar')) + '</option>'; show(error.message, 'danger'); }
     }
     document.querySelector('[data-start]').addEventListener('click', async function () {

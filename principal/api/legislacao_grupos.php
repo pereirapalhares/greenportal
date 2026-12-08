@@ -9,7 +9,8 @@ declare(strict_types=1);
  * GET  acao=grupo, id                    → {ok, grupo, leis:[{leg,codigo}]}
  * GET  acao=leis, id                     → {ok, leis:[{leg,codigo,requisitos (assuntos),padrao,palavras[]}]} (seta da tela, 07/12/2026)
  * POST acao=sugerir, leg                 → a IA gera {nome, palavras[]} a partir da lei (prompt LEGISLACAO_GRUPO_PALAVRAS)
- * POST acao=buscar, palavras (JSON)      → leis da empresa que contêm alguma palavra: [{leg,codigo,termos,padrao}]
+ * POST acao=buscar, palavras (JSON), leg, id → leis da empresa que contêm alguma palavra: [{leg,codigo,termos,padrao,grupo?}] + repetidas
+ *      (07/12/2026: grupo = lei já está em outro grupo da mesma lei → bloqueada na tela; repetidas = palavras já usadas → só aviso)
  * POST acao=salvar, id?, nome, palavras, leis (JSON), origem → cria/atualiza o grupo e as leis dele
  * POST acao=excluir, id                  → apaga o grupo (as leis não mudam)
  * Permissão: Requisitos legais (REQUISITOS_LEGAIS) — visualizar para ler, editar para gravar. Escrita por sp_crud_*.
@@ -77,6 +78,12 @@ try {
         usort($leis, static fn($a, $b) => strnatcasecmp($a['codigo'], $b['codigo']));
         $json(['ok' => true, 'leis' => $leis]);
     }
+    // 08/12/2026: número do botão "Grupos de leis" em Requisitos legais = grupos de que a lei faz parte
+    if ($metodo === 'GET' && $acao === 'qtd') {
+        $leg = (int)($_GET['leg'] ?? 0); $ids = [];
+        if ($leg > 0) foreach ($sel('vw_legislacao_grupoxlei', ['CODLEGISLACAO' => $exato($leg)], 1000) as $r) if ((int)$r['CODLEGISLACAO'] === $leg) $ids[(int)$r['CODGRUPO']] = true;
+        $json(['ok' => true, 'qtd' => count($ids)]);
+    }
     if ($metodo === 'GET') {
         $leg = (int)($_GET['leg'] ?? 0);
         $membro = [];
@@ -90,6 +97,26 @@ try {
     if (!hash_equals((string)$_SESSION['legislacao_grupos_csrf'], (string)($_POST['csrf'] ?? ''))) $json(['ok' => false, 'message' => $T('csrf', ['pt' => 'A janela expirou: abra os Grupos de leis de novo.', 'en' => 'The window expired: open Law groups again.', 'es' => 'La ventana expiró: abra los Grupos de leyes de nuevo.'])], 419);
     $leg = (int)($_POST['leg'] ?? 0); $unid = (int)($_POST['unid'] ?? -1);
 
+    // 07/12/2026: regras entre grupos da MESMA lei (grupos em que a lei da tela é membro):
+    // uma lei já agrupada não entra em outro grupo dessa lei, e a IA não repete palavras-chave desses grupos.
+    $norm = static fn(string $t): string => trim(preg_replace('/\s+/u', ' ', strtr(mb_strtolower($t), ['á'=>'a','à'=>'a','â'=>'a','ã'=>'a','ä'=>'a','é'=>'e','ê'=>'e','è'=>'e','ë'=>'e','í'=>'i','î'=>'i','ì'=>'i','ï'=>'i','ó'=>'o','ô'=>'o','õ'=>'o','ò'=>'o','ö'=>'o','ú'=>'u','û'=>'u','ù'=>'u','ü'=>'u','ç'=>'c','ñ'=>'n'])));
+    $gruposDaLei = static function (int $leg, int $exceto) use ($sel, $exato): array {
+        if ($leg <= 0) return [];
+        $ids = [];
+        foreach ($sel('vw_legislacao_grupoxlei', ['CODLEGISLACAO' => $exato($leg)], 1000) as $r) if ((int)$r['CODLEGISLACAO'] === $leg && (int)$r['CODGRUPO'] !== $exceto) $ids[(int)$r['CODGRUPO']] = true;
+        $out = [];
+        foreach (array_keys($ids) as $id) {
+            $g = $sel('vw_legislacao_grupos', ['CODGRUPO' => $exato($id)], 5);
+            $g = array_values(array_filter($g, static fn($x) => (int)$x['CODGRUPO'] === $id))[0] ?? null;
+            if (!$g) continue;
+            $leis = [];
+            foreach ($sel('vw_legislacao_grupoxlei', ['CODGRUPO' => $exato($id)], 2000) as $r) if ((int)$r['CODGRUPO'] === $id) $leis[(int)$r['CODLEGISLACAO']] = true;
+            $pal = array_values(array_filter(array_map('trim', preg_split('/[;,\n]/u', (string)($g['PALAVRAS_CHAVE'] ?? ''))), static fn($p) => $p !== ''));
+            $out[$id] = ['id' => $id, 'nome' => (string)$g['NOME'], 'palavras' => $pal, 'leis' => $leis];
+        }
+        return $out;
+    };
+
     if ($acao === 'sugerir') {
         $r = $sel('vw_modulolegal_requisitos_grid', ['CODLEGISLACAO' => $exato($leg)], 1)[0] ?? null;
         if (!$r) $json(['ok' => false, 'message' => 'Lei não encontrada nos requisitos.'], 404);
@@ -97,10 +124,15 @@ try {
         $prompt = '';
         try { $prompt = trim((string)($call('CALL sp_ia_prompt_obter(:c,:i)', ['c' => 'LEGISLACAO_GRUPO_PALAVRAS', 'i' => (string)($_SESSION['idioma'] ?? 'pt')])[0]['prompt'] ?? '')); } catch (Throwable) {}
         if ($prompt === '') $prompt = 'Gere de 3 a 8 palavras-chave curtas (1 a 3 palavras) que identifiquem o TEMA da obrigação desta lei, para achar leis parecidas; evite palavras genéricas. Retorne só JSON: {"nome_grupo":"...","palavras":["..."],"confianca":0}.';
+        $outros = $gruposDaLei($leg, 0); $usadas = [];
+        foreach ($outros as $g) foreach ($g['palavras'] as $pp) $usadas[$norm($pp)] = $pp;
+        if ($outros) $prompt .= "\n\nEsta lei já tem estes grupos: " . implode('; ', array_map(static fn($g) => $g['nome'], $outros)) . ". NÃO repita nenhuma destas palavras-chave: " . implode('; ', array_values($usadas)) . '. Sugira palavras de OUTRO tema da obrigação desta lei, e um nome de grupo diferente dos existentes.';
         $ia = InteligenciaArtificialDocumento::analisar($texto, $prompt, (string)($_SESSION['idioma'] ?? 'pt'));
         $ia = is_array($ia['sugestao'] ?? null) ? $ia['sugestao'] : $ia;
         $pal = array_values(array_unique(array_filter(array_map(static fn($p) => mb_substr(trim((string)$p), 0, 60), (array)($ia['palavras'] ?? [])), static fn($p) => mb_strlen($p) >= 3)));
-        $json(['ok' => true, 'nome' => mb_substr(trim((string)($ia['nome_grupo'] ?? '')), 0, 150), 'palavras' => array_slice($pal, 0, 10)]);
+        $retiradas = array_values(array_filter($pal, static fn($p) => isset($usadas[$norm($p)])));
+        $pal = array_values(array_filter($pal, static fn($p) => !isset($usadas[$norm($p)])));
+        $json(['ok' => true, 'nome' => mb_substr(trim((string)($ia['nome_grupo'] ?? '')), 0, 150), 'palavras' => array_slice($pal, 0, 10), 'retiradas' => $retiradas]);
     }
     if ($acao === 'buscar') {
         $pal = array_slice(array_values(array_filter(array_map(static fn($p) => trim((string)$p), (array)json_decode((string)($_POST['palavras'] ?? '[]'), true)), static fn($p) => mb_strlen($p) >= 3)), 0, 10);
@@ -112,9 +144,16 @@ try {
                 if (!in_array($p, $achadas[$l]['termos'], true)) $achadas[$l]['termos'][] = $p;
             }
         }
+        // leis já em outro grupo desta lei: voltam com o nome do grupo (a tela mostra bloqueadas)
+        $outros = $gruposDaLei($leg, (int)($_POST['id'] ?? 0)); $emGrupo = []; $usadas = [];
+        foreach ($outros as $g) { foreach (array_keys($g['leis']) as $l) if ($l !== $leg) $emGrupo[$l] ??= $g['nome']; foreach ($g['palavras'] as $pp) $usadas[$norm($pp)] ??= $g['nome']; }
+        foreach ($achadas as $l => &$a) if (isset($emGrupo[$l])) $a['grupo'] = $emGrupo[$l];
+        unset($a);
+        $repetidas = [];
+        foreach ($pal as $p) if (isset($usadas[$norm($p)])) $repetidas[] = ['palavra' => $p, 'grupo' => $usadas[$norm($p)]];
         $lista = array_values($achadas);
-        usort($lista, static fn($a, $b) => [count($b['termos']), $a['codigo']] <=> [count($a['termos']), $b['codigo']]);
-        $json(['ok' => true, 'leis' => array_slice($lista, 0, 300), 'total' => count($lista)]);
+        usort($lista, static fn($a, $b) => [isset($a['grupo']), count($b['termos']), $a['codigo']] <=> [isset($b['grupo']), count($a['termos']), $b['codigo']]);
+        $json(['ok' => true, 'leis' => array_slice($lista, 0, 300), 'total' => count($lista), 'repetidas' => $repetidas, 'em_grupo' => array_map(static fn($l, $n) => ['leg' => $l, 'grupo' => $n], array_keys($emGrupo), array_values($emGrupo))]);
     }
     if (!$podeEditar) $json(['ok' => false, 'message' => $T('sem_editar', ['pt' => 'Seu perfil não pode alterar Requisitos legais.', 'en' => 'Your profile cannot edit Legal requirements.', 'es' => 'Su perfil no puede editar Requisitos legales.'])], 403);
 
@@ -124,6 +163,9 @@ try {
         if ($nome === '') $json(['ok' => false, 'message' => $T('nome', ['pt' => 'Informe o nome do grupo.', 'en' => 'Enter the group name.', 'es' => 'Informe el nombre del grupo.'])], 422);
         $leis = array_values(array_unique(array_filter(array_map('intval', (array)json_decode((string)($_POST['leis'] ?? '[]'), true)))));
         if (count($leis) < 2) $json(['ok' => false, 'message' => $T('minimo', ['pt' => 'Um grupo precisa de pelo menos 2 leis.', 'en' => 'A group needs at least 2 laws.', 'es' => 'Un grupo necesita al menos 2 leyes.'])], 422);
+        $emGrupo = [];
+        foreach ($gruposDaLei($leg, $id) as $g) foreach (array_keys($g['leis']) as $l) if ($l !== $leg && in_array($l, $leis, true)) $emGrupo[] = $g['nome'];
+        if ($emGrupo) $json(['ok' => false, 'message' => str_replace('{g}', implode(', ', array_unique($emGrupo)), $T('lei_em_outro', ['pt' => 'Há leis que já estão em outro grupo desta lei ({g}). Desmarque-as e grave de novo.', 'en' => 'Some laws are already in another group of this law ({g}). Unmark them and save again.', 'es' => 'Hay leyes que ya están en otro grupo de esta ley ({g}). Desmárquelas y guarde de nuevo.']))], 422);
         $dados = ['NOME' => $nome, 'PALAVRAS_CHAVE' => mb_substr(trim((string)($_POST['palavras'] ?? '')), 0, 2000), 'ORIGEM' => ((string)($_POST['origem'] ?? '') === 'IA') ? 'IA' : 'MANUAL'];
         if ($id > 0) $call('CALL sp_crud_update(:t,:k,:d)', ['t' => 'legislacao_grupo', 'k' => json_encode(['CODGRUPO' => $id]), 'd' => json_encode($dados, JSON_UNESCAPED_UNICODE)]);
         else { $r = $call('CALL sp_crud_insert(:t,:d)', ['t' => 'legislacao_grupo', 'd' => json_encode($dados + ['CODUSUARIO' => $uid ?: null], JSON_UNESCAPED_UNICODE)]); $id = (int)($r[0]['chave_gerada'] ?? 0);

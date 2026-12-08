@@ -49,7 +49,8 @@ function greenPortalRedirectError(string $code): never
     // Migração 343: o link do e-mail de alerta continua valendo depois de um erro de login
     $alerta = max(0, (int)($_POST['abrir_alerta'] ?? 0));
     $empresa = preg_replace('/[^A-Za-z0-9_.-]/', '', (string)($_POST['empresa'] ?? '')) ?? '';
-    header('Location: ' . $greenPortalBaseUrl . '/index.php?erro=' . rawurlencode($code) . ($alerta > 0 ? '&abrir_alerta=' . $alerta . '&empresa=' . rawurlencode($empresa) : ''));
+    $copiaQr = strtoupper(trim((string)($_POST['verificar_copia'] ?? '')));
+    header('Location: ' . $greenPortalBaseUrl . '/index.php?erro=' . rawurlencode($code) . ($alerta > 0 ? '&abrir_alerta=' . $alerta . '&empresa=' . rawurlencode($empresa) : '') . (preg_match('/^[A-Z0-9]{4}-[A-Z0-9]{4}$/', $copiaQr) ? '&copia=' . $copiaQr : ''));
     exit;
 }
 
@@ -158,6 +159,9 @@ try {
 
     // Migração 343: veio do link "Abrir no portal" do e-mail de alerta: a tela do alerta abre como aba
     $abrirAlerta = max(0, (int)($_POST['abrir_alerta'] ?? 0));
+    // 08/12/2026: veio do QR de uma cópia controlada → volta direto para a verificação da cópia
+    $copiaQr = strtoupper(trim((string)($_POST['verificar_copia'] ?? '')));
+    if (preg_match('/^[A-Z0-9]{4}-[A-Z0-9]{4}$/', $copiaQr)) { header('Location: ' . $greenPortalBaseUrl . '/principal/verificar_copia.php?c=' . $copiaQr); exit; }
     header('Location: ' . $greenPortalBaseUrl . '/principal/main.php' . ($abrirAlerta > 0 ? '?abrir_alerta=' . $abrirAlerta : ''));
     exit;
 } catch (Throwable $exception) {

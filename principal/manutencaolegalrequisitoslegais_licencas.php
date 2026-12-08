@@ -9,6 +9,9 @@ $_GET['filtros'] = json_encode([
 ]);
 
 ManutencaoLegalCadastroGrid::render([
+    // 08/12/2026: o que é a tela e o que fazer quando não há nada vinculado
+    'intro' => ['pt' => 'Licenças que comprovam o atendimento deste requisito legal nesta unidade. Cada licença vinculada conta como evidência na situação do requisito.', 'en' => 'Licenses that prove compliance with this legal requirement at this unit. Each linked license counts as evidence in the requirement status.', 'es' => 'Licencias que demuestran el cumplimiento de este requisito legal en esta unidad. Cada licencia vinculada cuenta como evidencia en la situación del requisito.'],
+    'empty_message' => ['pt' => 'Nenhuma licença vinculada a este requisito nesta unidade. Para vincular, clique em + (Novo), escolha uma licença já cadastrada e clique em ✓ (Salvar). Para cadastrar uma licença nova, use a tela Licenças.', 'en' => 'No license linked to this requirement at this unit. To link one, click + (New), choose a registered license and click ✓ (Save). To register a new license, use the Licenses screen.', 'es' => 'Ninguna licencia vinculada a este requisito en esta unidad. Para vincular, haga clic en + (Nuevo), elija una licencia registrada y haga clic en ✓ (Guardar). Para registrar una licencia nueva, use la pantalla Licencias.'],
     'context_crud' => true,
     'context_crud_keys' => ['CODLEGISLACAO', 'CODUNIDADE'],
     'menu' => 'REQUISITOS_LEGAIS',

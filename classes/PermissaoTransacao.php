@@ -12,7 +12,9 @@ final class PermissaoTransacao
         // 23/11/2026: Administração › Unidades trabalha com as unidades de todas as empresas migradas (só o ADMINISTRADOR)
         'ADMINISTRACAO_UNIDADES',
         // 24/11/2026: Manutenção Legal › Atualização do Access (migração 404)
-        'ATUALIZACAO_ACCESS'];
+        'ATUALIZACAO_ACCESS',
+        // 08/12/2026: Manutenção Legal › Categorias de leis (migração 456; catálogo central, só o ADMINISTRADOR mantém)
+        'LEGISLACAO_CATEGORIAS'];
 
     public static function obter(string $codigo): array
     {

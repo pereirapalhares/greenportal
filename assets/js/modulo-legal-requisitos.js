@@ -38,6 +38,8 @@
                 var code = $.trim($cell.text());
                 if (!code) return;
                 $cell.prepend($('<button>', { type: 'button', class: 'btn btn-link btn-sm p-0 me-1 legislation-code-icon', 'data-open-legislacao-pdf': '', title: T('modulolegal_requisitoslegais.dica.texto_norma', 'Texto da Norma'), 'aria-label': T('modulolegal_requisitoslegais.dica.abrir_texto_norma', 'Abrir Texto da Norma') }).append($('<i>', { class: 'bi bi-file-earmark-pdf' })));
+                // 08/12/2026: segundo link na coluna da lei — abre o Padrão (o mesmo do olho da coluna Padrão)
+                $cell.find('[data-open-legislacao-pdf]').first().after($('<button>', { type: 'button', class: 'btn btn-link btn-sm p-0 me-1 legislation-code-icon', 'data-open-padrao-linha': '', title: T('modulolegal_requisitoslegais.dica.ler_padrao', 'Ler Padrão'), 'aria-label': T('modulolegal_requisitoslegais.dica.ler_padrao', 'Ler Padrão') }).append($('<i>', { class: 'bi bi-eye' })));
             });
         }
         function savePreferences() {
@@ -63,7 +65,7 @@
         function updateControlButton() { var dirty = false; $table.find('[data-control-field]').each(function () { if (String($(this).val() || '') !== String($(this).attr('data-original-value') || '')) dirty = true; }); $fragment.find('[data-confirm-requisitos]').prop('disabled', !dirty || $fragment.find('[data-confirm-requisitos]').attr('data-permission-locked') === '1'); }
         $table.on('change', '[data-control-field]', function () { var $row = $(this).closest('tr'), dirty = String($(this).val() || '') !== String($(this).attr('data-original-value') || ''); $row.toggleClass('row-pending-edit', dirty); updateControlButton(); });
         $table.on('click', 'tbody tr', function () { $table.find('tbody tr').removeClass('selected'); $(this).addClass('selected'); updateButtons(); });
-        $fragment.on('click', '[data-open-requisito-popup]', function () { var $row = $table.find('tbody tr.selected'), leg = $.trim($row.find('[data-column="CODLEGISLACAO"]').text()), unit = $.trim($row.find('[data-column="CODUNIDADE"]').text()), code = $.trim($row.find('[data-column="CODIGO"]').text()) || leg, pages = { situacao: 'manutencaolegalrequisitoslegais_situacao.php', licencas: 'manutencaolegalrequisitoslegais_licencas.php', controles: 'manutencaolegalrequisitoslegais_controles.php', medicaomonitoramento: 'manutencaolegalrequisitoslegais_medicaomonitoramento.php', checklist: 'manutencaolegalrequisitoslegais_checklist.php', alteracoes: 'manutencaolegalrequisitoslegais_alteracoes.php', homologacao: 'manutencaolegalrequisitoslegais_homologacao.php' }, page = pages[String($(this).data('open-requisito-popup') || '')]; if (!$row.length || !leg || !page) return; var host = window.parent && window.parent.GreenPortalPopups ? window.parent : window, frame = host.jQuery('<iframe>', { style: 'width:100%;height:100%;border:0;display:block;' }).attr('src', new URL(page + '?CODLEGISLACAO=' + encodeURIComponent(leg) + '&CODUNIDADE=' + encodeURIComponent(unit), window.location.href).toString()); if (host.GreenPortalPopups) host.GreenPortalPopups.transacao({ titulo: String($(this).attr('title') || '') + ' - ' + code, conteudo: frame }); });
+        $fragment.on('click', '[data-open-requisito-popup]', function () { var $row = $table.find('tbody tr.selected'), leg = $.trim($row.find('[data-column="CODLEGISLACAO"]').text()), unit = $.trim($row.find('[data-column="CODUNIDADE"]').text()), code = $.trim($row.find('[data-column="CODIGO"]').text()) || leg, unitName = $.trim($row.find('[data-column="UNIDADE"]').text()), pages = { situacao: 'manutencaolegalrequisitoslegais_situacao.php', licencas: 'manutencaolegalrequisitoslegais_licencas.php', controles: 'manutencaolegalrequisitoslegais_controles.php', medicaomonitoramento: 'manutencaolegalrequisitoslegais_medicaomonitoramento.php', checklist: 'manutencaolegalrequisitoslegais_checklist.php', alteracoes: 'manutencaolegalrequisitoslegais_alteracoes.php', homologacao: 'manutencaolegalrequisitoslegais_homologacao.php' }, page = pages[String($(this).data('open-requisito-popup') || '')]; if (!$row.length || !leg || !page) return; var host = window.parent && window.parent.GreenPortalPopups ? window.parent : window, frame = host.jQuery('<iframe>', { style: 'width:100%;height:100%;border:0;display:block;' }).attr('src', new URL(page + '?CODLEGISLACAO=' + encodeURIComponent(leg) + '&CODUNIDADE=' + encodeURIComponent(unit), window.location.href).toString()); if (host.GreenPortalPopups) host.GreenPortalPopups.transacao({ titulo: String($(this).attr('title') || '') + ' — ' + code + (unitName ? ' · ' + unitName : ''), conteudo: frame }); });
         $fragment.on('click', '[data-confirm-requisitos]', function () {
             var $button = $(this), rows = [];
             $table.find('tbody tr').each(function () { var $row = $(this), $field = $row.find('[data-control-field]'), value = String($field.val() || ''), oldValue = String($field.attr('data-original-value') || ''); if (!$field.length || value === oldValue) return; rows.push({ CODLEGISLACAO: $row.find('[data-column="CODLEGISLACAO"]').text().trim(), CODUNIDADE: $row.find('[data-column="CODUNIDADE"]').text().trim(), PODER: value, PODER_ANTERIOR: oldValue }); });
@@ -77,11 +79,122 @@
             if (window.gpPedirJustificativa) { window.gpPedirJustificativa(T('modulolegal_requisitoslegais.confirmacao.nivel', idioma === 'en' ? 'Confirm the control level changes?' : (idioma === 'es' ? '¿Confirmar los cambios del nivel de control?' : 'Confirmar as alterações do nível de controle?')), confirmar); return; }
             if (popup) popup.mensagem({ titulo: T('comum.confirmacao.titulo', idioma === 'en' ? 'Confirmation' : (idioma === 'es' ? 'Confirmación' : 'Confirmação')), mensagem: T('modulolegal_requisitoslegais.confirmacao.nivel', idioma === 'en' ? 'Confirm the control level changes?' : (idioma === 'es' ? '¿Confirmar los cambios del nivel de control?' : 'Confirmar as alterações do nível de controle?')), icone: 'bi-question-circle', confirmar: confirmar }); else confirmar();
         });
+        $fragment.on('click', '[data-open-padrao-linha]', function (event) { event.preventDefault(); event.stopPropagation(); installPatternIcons(); var $b = $(this).closest('tr').find('td[data-column="PADRAO"] [data-open-padrao]').first(); if ($b.length) $b.trigger('click'); });
         $fragment.on('click', '[data-open-padrao]', function (event) { event.stopPropagation(); var $cell = $(this).closest('td'), text = String($cell.data('padrao-texto') || $cell.text()).trim(), code = $.trim($cell.closest('tr').find('[data-column="CODIGO"]').text()), $modal = $('#requisitosPadraoModal'); if (!$modal.length) $modal = $('<div class="modal fade requisitos-modal-90" id="requisitosPadraoModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header py-2"><h5 class="modal-title" data-requisitos-padrao-titulo></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><textarea class="form-control" readonly data-requisitos-padrao-texto></textarea></div></div></div></div>').appendTo('body'); $modal.find('[data-requisitos-padrao-titulo]').text(T('modulolegal_requisitoslegais.coluna.PADRAO', 'Padrão') + (code ? ' - ' + code : '')); $modal.find('[data-requisitos-padrao-texto]').val(text); bootstrap.Modal.getOrCreateInstance($modal[0]).show(); });
         $fragment.on('click', '[data-open-legislacao-pdf]', function (event) { event.stopPropagation(); var code = $.trim($(this).closest('tr').find('[data-column="CODIGO"]').text()); if (!code) return; var url = 'legislacao_pdf.php?codigo=' + encodeURIComponent(code), $modal = $('#requisitosPdfModal'); if (!$modal.length) $modal = $('<div class="modal fade requisitos-modal-90" id="requisitosPdfModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Texto da Lei: ' + $('<div>').text(code).html() + '</h5><a class="btn btn-sm btn-outline-primary" data-requisitos-pdf-download download title="Baixar PDF"><i class="bi bi-download"></i></a><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body p-0"><iframe data-requisitos-pdf-frame style="width:100%;height:100%;border:0"></iframe></div></div></div></div>').appendTo('body'); $modal.find('[data-requisitos-pdf-download]').attr('href', url).end().find('[data-requisitos-pdf-frame]').attr('src', url); bootstrap.Modal.getOrCreateInstance($modal[0]).show(); });
         $fragment.on('click', '[data-open-questionnaire]', function () { var $row = $table.find('tbody tr.selected'), leg = $.trim($row.find('[data-column="CODLEGISLACAO"]').text()), unit = $.trim($row.find('[data-column="CODUNIDADE"]').text()); if (!$row.length || !leg) return; var host = window.parent && window.parent.GreenPortalPopups ? window.parent : window, title = String($(this).attr('title') || T('modulolegal_requisitoslegais.botao.questionario', 'Questionário Legal')), url = (host.greenPortalBaseUrl || '') + '/principal/questionario_execucao.php?contexto=LEGAL&filtros=' + encodeURIComponent(JSON.stringify({ CODLEGISLACAO: leg, CODUNIDADE: unit })); if (host.GreenPortalPopups && host.jQuery) { var frame = host.jQuery('<iframe>', { title: title, style: 'width:100%;height:100%;border:0;display:block;' }).attr('src', url); host.GreenPortalPopups.transacao({ titulo: title, conteudo: frame }); } else window.open(url, '_blank'); });
-        $fragment.on('gridPageLoaded', function () { apply(); updateButtons(); updateControlButton(); });
-        apply(); updateButtons(); updateControlButton();
+        // 08/12/2026: cada coluna de situação diz de onde vem (dica no título) e % / Risco vazios dizem por quê
+        var lgReq = String(document.documentElement.lang || 'pt').slice(0, 2).toLowerCase(), L3 = function (pt, en, es) { return lgReq === 'en' ? en : (lgReq === 'es' ? es : pt); };
+        var dicasCol = {
+            CODIGO: T('modulolegal_requisitoslegais.dica.CODIGO', L3('Código da lei. O ícone do olho no Padrão abre o texto da lei.', 'Law code. The eye icon in Standard opens the law text.', 'Código de la ley. El ícono del ojo en Patrón abre el texto de la ley.')),
+            ATENDIDO: T('modulolegal_requisitoslegais.dica.ATENDIDO', L3('Atendimento DECLARADO pelo responsável na avaliação (Situação). É a opinião de quem avaliou.', 'Compliance DECLARED by the person responsible in the review (Status).', 'Cumplimiento DECLARADO por el responsable en la evaluación (Situación).')),
+            SITUACAO_CALCULADA: T('modulolegal_requisitoslegais.dica.SITUACAO_CALCULADA', L3('Situação CALCULADA pelo sistema a partir das evidências vinculadas (licenças, medições, treinamentos, infraestrutura, controles, fornecedores). "Sem evidências vinculadas" = nada foi associado ao requisito ainda.', 'Status CALCULATED by the system from the linked evidence (licenses, measurements, training, infrastructure, controls, suppliers). "No linked evidence" = nothing associated yet.', 'Situación CALCULADA por el sistema a partir de las evidencias vinculadas. "Sin evidencias vinculadas" = aún no se asoció nada.')),
+            DIVERGENCIA: T('modulolegal_requisitoslegais.dica.DIVERGENCIA', L3('"Sim" quando o atendimento declarado é diferente do calculado pelas evidências. Confira as evidências ou revise a avaliação.', '"Yes" when declared compliance differs from the calculated one. Check the evidence or review the assessment.', '"Sí" cuando el cumplimiento declarado difiere del calculado. Revise las evidencias o la evaluación.')),
+            SITUACAO_CONSOLIDADA: T('modulolegal_requisitoslegais.dica.SITUACAO_CONSOLIDADA', L3('Situação final usada nos relatórios e painéis, juntando o declarado e o calculado.', 'Final status used in reports and dashboards, combining declared and calculated.', 'Situación final usada en informes y paneles, combinando lo declarado y lo calculado.')),
+            PCT_ATENDIMENTO: T('modulolegal_requisitoslegais.dica.PCT_ATENDIMENTO', L3('Percentual dos itens de evidência atendidos. Vazio = ainda não há evidência vinculada para calcular.', 'Share of evidence items met. Empty = no linked evidence to calculate yet.', 'Porcentaje de ítems de evidencia atendidos. Vacío = aún no hay evidencia vinculada.')),
+            RISCO_REQUISITO: T('modulolegal_requisitoslegais.dica.RISCO_REQUISITO', L3('Risco do requisito (severidade × probabilidade dos itens). Vazio = os itens ainda não têm risco avaliado (botão Situação).', 'Requirement risk (severity × probability of the items). Empty = items not risk-assessed yet (Status button).', 'Riesgo del requisito (severidad × probabilidad). Vacío = ítems aún sin riesgo evaluado (botón Situación).'))
+        };
+        var vazioTxt = { PCT_ATENDIMENTO: L3('sem evidência', 'no evidence', 'sin evidencia'), RISCO_REQUISITO: L3('não avaliado', 'not assessed', 'no evaluado') };
+        function explicarColunas() {
+            Object.keys(dicasCol).forEach(function (c) { $table.find('thead th[data-column="' + c + '"]').attr('title', dicasCol[c]); });
+            Object.keys(vazioTxt).forEach(function (c) { $table.find('tbody td[data-column="' + c + '"]').each(function () { var $td = $(this); if ($.trim($td.text()) === '' && !$td.find('input, select').length) $td.html('<span class="text-muted fst-italic" style="font-size:11px">' + vazioTxt[c] + '</span>').attr('title', dicasCol[c]); }); });
+        }
+        // 08/12/2026 (fase 3 da análise de usabilidade): "Próximo passo" em cada linha, atalhos de foco e aviso de seleção
+        var TXP = {
+            col: L3('Próximo passo', 'Next step', 'Próximo paso'),
+            col_d: L3('O que falta fazer neste requisito. Clique para ir direto à tela certa.', 'What is missing for this requirement. Click to go to the right screen.', 'Lo que falta en este requisito. Haga clic para ir a la pantalla correcta.'),
+            resp: L3('Definir o responsável', 'Assign the person responsible', 'Definir el responsable'),
+            avaliar: L3('Avaliar o atendimento', 'Assess compliance', 'Evaluar el cumplimiento'),
+            evid: L3('Vincular evidência', 'Link evidence', 'Vincular evidencia'),
+            div: L3('Revisar a divergência', 'Review the divergence', 'Revisar la divergencia'),
+            crit: L3('Tratar pendências críticas', 'Handle critical issues', 'Tratar pendientes críticos'),
+            risco: L3('Avaliar o risco dos itens', 'Assess item risk', 'Evaluar el riesgo de los ítems'),
+            ok: L3('Em dia', 'Up to date', 'Al día'),
+            ev_msg: L3('Escolha em ASSOCIAÇÕES (botões destacados) o tipo de evidência deste requisito: Licenças, Medição, Treinamentos, Infraestrutura, Controles ou Fornecedores.', 'Choose in ASSOCIATIONS (highlighted buttons) the evidence type: Licenses, Measurement, Training, Infrastructure, Controls or Suppliers.', 'Elija en ASOCIACIONES (botones destacados) el tipo de evidencia: Licencias, Medición, Capacitaciones, Infraestructura, Controles o Proveedores.'),
+            escolhido: L3('Requisito escolhido:', 'Selected requirement:', 'Requisito elegido:'),
+            sem_meus: L3('Você não é responsável por nenhum requisito nesta empresa.', 'You are not responsible for any requirement in this company.', 'Usted no es responsable de ningún requisito en esta empresa.')
+        };
+        TXP.dica = { resp: L3('Ninguém responde por este requisito. Abra Situação e escolha o responsável.', 'Nobody is responsible. Open Status and choose the person.', 'Nadie responde. Abra Situación y elija el responsable.'),
+            avaliar: L3('O atendimento ainda não foi avaliado. Abra Situação e informe se atende.', 'Compliance not assessed yet. Open Status and inform it.', 'Cumplimiento aún no evaluado. Abra Situación e indíquelo.'),
+            evid: L3('Nada comprova o atendimento. Vincule uma licença, medição, treinamento, infraestrutura, controle ou fornecedor.', 'Nothing proves compliance. Link a license, measurement, training, infrastructure, control or supplier.', 'Nada demuestra el cumplimiento. Vincule una licencia, medición, capacitación, infraestructura, control o proveedor.'),
+            div: L3('O declarado é diferente do calculado pelas evidências. Abra Situação e revise.', 'Declared differs from calculated. Open Status and review.', 'Lo declarado difiere de lo calculado. Abra Situación y revise.'),
+            crit: L3('Há itens críticos. Abra Situação para ver e tratar.', 'There are critical items. Open Status to handle them.', 'Hay ítems críticos. Abra Situación para tratarlos.'),
+            risco: L3('Há itens sem risco avaliado. Abra Situação e avalie severidade × probabilidade.', 'Items without risk assessment. Open Status and assess severity × probability.', 'Ítems sin riesgo evaluado. Abra Situación y evalúe severidad × probabilidad.'),
+            ok: L3('Avaliado, com evidência e sem pendências.', 'Assessed, with evidence and no issues.', 'Evaluado, con evidencia y sin pendientes.') };
+        function cel(tr, c) { return $.trim($(tr).find('td[data-column="' + c + '"]').first().text()); }
+        function semAc(v) { return String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); }
+        function passo(tr) {
+            var resp = cel(tr, 'RESPONSAVEL_IDS').replace(/[,\s]/g, ''), at = semAc(cel(tr, 'ATENDIDO')), calc = semAc(cel(tr, 'SITUACAO_CALCULADA')), div = semAc(cel(tr, 'DIVERGENCIA'));
+            var crit = parseInt(cel(tr, 'PENDENCIAS_CRITICAS'), 10) || 0, semRisco = parseInt(cel(tr, 'ITENS_SEM_RISCO'), 10) || 0;
+            if ($(tr).find('td[data-column="RESPONSAVEL_IDS"]').length && !resp) return 'resp';
+            if (at === '' || at.indexOf('NAO AVALIADO') === 0 || at.indexOf('INDEFINIDO') >= 0) return 'avaliar';
+            if (calc.indexOf('SEM EVID') === 0) return 'evid';
+            if (div === 'SIM') return 'div';
+            if (crit > 0) return 'crit';
+            if (semRisco > 0) return 'risco';
+            return 'ok';
+        }
+        // 08/12/2026: coluna "Próximo passo" retirada a pedido do usuário (a barra Etapas do processo já indica o que falta)
+        function proximosPassos() { $table.find('.req-prox-col').remove(); }
+        $table.on('click', '[data-req-prox]', function (ev) {
+            ev.preventDefault(); ev.stopPropagation();
+            var k = $(this).data('req-prox'), $tr = $(this).closest('tr');
+            $tr.trigger('click');
+            window.setTimeout(function () {
+                if (k === 'evid') {
+                    var $g = $fragment.find('[data-req-grupo="correlacionamentos"]').first();
+                    $g.removeClass('req-grupo-destaque'); void ($g[0] && $g[0].offsetWidth); $g.addClass('req-grupo-destaque');
+                    $fragment.find('[data-req-aviso-selecao]').removeClass('ok').html('<i class="bi bi-arrow-up-circle me-1"></i>' + TXP.ev_msg);
+                } else $fragment.find('[data-open-requisito-popup="situacao"]').first().trigger('click');
+            }, 60);
+        });
+        // aviso de seleção: diz qual requisito está escolhido
+        function avisoSelecao() {
+            var $sel = $table.find('tbody tr.selected').first(), $av = $fragment.find('[data-req-aviso-selecao]');
+            if ($sel.length) $av.addClass('ok').html('<i class="bi bi-hand-index-thumb me-1"></i>' + TXP.escolhido + ' <b>' + $('<i>').text(cel($sel[0], 'CODIGO')).html() + '</b> · ' + $('<i>').text(cel($sel[0], 'UNIDADE')).html());
+        }
+        $table.on('click', 'tbody tr', function () { window.setTimeout(avisoSelecao, 0); });
+        // atalhos de foco (usam os mesmos filtros da tela)
+        var focoCampos = { meus: '#requisitosResponsavel', sem_evidencia: '#requisitosSemEvidencia', nao_avaliado: '[data-column-filter="ATENDIDO"]', divergencia: '[data-column-filter="DIVERGENCIA"]' };
+        function focoValor(k) {
+            if (k === 'meus') return ',' + String($fragment.data('usuario-atual') || '') + ',';
+            if (k === 'sem_evidencia') return '1';
+            var $s = $fragment.find(focoCampos[k]).first(), alvo = k === 'divergencia' ? 'SIM' : 'NAO AVALIADO', v = '';
+            $s.find('option').each(function () { if (semAc($(this).val()).indexOf(alvo) === 0 || semAc($(this).text()).indexOf(alvo) === 0) { v = $(this).val(); return false; } });
+            return v;
+        }
+        function focoAtivo() { $fragment.find('[data-req-foco]').each(function () { var k = $(this).data('req-foco'); if (k === 'limpar') return; var $c = $fragment.find(focoCampos[k]).first(); $(this).toggleClass('ativo', !!$c.length && String($c.val() || '') !== '' && String($c.val()) === focoValor(k)); }); }
+        $fragment.on('click', '[data-req-foco]', function () {
+            var k = $(this).data('req-foco'), $ult = null;
+            if (k !== 'limpar') { var v = focoValor(k), $c = $fragment.find(focoCampos[k]).first(); if (!$c.length || !v || !$c.find('option').filter(function () { return String($(this).val()) === v; }).length) { if (k === 'meus') $fragment.find('[data-req-aviso-selecao]').removeClass('ok').text(TXP.sem_meus); return; } }
+            Object.keys(focoCampos).forEach(function (f) { var $c = $fragment.find(focoCampos[f]).first(); if (!$c.length) return; var novo = f === k ? focoValor(f) : ''; if (String($c.val() || '') !== novo) { $c.val(novo); $ult = $c; } });
+            if ($ult) $ult.trigger('change');
+            focoAtivo();
+        });
+        // 08/12/2026 (fase 4): estrelas na coluna Lei quando há análise de IA com sugestões esperando decisão
+        var iaTxt = L3('Análise de IA com {n} sugestão(ões) esperando sua decisão. Clique para ver e aprovar ou rejeitar.', 'AI analysis with {n} suggestion(s) waiting for your decision. Click to review.', 'Análisis de IA con {n} sugerencia(s) esperando su decisión. Haga clic para revisar.');
+        function iaPendentes() {
+            var legs = [];
+            $table.find('tbody > tr[data-key]').each(function () { var l = cel(this, 'CODLEGISLACAO'); if (/^\d+$/.test(l) && legs.indexOf(l) < 0) legs.push(l); });
+            if (!legs.length) return;
+            fetch(new URL('api/requisito_associacoes.php?acao=ia&legs=' + legs.join(','), window.location.href).toString(), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+                if (!j || !j.ok) return;
+                $table.find('tbody > tr[data-key]').each(function () {
+                    var x = (j.ia || {})[cel(this, 'CODLEGISLACAO')], $c = $(this).find('td[data-column="CODIGO"]').first();
+                    $c.find('.req-ia').remove();
+                    if (x && x.pend > 0) $c.append($('<button type="button" class="req-ia" style="border:0;background:transparent;padding:0 0 0 4px;color:#d4a017" data-req-ia-sol="' + x.sol + '"><i class="bi bi-stars"></i></button>').attr('title', iaTxt.replace('{n}', x.pend)));
+                });
+            }).catch(function () { /* sem ícone */ });
+        }
+        $table.on('click', '[data-req-ia-sol]', function (ev) {
+            ev.preventDefault(); ev.stopPropagation();
+            var sol = $(this).data('req-ia-sol'), url = new URL('ia_potenciais_resultado.php?codsolicitacao=' + encodeURIComponent(sol), window.location.href).toString(), host = window.parent && window.parent.GreenPortalPopups ? window.parent : window;
+            if (host.GreenPortalPopups && host.jQuery) host.GreenPortalPopups.transacao({ titulo: L3('Análises de IA (potenciais)', 'AI analyses (potentials)', 'Análisis de IA (potenciales)') + ' — ' + cel($(this).closest('tr')[0], 'CODIGO'), conteudo: host.jQuery('<iframe>', { style: 'width:100%;height:100%;border:0;display:block;' }).attr('src', url) });
+            else window.open(url, '_blank');
+        });
+        $fragment.on('gridPageLoaded', function () { apply(); updateButtons(); updateControlButton(); explicarColunas(); proximosPassos(); focoAtivo(); avisoSelecao(); iaPendentes(); });
+        apply(); updateButtons(); updateControlButton(); explicarColunas(); proximosPassos(); focoAtivo(); iaPendentes();
+        window.setTimeout(proximosPassos, 600);
     });
 }(jQuery));
 (function($){

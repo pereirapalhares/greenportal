@@ -9,6 +9,9 @@ $_GET['filtros'] = json_encode([
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
 ManutencaoLegalCadastroGrid::render([
+    // 08/12/2026: o que é a tela e o que fazer quando não há nada vinculado
+    'intro' => ['pt' => 'Documentos de controle (procedimentos, planos, programas, registros) que comprovam o atendimento deste requisito nesta unidade. Cada documento vinculado conta como evidência.', 'en' => 'Control documents (procedures, plans, programs, records) that prove compliance with this requirement at this unit. Each linked document counts as evidence.', 'es' => 'Documentos de control (procedimientos, planes, programas, registros) que demuestran el cumplimiento de este requisito en esta unidad. Cada documento vinculado cuenta como evidencia.'],
+    'empty_message' => ['pt' => 'Nenhum documento de controle vinculado a este requisito nesta unidade. Para vincular, clique em + (Novo), escolha o documento na coluna Controle e clique em ✓ (Salvar). Para cadastrar um documento novo, use Controle de documentos.', 'en' => 'No control document linked to this requirement at this unit. To link one, click + (New), choose the document in the Control column and click ✓ (Save). To register a new document, use Document control.', 'es' => 'Ningún documento de control vinculado a este requisito en esta unidad. Para vincular, haga clic en + (Nuevo), elija el documento en la columna Control y haga clic en ✓ (Guardar). Para registrar un documento nuevo, use Control de documentos.'],
     'context_crud' => true,
     'context_crud_keys' => ['CODLEGISLACAO', 'CODUNIDADE'],
     'association_read_only' => true,

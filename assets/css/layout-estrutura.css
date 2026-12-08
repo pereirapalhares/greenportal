@@ -170,3 +170,25 @@ body.portal-shell[class] .portal-header .user-menu > i { font-size: 12px; opacit
     body.portal-shell[class] .portal-header .sidebar-toggle,
     body.portal-shell[class] .portal-header .header-icon-button { transition: none; }
 }
+
+/* 08/12/2026 (pedido do usuário, referência: login do Portal do Investidor Kinea) — moldura em DEGRADÊ no tom do tema.
+ * Cabeçalho, menu lateral e rodapé no mesmo tom: começa escuro (--gp-frame) à esquerda/no alto e clareia até --gp-frame-fim
+ * à direita, como o fundo do login. Vale para Kinea, Marinho, Verde e Cinza (tokens em design-system.css). */
+.portal-shell, .layout-preview {
+    --ge-ini: var(--gp-frame, #062143); --ge-fim: var(--gp-frame-fim, #2a8fc0);
+    --ge-meio: color-mix(in srgb, var(--ge-ini) 45%, var(--ge-fim));
+    --ge-forte: var(--gp-frame-strong, #fff); --ge-hover: var(--gp-frame-hover, rgba(255, 255, 255, .09));
+    --ge-degrade-h: linear-gradient(90deg, var(--ge-ini) 0%, var(--ge-meio) 50%, var(--ge-fim) 100%);
+    --ge-degrade-v: linear-gradient(180deg, var(--ge-ini) 0%, var(--ge-meio) 55%, var(--ge-fim) 100%);
+}
+body.portal-shell[class] .portal-header { background: var(--ge-degrade-h); border-bottom-color: rgba(255, 255, 255, .10); box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
+body.portal-shell[class] .portal-footer { background: var(--ge-degrade-h); border-top-color: rgba(255, 255, 255, .10); color: var(--ge-icone); }
+body.portal-shell[class] .portal-sidebar { background: var(--ge-degrade-v); border-right-color: rgba(255, 255, 255, .08); }
+body.portal-shell[class] .portal-header .company-chip { background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .18); }
+body.portal-shell[class] .portal-header .alert-badge { border-color: var(--ge-fim); }
+body.portal-shell[class] .portal-sidebar .portal-menu-item:hover,
+body.portal-shell[class] .portal-sidebar .portal-submenu-item:hover { background: var(--ge-hover); }
+body.portal-shell[class] .portal-sidebar .menu-search input { background: rgba(255, 255, 255, .08); }
+body.portal-shell[class] .portal-footer .footer-company span + span { border-left-color: rgba(255, 255, 255, .25); }
+.layout-preview[class] .layout-preview-header, .layout-preview[class] > footer, .layout-preview[class] footer { background: var(--ge-degrade-h); }
+.layout-preview[class] aside { background: var(--ge-degrade-v); }

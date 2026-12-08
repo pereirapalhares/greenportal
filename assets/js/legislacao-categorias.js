@@ -41,13 +41,31 @@
             if (!grupo) return;
             var b = doc.createElement('button');
             b.type = 'button'; b.className = 'btn btn-sm btn-outline-secondary'; b.disabled = true;
-            b.setAttribute('data-legcat-botao', ''); b.title = TX.botao; b.setAttribute('aria-label', TX.botao);
+            b.setAttribute('data-legcat-botao', ''); b.setAttribute('data-req-slot', 'correlacionamentos-10'); /* 08/12/2026: fica no fim do grupo Associações, depois de Grupos de leis */ b.title = TX.botao; b.setAttribute('aria-label', TX.botao);
             b.innerHTML = '<i class="bi bi-tags"></i>';
             grupo.appendChild(b);
-            var atualizar = function () { b.disabled = !frag.querySelector('#requisitosLegaisBatchGrid tbody tr.selected'); };
+            // 08/12/2026: número no botão = categorias que valem para a lei (as da empresa ou, sem elas, as da base central)
+            var ultimo = '', pedido = 0;
+            b.contar = function (forcar) {
+                var l = frag.querySelector('#requisitosLegaisBatchGrid tbody tr.selected'), leg = l ? celula(l, 'CODLEGISLACAO') : '';
+                if (!/^\d+$/.test(leg)) { ultimo = ''; badge(b, null); return; }
+                if (!forcar && leg === ultimo) return;
+                ultimo = leg; var meu = ++pedido;
+                win.fetch(BASE + '/principal/api/legislacao_categorias.php?leg=' + encodeURIComponent(leg), { credentials: 'same-origin', cache: 'no-store' })
+                    .then(function (r) { return r.json(); }).then(function (j) { if (meu === pedido && j && j.ok) badge(b, (j.selecionadas || []).length); }).catch(function () { /* sem número */ });
+            };
+            var atualizar = function () { b.disabled = !frag.querySelector('#requisitosLegaisBatchGrid tbody tr.selected'); b.contar(false); };
             frag.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('tbody tr')) win.setTimeout(atualizar, 0); });
             b.addEventListener('click', function () { var l = frag.querySelector('#requisitosLegaisBatchGrid tbody tr.selected'); if (l) abrir(win, l); });
         });
+    }
+
+    function badge(b, n) {
+        var s = b.querySelector('.gp-assoc-n');
+        b.classList.add('gp-assoc-host'); b.style.position = 'relative';
+        if (n === null) { if (s) s.remove(); return; }
+        if (!s) { s = b.ownerDocument.createElement('span'); s.className = 'gp-assoc-n'; s.setAttribute('aria-hidden', 'true'); b.appendChild(s); }
+        s.textContent = n > 99 ? '99+' : String(n); s.classList.toggle('tem', n > 0);
     }
 
     function abrir(win, linha) {
@@ -83,7 +101,7 @@
             win.fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
                 msg.textContent = (j && j.message) || TX.erro;
                 msg.className = 'small mt-2 ' + (j && j.ok ? 'text-success' : 'text-danger');
-                if (j && j.ok) carregar();
+                if (j && j.ok) { carregar(); var bt = doc.querySelector('[data-legcat-botao]'); if (bt && bt.contar) bt.contar(true); }
             }).catch(function () { msg.textContent = TX.erro; msg.className = 'small mt-2 text-danger'; });
         };
         var carregar = function () {

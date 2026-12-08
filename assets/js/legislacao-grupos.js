@@ -16,7 +16,24 @@
             .attr('title', T('botao2', 'Grupos de leis: agrupar leis parecidas (palavras-chave pela IA) e consultá-las juntas'));
         if (grupo.length) grupo.append($btn); else $f.find('.crud-actions').first().append($btn);
         function sel() { var $r = $t.find('tbody tr.selected'); return $r.length ? { leg: $.trim($r.find('[data-column="CODLEGISLACAO"]').text()), unid: $.trim($r.find('[data-column="CODUNIDADE"]').text()), codigo: $.trim($r.find('[data-column="CODIGO"]').text()), unidade: $.trim($r.find('[data-column="UNIDADE"]').text()) } : null; }
-        function atualizar() { $f.find('[data-legislacao-grupos]').prop('disabled', !sel()); }
+        // 08/12/2026: número no botão = grupos de que a lei selecionada faz parte (mesmo estilo das outras associações)
+        var ultimo = '', pedido = 0;
+        function badge(n) {
+            var $b = $f.find('[data-legislacao-grupos]').addClass('gp-assoc-host').css('position', 'relative'), $s = $b.children('.gp-assoc-n');
+            if (n === null) { $s.remove(); return; }
+            if (!$s.length) $s = $('<span class="gp-assoc-n" aria-hidden="true"></span>').appendTo($b);
+            $s.text(n > 99 ? '99+' : String(n)).toggleClass('tem', n > 0);
+        }
+        function contar(forcar) {
+            var s = sel(); if (!s || !/^\d+$/.test(s.leg)) { ultimo = ''; badge(null); return; }
+            if (!forcar && s.leg === ultimo) return;
+            ultimo = s.leg; var meu = ++pedido;
+            $.ajax({ url: new URL('api/legislacao_grupos.php', window.location.href).toString(), data: { acao: 'qtd', leg: s.leg }, dataType: 'json', cache: false })
+                .done(function (r) { if (meu === pedido && r && r.ok) badge(Number(r.qtd) || 0); });
+        }
+        function atualizar() { $f.find('[data-legislacao-grupos]').prop('disabled', !sel()); contar(false); }
+        // ao fechar o popup dos grupos, recontar (o usuário pode ter criado ou excluído grupos)
+        try { var hd = (window.parent && window.parent.jQuery) ? window.parent.jQuery(window.parent.document) : $(document); hd.on('hidden.bs.modal', function () { if (sel()) contar(true); }); } catch (e) {}
         $t.on('click', 'tbody tr', function () { window.setTimeout(atualizar, 0); });
         $f.on('gridPageLoaded', atualizar);
         $f.on('click', '[data-legislacao-grupos]', function () {

@@ -65,6 +65,9 @@ final class GridAssociacoes
         $cfg = [
             'tipo' => (string)($assoc['tipo'] ?? ''), 'campo' => (string)($assoc['campo'] ?? ''), 'primario' => $primaria, 'menu' => $menu,
             'endpoint' => (string)($assoc['endpoint'] ?? ''),   // 06/12/2026: fonte própria (ex.: NC); vazio = Pesquisa de documentos
+            // 08/12/2026: popup = a seta abre uma tela com todos os relacionamentos ({url, campos:[[param, coluna]], titulo_campo});
+            // contagem = {url, campos}: a seta só aparece nas linhas com algo relacionado
+            'popup' => $assoc['popup'] ?? null, 'contagem' => $assoc['contagem'] ?? null,
             'extras' => array_values(array_map(static fn($x) => [
                 'tipo' => (string)$x['tipo'], 'campo' => (string)$x['campo'],
                 'rotulo' => ($x['rotulo'] ?? '') !== '' ? $tr($x['rotulo']) : (string)($textos['tipo.' . $x['tipo']] ?? $x['tipo']),
@@ -77,7 +80,7 @@ final class GridAssociacoes
 
     public static function assets(): string
     {
-        return '<link href="../assets/css/grid-associacoes.css?v=2" rel="stylesheet"><script src="../assets/js/grid-associacoes.js?v=8"></script>';
+        return '<link href="../assets/css/grid-associacoes.css?v=2" rel="stylesheet"><script src="../assets/js/grid-associacoes.js?v=10"></script>';
     }
 
     private static function textos(): array
@@ -85,6 +88,7 @@ final class GridAssociacoes
         $g = static fn(string $k, string $pt, string $en, string $es): string => IdiomaService::t('comum.associacoes.' . $k, ['pt' => $pt, 'en' => $en, 'es' => $es]);
         return [
             'ver' => $g('ver', 'Ver o que está relacionado a este registro', 'See what is related to this record', 'Ver lo relacionado con este registro'),
+            'relacionados' => $g('relacionados', 'Relacionamentos do requisito', 'Requirement relationships', 'Relaciones del requisito'),
             'expandir_todos' => $g('expandir_todos', 'Expandir / recolher todos da página', 'Expand / collapse all on the page', 'Expandir / contraer todos de la página'),
             'carregando' => $g('carregando', 'Carregando...', 'Loading...', 'Cargando...'),
             'vazio' => $g('vazio', 'Nada relacionado a este registro que o seu perfil possa ver.', 'Nothing related to this record that your profile can see.', 'Nada relacionado con este registro que su perfil pueda ver.'),

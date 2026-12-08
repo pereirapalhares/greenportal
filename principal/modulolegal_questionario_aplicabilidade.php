@@ -39,6 +39,15 @@ $unidade = (int)($_POST['unidade'] ?? $_GET['unidade'] ?? 0);
 if (!isset($unidades[$unidade])) $unidade = (int)(array_key_first($unidades) ?? 0);
 
 $ambitosUnidade = static fn(int $un): array => array_map(static fn($r) => (int)$r['CODAMBITO'], P::sel('vw_ml_aplicab_ambito', ['CODUNIDADE' => $un]));
+// 08/12/2026 (reunião com o Ricardo: "o que âmbito tem a ver com o questionário?"): o usuário não precisa mais escolher os âmbitos.
+// Sem âmbitos gravados, valem Federal + os âmbitos das leis que a unidade já tem (o estado e o município dela). A lista fica
+// recolhida em "Alterar" para quem quiser ajustar; ao salvar as respostas, os âmbitos considerados ficam gravados.
+$ambitosAuto = static function (int $un): array {
+    $r = [];
+    foreach (P::sel('vw_aplicab_ambitos', [], 5000) as $a) if (mb_strtolower(trim((string)$a['DSCAMBITO'])) === 'federal') $r[] = (int)$a['CODAMBITO'];
+    if ($un > 0) foreach (P::sel('vw_modulolegal_requisitos_grid', ['CODUNIDADE' => $un], 50000) as $l) { $c = (int)($l['CODAMBITO'] ?? 0); if ($c > 0) $r[] = $c; }
+    return array_values(array_unique($r));
+};
 $respostas = static function (int $un): array { $o = []; foreach (P::sel('vw_ml_aplicab_resposta', ['CODUNIDADE' => $un], 20000) as $r) $o[(int)$r['CODPALAVRACHAVE']] = (string)$r['RESPOSTA']; return $o; };
 $palavras = static function (): array {
     $o = [];
@@ -94,7 +103,7 @@ if ($ajax) {
             $json(['ok' => true, 'sim' => $sim, 'motivos' => (object)$mot]);
         }
         if ($acao === 'sugestoes') {
-            $amb = $ambitosUnidade($unidade);
+            $amb = $ambitosUnidade($unidade) ?: $ambitosAuto($unidade);
             $sim = array_keys(array_filter($respostas($unidade), static fn($r) => $r === 'S'));
             if (!$amb || !$sim) $json(['ok' => true, 'leis' => [], 'faltam' => !$amb ? 'ambitos' : 'respostas']);
             $ja = [];
@@ -143,7 +152,10 @@ $ambitos = [];
 foreach (P::sel('vw_aplicab_ambitos', [], 5000) as $a) $ambitos[(int)$a['CODAMBITO']] = (string)$a['DSCAMBITO'];
 asort($ambitos, SORT_NATURAL | SORT_FLAG_CASE);
 $marcados = $unidade ? $ambitosUnidade($unidade) : [];
-if (!$marcados) foreach ($ambitos as $c => $n) if (mb_strtolower(trim($n)) === 'federal') $marcados[] = $c;
+$ambAuto = !$marcados;
+if ($ambAuto) $marcados = $ambitosAuto($unidade);
+$nomesMarcados = array_values(array_filter(array_map(static fn($c) => $ambitos[$c] ?? null, $marcados)));
+usort($nomesMarcados, static fn($a, $b) => strcasecmp($a === 'Federal' ? '' : $a, $b === 'Federal' ? '' : $b));
 $resp = $unidade ? $respostas($unidade) : [];
 $pals = $palavras();
 $grupos = [];
@@ -158,10 +170,11 @@ P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade',
 <form class="d-flex gap-2 align-items-center mb-2" method="get"><label class="small fw-semibold"><?= P::e(P::L('Unidade', 'Unit', 'Unidad')) ?></label>
 <select name="unidade" class="form-select form-select-sm" style="max-width:320px" onchange="this.form.submit()"><?php foreach ($unidades as $c => $u): ?><option value="<?= (int)$c ?>"<?= $c === $unidade ? ' selected' : '' ?>><?= P::e($u['nome']) ?></option><?php endforeach; ?></select>
 <span class="small text-muted ms-2" data-qa-resumo></span></form>
-<ul class="nav nav-tabs mb-2"><li class="nav-item"><button type="button" class="nav-link active" data-qa-aba="perguntas">1. <?= P::e(P::L('Âmbitos e perguntas', 'Scopes and questions', 'Ámbitos y preguntas')) ?></button></li>
+<ul class="nav nav-tabs mb-2"><li class="nav-item"><button type="button" class="nav-link active" data-qa-aba="perguntas">1. <?= P::e(P::L('Perguntas', 'Questions', 'Preguntas')) ?></button></li>
 <li class="nav-item"><button type="button" class="nav-link" data-qa-aba="leis">2. <?= P::e(P::L('Leis sugeridas', 'Suggested laws', 'Leyes sugeridas')) ?> <span class="badge text-bg-secondary" data-qa-nleis></span></button></li></ul>
 <section data-qa-painel="perguntas">
-<div class="card mb-2"><div class="card-body py-2"><div class="fw-semibold small mb-1"><?= P::e(P::L('Âmbitos que valem para a unidade', 'Scopes that apply to the unit', 'Ámbitos que valen para la unidad')) ?> <input class="form-control form-control-sm d-inline-block ms-2" style="width:220px" placeholder="<?= P::e(P::L('Filtrar âmbitos…', 'Filter scopes…', 'Filtrar ámbitos…')) ?>" data-qa-filtro-amb data-sem-memoria></div>
+<div class="small text-muted mb-2" data-qa-amb-resumo><i class="bi bi-geo-alt me-1"></i><?= P::e(P::L('As leis sugeridas são só dos âmbitos que valem para esta unidade:', 'Suggested laws only come from the scopes that apply to this unit:', 'Las leyes sugeridas son solo de los ámbitos que valen para esta unidad:')) ?> <strong><?= P::e(implode(' · ', $nomesMarcados) ?: '—') ?></strong><?php if ($ambAuto): ?> <span class="text-muted">(<?= P::e(P::L('definidos pelo sistema: Federal e os âmbitos das leis que a unidade já tem', 'set by the system: Federal and the scopes of the laws the unit already has', 'definidos por el sistema: Federal y los ámbitos de las leyes que la unidad ya tiene')) ?>)</span><?php endif; ?><?php if ($podeResponder): ?> <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" data-qa-amb-alterar><?= P::e(P::L('Alterar', 'Change', 'Cambiar')) ?></button><?php endif; ?></div>
+<div class="card mb-2 d-none" data-qa-amb-card><div class="card-body py-2"><div class="fw-semibold small mb-1"><?= P::e(P::L('Âmbitos que valem para a unidade', 'Scopes that apply to the unit', 'Ámbitos que valen para la unidad')) ?> <input class="form-control form-control-sm d-inline-block ms-2" style="width:220px" placeholder="<?= P::e(P::L('Filtrar âmbitos…', 'Filter scopes…', 'Filtrar ámbitos…')) ?>" data-qa-filtro-amb data-sem-memoria></div>
 <div class="qa-amb small"><?php foreach ($ambitos as $c => $n): ?><label><input type="checkbox" class="form-check-input me-1" value="<?= (int)$c ?>" data-qa-amb<?= in_array($c, $marcados, true) ? ' checked' : '' ?><?= $podeResponder ? '' : ' disabled' ?>><?= P::e($n) ?></label><?php endforeach; ?></div></div></div>
 <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
 <select class="form-select form-select-sm" style="max-width:230px" data-qa-grupo data-sem-memoria><option value=""><?= P::e(P::L('Todos os tipos', 'All types', 'Todos los tipos')) ?> (<?= count($pals) ?>)</option><?php foreach ($grupos as $g => $cs): ?><option value="<?= P::e($g) ?>"><?= P::e($g) ?> (<?= count($cs) ?>)</option><?php endforeach; ?></select>
@@ -236,6 +249,7 @@ P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade',
   ['data-qa-grupo', 'data-qa-mostrar'].forEach(function (s) { raiz.querySelector('[' + s + ']').addEventListener('change', filtrar); });
   raiz.querySelector('[data-qa-busca]').addEventListener('input', filtrar);
   raiz.querySelector('[data-qa-filtro-amb]').addEventListener('input', function () { var t = this.value.toLowerCase(); raiz.querySelectorAll('.qa-amb label').forEach(function (l) { l.classList.toggle('d-none', t !== '' && l.textContent.toLowerCase().indexOf(t) < 0); }); });
+  var btAmb = raiz.querySelector('[data-qa-amb-alterar]'); if (btAmb) btAmb.addEventListener('click', function () { raiz.querySelector('[data-qa-amb-card]').classList.toggle('d-none'); });
   var ambAlterado = false; raiz.querySelectorAll('[data-qa-amb]').forEach(function (c) { c.addEventListener('change', function () { ambAlterado = true; }); });
   var bs = raiz.querySelector('[data-qa-salvar]');
   if (bs) bs.addEventListener('click', function () {
