@@ -80,6 +80,18 @@ foreach ($bancos as $banco) {
         $info['calendario'] = array_keys($calendario);
         foreach ($foraCal as $k => $v) if (!isset($info['fora'][$k])) $info['fora'][$k] = $v;
         $ddl['vw_painel_calendario'] = $calendario ? "CREATE OR REPLACE VIEW `vw_painel_calendario` AS\n" . implode("\nUNION\n", $calendario) : M290Views::vazia('ANO');
+        if ($simular) {
+            // 08/12/2026: quantas partes (UNION) a view tem hoje e quantas terá — só leitura
+            $atuais = [];
+            foreach ($pdo->query("SELECT TABLE_NAME, VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME IN ('vw_painel_prazos', 'vw_painel_aprovacoes', 'vw_painel_calendario')")->fetchAll(PDO::FETCH_NUM) as [$n, $d])
+                $atuais[strtolower((string)$n)] = substr_count(strtolower((string)$d), ' union ') + 1;
+            $info['partes_atual_x_nova'] = [
+                'vw_painel_prazos' => [($atuais['vw_painel_prazos'] ?? 0), count($prazos)],
+                'vw_painel_aprovacoes' => [($atuais['vw_painel_aprovacoes'] ?? 0), count($aprovacoes)],
+                'vw_painel_calendario' => [($atuais['vw_painel_calendario'] ?? 0), count($calendario)],
+            ];
+        }
         if (!$simular) {
             if ($criadas = MigracaoCrud::garantir($pdo)) $info['procedures_crud_criadas'] = $criadas;
             foreach ($ddl as $nome => $sql) {
@@ -144,6 +156,16 @@ final class M290Views
         try { return self::partes($tem, $temLeg, $bancoLeg, $entidades); } finally { self::$cal = false; }
     }
 
+    /**
+     * 08/12/2026: entidades de licença na responsabilidade efetiva. Antes vinham só dos DADOS (DISTINCT ENTIDADE): num banco
+     * ainda sem transferência de licença (ex.: Crown) a parte "_RESP" ficava fora da view, e uma transferência feita depois
+     * não aparecia no painel até a migração rodar de novo. Agora 'li_licencas' (ResponsavelAutomatico::LICENCAS) entra sempre.
+     */
+    private static function entLicenca(array $dosDados): array
+    {
+        return array_values(array_unique(array_merge(['li_licencas'], $dosDados)));
+    }
+
     private static function partes(callable $tem, callable $temLeg, string $bancoLeg, array $entidades): array
     {
         $p = []; $a = []; $fora = [];
@@ -179,7 +201,7 @@ final class M290Views
                 $V = 'l.`DATA_VALIDADE`'; $R = 'l.`DATA_REACAO`';
                 $partes = ['LICENCA' => [$V, $detV, "$fechada AND " . self::janela($V)],
                            'LICENCA_REACAO' => [$R, "CONCAT('Prazo de reação', $unid)", "l.`FAIXA` NOT IN ('EM_PROTOCOLO', 'ENTREGA_REALIZADA') AND " . self::janela($R)]];
-                $el = $resp ? $ent('/licen/i') : [];
+                $el = $resp ? self::entLicenca($ent('/licen/i')) : [];
                 foreach ($partes as $k => [$data, $det, $cond]) {
                     $p[$k] = self::prazo('l.`CODUSUARIO`', 'LICENCA', 'l.`CODLICENCA`', "''", 'l.`LICENCA`', $det, $data, "`vw_dash_licencas` l\n WHERE l.`CODUSUARIO` > 0 AND $cond");
                     if ($el) $p[$k . '_RESP'] = self::prazo('r.`CODUSUARIO_DESTINO`', 'LICENCA', 'l.`CODLICENCA`', "''", 'l.`LICENCA`', $det, $data,
@@ -187,7 +209,7 @@ final class M290Views
                 }
             } else {
             $p['LICENCA'] = self::prazo('l.`CODUSUARIO`', 'LICENCA', 'l.`CODLICENCA`', "''", 'l.`LICENCA`', $detalhe, $prazoLic, "`vw_dash_licencas` l\n WHERE l.`CODUSUARIO` > 0 AND $onde");
-            $el = $resp ? $ent('/licen/i') : [];
+            $el = $resp ? self::entLicenca($ent('/licen/i')) : [];
             if ($el) $p['LICENCA_RESP'] = self::prazo('r.`CODUSUARIO_DESTINO`', 'LICENCA', 'l.`CODLICENCA`', "''", 'l.`LICENCA`', $detalhe, $prazoLic,
                 "`vw_dash_licencas` l\n  JOIN `vw_responsabilidade_efetiva` r ON r.`ENTIDADE` IN (" . $inEnt($el) . ") AND CAST(r.`REGISTRO_ID` AS CHAR) = CAST(l.`CODLICENCA` AS CHAR)\n WHERE $onde");
             }

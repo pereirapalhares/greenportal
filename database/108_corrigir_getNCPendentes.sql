@@ -1,7 +1,7 @@
 -- Correcao da procedure de pendencias do modulo de nao conformidades.
--- Escopo: tenant Modelo / gmodelo_dbp.
-
-USE `gmodelo_dbp`;
+-- Escopo: qualquer banco de empresa. Rodar DENTRO do banco (ex.: aplicar_sql_bancos.ps1 -Arquivo este.sql).
+-- 08/12/2026: sem nome de banco fixo (antes: USE `gmodelo_dbp` e tabelas com o prefixo do banco), igual à correção aplicada
+-- nos 8 bancos; a procedure lê as tabelas do próprio banco onde é criada.
 SET NAMES utf8mb4;
 
 DELIMITER $$
@@ -27,10 +27,10 @@ BEGIN
            DATE_FORMAT(o.data_de_envia_analise_eficacia, '%d/%m/%Y') AS data_de_envia_analise_eficacia,
            IF(getQtdDias_nc_planodeacao(o.codocorrencia, in_codusurio) = 0, 999,
               getQtdDias_nc_planodeacao(o.codocorrencia, in_codusurio)) AS qtdlinhas
-      FROM `gmodelo_dbp`.`nc_indicacao_ocorrencia` AS o
-      INNER JOIN `gmodelo_dbp`.`nc_tipo_de_naoconformidade` AS t
+      FROM `nc_indicacao_ocorrencia` AS o
+      INNER JOIN `nc_tipo_de_naoconformidade` AS t
               ON t.CODTIPONAOCONFORMIDADE = o.CODTIPONAOCONFORMIDADE
-      INNER JOIN `gmodelo_dbp`.`unidades` AS u
+      INNER JOIN `unidades` AS u
               ON u.codunidade = o.codunidade
      WHERE o.etapa <> 'Finalizado'
        AND (
@@ -45,11 +45,11 @@ BEGIN
              AND o.etapa = CONVERT(0x506C616E6F2064652041C3A7C3A36F USING utf8mb4)
              AND EXISTS (
                  SELECT 1
-                   FROM `gmodelo_dbp`.`nc_causas` AS c
+                   FROM `nc_causas` AS c
                   WHERE c.codocorrencia = o.codocorrencia
                     AND NOT EXISTS (
                         SELECT 1
-                          FROM `gmodelo_dbp`.`nc_planodeacao` AS p
+                          FROM `nc_planodeacao` AS p
                          WHERE p.codcausa = c.codcausa
                     )
              ))
@@ -60,8 +60,8 @@ BEGIN
             (o.etapa = CONVERT(0x506C616E6F2064652041C3A7C3A36F USING utf8mb4)
              AND EXISTS (
                  SELECT 1
-                   FROM `gmodelo_dbp`.`nc_causas` AS c
-                   INNER JOIN `gmodelo_dbp`.`nc_planodeacao` AS p
+                   FROM `nc_causas` AS c
+                   INNER JOIN `nc_planodeacao` AS p
                            ON p.codcausa = c.codcausa
                   WHERE c.codocorrencia = o.codocorrencia
                     AND p.CODUSUARIO = in_codusurio
@@ -71,7 +71,7 @@ BEGIN
             (o.etapa = CONVERT(0x506C616E6F2064652041C3A7C3A36F USING utf8mb4)
              AND EXISTS (
                  SELECT 1
-                   FROM `gmodelo_dbp`.`nc_planodeacao` AS p
+                   FROM `nc_planodeacao` AS p
                   WHERE p.codocorrencia = o.codocorrencia
                     AND p.CODUSUARIO = in_codusurio
                     AND p.codusuario IS NOT NULL
@@ -82,13 +82,13 @@ END$$
 
 DELIMITER ;
 
-INSERT INTO `gmodelo_dbp`.`registros_migracao`
+INSERT INTO `registros_migracao`
     (`codigo_migracao`, `origem`, `destino`, `tipo`, `versao`, `status`,
      `quantidade_registros`, `iniciada_em`, `concluida_em`, `detalhes`)
 VALUES
     ('MODULO_NC_108',
      'green_modelo.getNCPendentes',
-     'gmodelo_dbp.getNCPendentes',
+     CONCAT(DATABASE(), '.getNCPendentes'),
      'ESTRUTURA', '1.0.0', 'CONCLUIDA', 0,
      CURRENT_TIMESTAMP, CURRENT_TIMESTAMP,
      JSON_OBJECT('utf8_corrigido', TRUE,

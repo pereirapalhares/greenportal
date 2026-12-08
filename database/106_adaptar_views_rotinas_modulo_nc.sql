@@ -1,8 +1,8 @@
 -- Green Portal - Fase 2 do modulo Gestao de Nao Conformidades.
--- Adapta as rotinas e views legadas para gmodelo_dbp.
+-- Adapta as rotinas e views legadas (green_modelo) para o banco de empresa onde for rodado.
 -- Foreign keys e telas permanecem pendentes.
 
-USE `gmodelo_dbp`;
+-- 08/12/2026: sem USE/nome de banco fixo; rodar dentro do banco de destino. As views saem sem prefixo de banco.
 SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 DELIMITER $$
 
@@ -121,14 +121,14 @@ BEGIN
     read_loop: LOOP
         FETCH views_cursor INTO view_name, view_sql;
         IF done THEN LEAVE read_loop; END IF;
-        SET view_sql = REPLACE(view_sql, '`green_modelo`.', '`gmodelo_dbp`.');
+        SET view_sql = REPLACE(view_sql, '`green_modelo`.', '');
         SET view_sql = REPLACE(view_sql, '`green_modelo_seguranca`.`usuarios_gestor`.', '`usuarios_gestor`.');
         SET view_sql = REPLACE(view_sql, '`green_modelo_seguranca`.`usuarios_responsavel`.', '`usuarios_responsavel`.');
         SET view_sql = REPLACE(view_sql, '`green_modelo_seguranca`.`usuarios_emissor`.', '`usuarios_emissor`.');
-        SET view_sql = REPLACE(view_sql, '`green_modelo_seguranca`.`usuarios_gestor`', '`gmodelo_dbp`.`usuarios` AS `usuarios_gestor`');
-        SET view_sql = REPLACE(view_sql, '`green_modelo_seguranca`.`usuarios_responsavel`', '`gmodelo_dbp`.`usuarios` AS `usuarios_responsavel`');
-        SET view_sql = REPLACE(view_sql, '`green_modelo_seguranca`.`usuarios_emissor`', '`gmodelo_dbp`.`usuarios` AS `usuarios_emissor`');
-        SET @green_nc_view_sql = CONCAT('CREATE OR REPLACE VIEW `gmodelo_dbp`.`', view_name, '` AS ', view_sql);
+        SET view_sql = REPLACE(view_sql, '`green_modelo_seguranca`.`usuarios_gestor`', '`usuarios` AS `usuarios_gestor`');
+        SET view_sql = REPLACE(view_sql, '`green_modelo_seguranca`.`usuarios_responsavel`', '`usuarios` AS `usuarios_responsavel`');
+        SET view_sql = REPLACE(view_sql, '`green_modelo_seguranca`.`usuarios_emissor`', '`usuarios` AS `usuarios_emissor`');
+        SET @green_nc_view_sql = CONCAT('CREATE OR REPLACE VIEW `', view_name, '` AS ', view_sql);
         PREPARE green_nc_view_statement FROM @green_nc_view_sql;
         EXECUTE green_nc_view_statement;
         DEALLOCATE PREPARE green_nc_view_statement;
@@ -141,7 +141,7 @@ DROP PROCEDURE IF EXISTS `__green_migrate_nc_views`$$
 
 DELIMITER ;
 
-INSERT INTO `gmodelo_dbp`.`registros_migracao`
+INSERT INTO `registros_migracao`
     (`codigo_migracao`, `origem`, `destino`, `tipo`, `versao`, `status`,
      `quantidade_registros`, `iniciada_em`, `concluida_em`, `detalhes`)
 VALUES

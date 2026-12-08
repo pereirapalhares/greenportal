@@ -230,12 +230,16 @@
     }
     function rotulos(el) { return [el.textContent, el.getAttribute('title'), el.getAttribute('aria-label'), el.getAttribute('data-bs-original-title'), el.getAttribute('data-tab-title'), el.getAttribute('placeholder'), el.value && /^(button|submit)$/i.test(el.type || '') ? el.value : ''].map(norm).filter(Boolean); }
     var CLICAVEIS = 'button,a,[role=button],[role=tab],.nav-link,label,.form-label,th,summary,input[type=button],input[type=submit],.portal-menu-item,.portal-submenu-item,.workspace-tab,[data-crud-action]';
+    function semConectivos(v) { return String(v || '').replace(/\b(de|da|do|das|dos|a|o|as|os|e|the|of|del|la|el)\b/g, ' ').replace(/\s+/g, ' ').trim(); }
     function porTexto(d, texto, seletor) {
         var alvo = norm(texto); if (!alvo) return null;
+        var alvoSem = semConectivos(alvo);
         var els = Array.prototype.slice.call(d.querySelectorAll(seletor || CLICAVEIS)).filter(visivel), melhor = null, nota = 0;
         els.forEach(function (el) {
             rotulos(el).forEach(function (r) {
                 var n = r === alvo ? 3 : (r.indexOf(alvo) === 0 ? 2 : (r.indexOf(alvo) > 0 && alvo.length > 3 ? 1 : 0));
+                // 08/12/2026: "Data de Avaliação" (guia) acha "Data da avaliação" (tela): compara também sem de/da/do/a/o/e
+                if (!n && alvoSem.length > 3) { var rs = semConectivos(r); n = rs === alvoSem ? 2 : (rs.indexOf(alvoSem) === 0 ? 1 : 0); }
                 if (n > nota || (n === nota && n > 0 && melhor && melhor.contains(el))) { nota = n; melhor = el; }
             });
         });
@@ -500,7 +504,9 @@
     // ------------------------------------------------------------------ voz (08/12/2026, piloto da reunião com o Ricardo)
     // O guia lê o passo em voz alta com a voz do próprio navegador (Web Speech API: sem custo, sem servidor). Piloto só nos guias
     // de VOZ_GUIAS; a escolha (ligada/desligada e velocidade) fica guardada no navegador. Melhoria futura: áudio gerado por IA.
-    var VOZ_GUIAS = ['ml-avaliar-requisito'], vozFalado = '', CHAVE_VOZ = 'gp.ajuda.voz';
+    // 08/12/2026: depois do piloto, a voz vale para TODOS os guias (VOZ_GUIAS = null); para limitar de novo, liste os ids.
+    var VOZ_GUIAS = null, vozFalado = '', CHAVE_VOZ = 'gp.ajuda.voz';
+    function vozNoGuia(id) { return !VOZ_GUIAS || VOZ_GUIAS.indexOf(id) >= 0; }
     function vozCfg() { try { var c = JSON.parse(W.localStorage.getItem(CHAVE_VOZ) || '{}'); return { on: c.on !== false, rate: Number(c.rate) || 1 }; } catch (e) { return { on: true, rate: 1 }; } }
     function vozSalvar(c) { try { W.localStorage.setItem(CHAVE_VOZ, JSON.stringify(c)); } catch (e) {} }
     function vozTem() { return 'speechSynthesis' in W && typeof W.SpeechSynthesisUtterance === 'function'; }
@@ -543,7 +549,7 @@
             + '<select data-gpg-voz-vel title="' + esc(t('voz_velocidade')) + '" aria-label="' + esc(t('voz_velocidade')) + '">' + [0.8, 1, 1.2, 1.4].map(function (r) { return '<option value="' + r + '"' + (Math.abs(r - c.rate) < 0.01 ? ' selected' : '') + '>' + r + 'x</option>'; }).join('') + '</select></div>';
     }
     function vozDepoisRender() {
-        if (!cartao || !estado || estado.min || VOZ_GUIAS.indexOf(estado.id) < 0) { if (!estado || estado.min) vozParar(); return; }
+        if (!cartao || !estado || estado.min || !vozNoGuia(estado.id)) { if (!estado || estado.min) vozParar(); return; }
         var sel = cartao.querySelector('[data-gpg-voz-vel]');
         if (sel && !sel._gp) { sel._gp = 1; sel.addEventListener('change', function () { var c = vozCfg(); c.rate = Number(sel.value) || 1; vozSalvar(c); var g = guia(estado.id); if (g && c.on) vozFalar(vozTextoPasso(g, estado.passo)); }); sel.addEventListener('click', function (e) { e.stopPropagation(); }); }
         var chave = estado.id + '#' + estado.passo;
@@ -572,7 +578,7 @@
         cartao.classList.toggle('is-min', !!estado.min);
         if (fim) {
             cartao.innerHTML = '<div class="gpg-head"><i class="bi bi-compass"></i><strong>' + esc(g.titulo) + '</strong><button type="button" class="gpa-x" data-gpg-sair aria-label="' + esc(t('sair_guia')) + '">×</button></div><div class="gpg-bar"><span style="width:100%"></span></div>'
-                + '<div class="gpg-body">' + (VOZ_GUIAS.indexOf(estado.id) >= 0 ? vozBarra() : '') + '<p class="gpg-text"><i class="bi bi-check2-circle"></i> <strong>' + esc(t('concluido')) + '</strong> ' + esc(t('concluido_txt')) + '</p>' + (g.depois ? '<div class="gpg-see"><strong>' + esc(t('depois')) + '</strong>' + rico(g.depois) + '</div>' : '')
+                + '<div class="gpg-body">' + (vozNoGuia(estado.id) ? vozBarra() : '') + '<p class="gpg-text"><i class="bi bi-check2-circle"></i> <strong>' + esc(t('concluido')) + '</strong> ' + esc(t('concluido_txt')) + '</p>' + (g.depois ? '<div class="gpg-see"><strong>' + esc(t('depois')) + '</strong>' + rico(g.depois) + '</div>' : '')
                 + '<div class="gpa-useful"><span>' + esc(t('util')) + '</span><span><button type="button" data-gpg-util="1" aria-label="👍"><i class="bi bi-hand-thumbs-up"></i></button><button type="button" data-gpg-util="0" aria-label="👎"><i class="bi bi-hand-thumbs-down"></i></button></span></div></div>'
                 + '<div class="gpg-nav"><button type="button" class="gpa-link" data-gpg-ant>← ' + esc(t('voltar')) + '</button><button type="button" class="gpa-btn primary" data-gpg-sair>' + esc(t('fechar')) + '</button></div>';
             return;
@@ -589,7 +595,7 @@
             + (parteIdx >= 0 && ps[parteIdx].quem ? '<div class="gpg-part"><i class="bi bi-person"></i><div>' + esc(t('parte', { n: parteIdx + 1, t: ps.length, p: perfilNome(ps[parteIdx].quem) || ps[parteIdx].quem })) + '</div></div>' : '')
             + '<div class="gpg-label">' + esc(t('passo_de', { n: n + 1, t: total })) + '</div><p class="gpg-text">' + rico(p.texto) + '</p>'
             + (p.ver ? '<div class="gpg-see"><strong><i class="bi bi-eye"></i> ' + esc(t('voce_deve_ver')) + '</strong>' + rico(p.ver) + '</div>' : '')
-            + (VOZ_GUIAS.indexOf(estado.id) >= 0 ? vozBarra() : '')
+            + (vozNoGuia(estado.id) ? vozBarra() : '')
             + '<div class="gpg-msg" data-gpg-msg>' + (!naTela && telaPasso ? rico(t('outra_tela', { t: '**' + nomeMenu(telaPasso) + '**' })) : '') + '</div>'
             + '<div class="gpa-acts">' + (temAlvo(p) ? '<button type="button" class="gpa-btn" data-gpg-mostrar><i class="bi bi-display"></i>' + esc(t('mostre_me')) + '</button>' : '') + (mostrarIr ? '<button type="button" class="gpa-btn" data-gpg-ir><i class="bi bi-arrows-angle-expand"></i>' + esc(t('ir_tela')) + '</button>' : '') + '</div></div>'
             + '<div class="gpg-nav"><button type="button" class="gpa-link" data-gpg-ant' + (n === 0 ? ' disabled' : '') + '>← ' + esc(t('voltar')) + '</button><span>' + (n + 1) + ' / ' + total + '</span><button type="button" class="gpa-btn primary" data-gpg-prox>' + esc(n === total - 1 ? t('concluir') : t('proximo')) + ' →</button></div>';
@@ -626,7 +632,7 @@
         var g = guia(estado.id), p = g && g.passos[estado.passo]; if (!p) return;
         var el = armarEspera(p, true);
         if (el) { msg(''); return; }
-        if (!tentativa && cartao._tela && irPara(cartao._tela)) { msg(t('abrindo')); W.setTimeout(function () { mostrarPasso(1); }, 1800); return; }
+        if (!tentativa && cartao._tela && !telaAtual().modalEl && irPara(cartao._tela)) { msg(t('abrindo')); W.setTimeout(function () { mostrarPasso(1); }, 1800); return; }
         var tj = telaAtual();
         msg(tj && tj.modalEl ? t('fora_janela', { j: tj.titulo }) : t('nao_achei'));
     }
@@ -733,7 +739,7 @@
         demoCartao = D.createElement('section'); demoCartao.className = 'gpa-demo'; demoCartao.setAttribute('role', 'dialog');
         demoCartao.innerHTML = '<div class="gpd-head"><i class="bi bi-play-circle"></i><strong data-gpd-titulo></strong><span class="gpd-tag">' + esc(t('demo')) + '</span><button type="button" class="gpa-x" data-gpd="fechar" title="' + esc(t('fechar')) + '">&times;</button></div>'
             + '<div class="gpd-bar"><span data-gpd-bar></span></div><div class="gpd-body" data-gpd-corpo></div>'
-            + '<div class="gpd-nav"><button type="button" data-gpd="voltar" title="' + esc(t('voltar_passo')) + '"><i class="bi bi-skip-backward-fill"></i></button><button type="button" data-gpd="pausa" title="' + esc(t('pausar')) + '"><i class="bi bi-pause-fill"></i></button><button type="button" data-gpd="avancar" title="' + esc(t('avancar_passo')) + '"><i class="bi bi-skip-forward-fill"></i></button><button type="button" data-gpd="repetir" title="' + esc(t('repetir')) + '"><i class="bi bi-arrow-counterclockwise"></i></button><button type="button" class="gpd-fim" data-gpd="guia" title="' + esc(t('fazer_agora')) + '"><i class="bi bi-compass me-1"></i>' + esc(t('fazer_agora')) + '</button></div>';
+            + '<div class="gpd-nav"><button type="button" data-gpd="voltar" title="' + esc(t('voltar_passo')) + '"><i class="bi bi-skip-backward-fill"></i></button><button type="button" data-gpd="pausa" title="' + esc(t('pausar')) + '"><i class="bi bi-pause-fill"></i></button><button type="button" data-gpd="avancar" title="' + esc(t('avancar_passo')) + '"><i class="bi bi-skip-forward-fill"></i></button><button type="button" data-gpd="repetir" title="' + esc(t('repetir')) + '"><i class="bi bi-arrow-counterclockwise"></i></button>' + (vozTem() ? '<button type="button" data-gpd="voz" title="' + esc(vozCfg().on ? t('voz_desligar') : t('voz_ligar')) + '"><i class="bi ' + (vozCfg().on ? 'bi-volume-up' : 'bi-volume-mute') + '"></i></button>' : '') + '<button type="button" class="gpd-fim" data-gpd="guia" title="' + esc(t('fazer_agora')) + '"><i class="bi bi-compass me-1"></i>' + esc(t('fazer_agora')) + '</button></div>';
         demoCartao.addEventListener('click', cliqueDemo);
         demoCartao.addEventListener('focusin', function (e) { e.stopPropagation(); });
         D.body.appendChild(demoCartao);
@@ -765,6 +771,9 @@
         demoCartao.querySelector('[data-gpd-corpo]').innerHTML = h;
         demoCartao.querySelector('[data-gpd="pausa"]').innerHTML = '<i class="bi ' + (st.pausado ? 'bi-play-fill' : 'bi-pause-fill') + '"></i>';
         var dur = Math.max(5000, Math.min(15000, 3800 + semExemplo(p.texto).length * 38 + (p.ver ? p.ver.length * 20 : 0) + ex.length * 40));
+        // 08/12/2026: a demonstração também fala o passo (mesma voz e controles do guia); o passo dura pelo menos o tempo da fala
+        var falaDemo = t('passo_de', { n: st.i + 1, t: total }) + '. ' + semExemplo(p.texto) + (p.ver ? '. ' + t('voce_deve_ver') + ': ' + p.ver : '');
+        if (vozTem() && vozCfg().on && vozNoGuia(g.id)) { dur = Math.max(dur, Math.round(falaDemo.length * 75 / vozCfg().rate) + 1500); if (!st.pausado) vozFalar(falaDemo); }
         // o cartão sai de cima do item: sobe para o alto da tela se o item estiver atrás dele
         demoCartao.classList.remove('gpd-cima');
         if (el) {
@@ -789,8 +798,10 @@
             + '<div class="gpd-nota">' + esc(t('so_mostra')) + '</div>';
         demoCartao.querySelector('[data-gpd="pausa"]').innerHTML = '<i class="bi bi-play-fill"></i>';
         st.pausado = true;
+        if (vozTem() && vozCfg().on && vozNoGuia(g.id)) vozFalar(t('fim_demo'));
     }
     function pararDemo(manterCartao) {
+        vozParar();
         if (demoEstado) { W.clearTimeout(demoEstado.timer); fecharModalDemo(demoEstado); }
         limparGhost(); limparAnel(); demoEstado = null;
         if (!manterCartao && demoCartao) { demoCartao.remove(); demoCartao = null; }
@@ -799,6 +810,7 @@
         var b = e.target.closest('[data-gpd]'); if (!b || !demoEstado) { if (b && b.getAttribute('data-gpd') === 'fechar') pararDemo(); return; }
         var st = demoEstado, acao = b.getAttribute('data-gpd'), total = st.g.passos.length;
         if (acao === 'fechar') return pararDemo();
+        if (acao === 'voz') { var cvd = vozCfg(); cvd.on = !cvd.on; vozSalvar(cvd); if (!cvd.on) vozParar(); b.innerHTML = '<i class="bi ' + (cvd.on ? 'bi-volume-up' : 'bi-volume-mute') + '"></i>'; b.title = cvd.on ? t('voz_desligar') : t('voz_ligar'); return; }
         if (acao === 'guia') { var id = st.g.id; pararDemo(); iniciar(id); return; }
         if (acao === 'repetir') { st.i = 0; st.pausado = false; return passoDemo(); }
         if (acao === 'voltar') { st.i = Math.max(0, Math.min(st.i, total) - 1); return passoDemo(); }
@@ -806,13 +818,13 @@
         if (acao === 'pausa') {
             if (st.i >= total) { st.i = 0; st.pausado = false; return passoDemo(); }
             if (st.pausado) {
-                st.pausado = false; b.innerHTML = '<i class="bi bi-pause-fill"></i>';
+                st.pausado = false; b.innerHTML = '<i class="bi bi-pause-fill"></i>'; try { if (vozTem()) W.speechSynthesis.resume(); } catch (e2) {}
                 var de = (st.i + 1 - st.resto / st.dur) / total * 100;
                 barraDemo({ de: de, para: (st.i + 1) / total * 100 }, st.resto);
                 st.inicio = Date.now() - (st.dur - st.resto);
                 st.timer = W.setTimeout(function () { if (demoEstado === st) { st.i++; passoDemo(); } }, st.resto);
             } else {
-                st.pausado = true; W.clearTimeout(st.timer); b.innerHTML = '<i class="bi bi-play-fill"></i>';
+                st.pausado = true; W.clearTimeout(st.timer); b.innerHTML = '<i class="bi bi-play-fill"></i>'; try { if (vozTem()) W.speechSynthesis.pause(); } catch (e2) {}
                 st.resto = Math.max(1200, st.dur - (Date.now() - st.inicio));
                 barraDemo({ de: (st.i + 1 - st.resto / st.dur) / total * 100 }, 0);
                 // anel continua aceso enquanto pausado

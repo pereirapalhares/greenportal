@@ -1,7 +1,8 @@
 -- CRUD de Equipamentos para Medição e Monitoramento.
 -- A tabela e os dados já foram migrados pela MM_MODELO_054.
 
-USE `gmodelo_dbp`;
+-- 08/12/2026: sem USE fixo. Antes este arquivo só criava as views no gmodelo_dbp (por isso faltaram na MODELO2);
+-- rodar dentro de cada banco de empresa (ex.: aplicar_sql_bancos.ps1 -Arquivo este.sql).
 
 CREATE OR REPLACE VIEW `vw_medicao_monitoramento_equipamentos_grid` AS
 SELECT e.`CODEQUIPAMENTO`,

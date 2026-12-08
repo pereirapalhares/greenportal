@@ -158,10 +158,16 @@ foreach ($clientes as $banco => $pdo) {
         if ($tem('fo_fornecedoresxtipofornecedores', 'codfornecedor') && ($tem('fo_fornecedoresxtipofornecedores', 'NOTA') || $tem('fo_fornecedoresxtipofornecedores', 'FORNECEDORAPROVADOAUDITORIA'))) {
             // NOTA é número em alguns bancos e texto em outros: o texto vai com collation explícita, senão a view
             // falha fora da conexão do portal (ex.: mysqldump na collation padrão do MySQL 8 — "Illegal mix of collations").
+            // 08/12/2026: quando a NOTA é numérica (INT/DECIMAL — caso de todos os bancos hoje) não há REGEXP: usa o número
+            // direto (nulo ou <= 0 vira nulo, mesmo resultado). O REGEXP sobre TRIM(nota) gerava o erro 1267 de collation.
+            $tipoNota = strtolower((string)$pdo->query("SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME = 'fo_fornecedoresxtipofornecedores' AND COLUMN_NAME = 'NOTA'")->fetchColumn());
             $notaTxt = "(CAST(TRIM(ft.`NOTA`) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_general_ci)";
-            $notaNum = $tem('fo_fornecedoresxtipofornecedores', 'NOTA')
-                ? "(CASE WHEN $notaTxt REGEXP '^[0-9]+([.,][0-9]+)?$' AND CAST(REPLACE($notaTxt, ',', '.') AS DECIMAL(10,2)) > 0
-                         THEN CAST(REPLACE($notaTxt, ',', '.') AS DECIMAL(10,2)) END)" : 'NULL';
+            $notaNum = !$tem('fo_fornecedoresxtipofornecedores', 'NOTA') ? 'NULL'
+                : (in_array($tipoNota, ['int', 'tinyint', 'smallint', 'mediumint', 'bigint', 'decimal', 'float', 'double'], true)
+                    ? "(CASE WHEN ft.`NOTA` > 0 THEN CAST(ft.`NOTA` AS DECIMAL(10,2)) END)"
+                    : "(CASE WHEN $notaTxt REGEXP ('^[0-9]+([.,][0-9]+)?$' COLLATE utf8mb4_general_ci) AND CAST(REPLACE($notaTxt, ',', '.') AS DECIMAL(10,2)) > 0
+                         THEN CAST(REPLACE($notaTxt, ',', '.') AS DECIMAL(10,2)) END)");
             $aprov = $tem('fo_fornecedoresxtipofornecedores', 'FORNECEDORAPROVADOAUDITORIA') ? "UPPER(TRIM(COALESCE(ft.`FORNECEDORAPROVADOAUDITORIA`, '')))" : "''";
             $validade = $tem('fo_fornecedoresxtipofornecedores', 'DATAVALIDADE') ? "(CASE WHEN YEAR(ft.`DATAVALIDADE`) > 0 THEN DATE(ft.`DATAVALIDADE`) END)" : 'NULL';
             $base = "(CASE WHEN $notaNum IS NOT NULL THEN LEAST(100, IF($notaNum <= 10, $notaNum * 10, $notaNum))
@@ -260,12 +266,39 @@ SELECT o.`CODOCORRENCIA`, o.`CODFORNECEDOR`, " . $col('NRANO', "''") . " AS NRAN
   FROM `nc_indicacao_ocorrencia` o WHERE o.`CODTIPONAOCONFORMIDADE` = 1 AND o.`CODFORNECEDOR` > 0";
         }
 
+        // 08/12/2026: a view de cálculo é criada na ordenação das views de base (vw_portaria_documentacao_*_grid, general_ci);
+        // em 0900_ai_ci a comparação SITUACAO_COR <> 'nao-aplica' dá o erro 1267. Simulação: compara, só lendo, o resultado da
+        // definição nova com o da view atual (mesmas linhas e mesmo conteúdo = rodar a migração não muda nada).
+        $collConexao = (string)$pdo->query('SELECT @@collation_connection')->fetchColumn();
+        $corpoCalculo = (string)preg_replace('/^\s*CREATE OR REPLACE VIEW `[^`]+` AS\s*/', '', $views['vw_fornecedor_ranking_calculo']); // o arquivo é CRLF: a quebra dentro do texto é \r\n
+        $assinatura = static function (PDO $pdo, string $from): array {
+            return $pdo->query("SELECT COUNT(*) AS linhas, COALESCE(SUM(CRC32(CONCAT_WS('|', `CODFORNECEDOR`, `CODUNIDADE`, `DOC_OK`, `DOC_TOTAL`,
+                `FUNC_OK`, `FUNC_TOTAL`, `FUNCIONARIOS`, `NC_ABERTAS`, `NC_ATRASADAS`, `NC_FECHADAS`, `AUDITORIAS`, `NOTA_DOC_FORNECEDOR`,
+                `NOTA_DOC_FUNCIONARIOS`, `NOTA_NC`, `NOTA_AUDITORIA`, `NOTA`, `FAIXA`))), 0) AS soma FROM $from z")->fetch(PDO::FETCH_ASSOC);
+        };
+        if ($simular) {
+            try {
+                $pdo->exec('SET NAMES utf8mb4 COLLATE utf8mb4_general_ci');
+                $nova = $assinatura($pdo, "($corpoCalculo)");
+                $atual = $pdo->query("SELECT COUNT(*) FROM information_schema.VIEWS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'vw_fornecedor_ranking_calculo'")->fetchColumn()
+                    ? $assinatura($pdo, '`vw_fornecedor_ranking_calculo`') : null;
+                $info['nota_tipo'] = $tipoNota ?: '(sem coluna NOTA)';
+                $info['calculo_comparacao'] = $atual === null ? ['nova' => $nova, 'atual' => 'view não existe']
+                    : ['igual' => $nova == $atual, 'nova' => $nova, 'atual' => $atual];
+                if ($atual !== null && $nova != $atual) $relatorio['ok'] = false;
+            } finally { $pdo->exec('SET NAMES utf8mb4 COLLATE ' . $collConexao); }
+        }
+
         if (!$simular) {
             foreach (preg_split('/^-- @@\s*$/m', $sql) as $bloco) {
                 $cmd = trim((string)preg_replace('/^--(?! @@).*$/m', '', $bloco));
                 if ($cmd !== '') $pdo->exec($cmd);
             }
-            foreach ($views as $ddl) $pdo->exec($ddl);
+            foreach ($views as $nomeView => $ddl) {
+                if ($nomeView !== 'vw_fornecedor_ranking_calculo') { $pdo->exec($ddl); continue; }
+                $pdo->exec('SET NAMES utf8mb4 COLLATE utf8mb4_general_ci');
+                try { $pdo->exec($ddl); } finally { $pdo->exec('SET NAMES utf8mb4 COLLATE ' . $collConexao); }
+            }
             if ($criadas = MigracaoCrud::garantir($pdo)) $info['procedures_crud_criadas'] = $criadas;
             foreach (array_keys($views) as $v) { $st = $pdo->prepare('CALL sp_crud_select(:t, NULL, NULL, 1, 0)'); $st->execute(['t' => $v]); $st->fetchAll(); $st->closeCursor(); }
 

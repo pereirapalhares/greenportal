@@ -43,6 +43,8 @@ SELECT g.*, a.CODUSUARIO AS CODUSUARIO_ACESSO
 -- @@
 -- Pendências do fornecedor externo na Home: documentos em que ele é o responsável do fornecedor (e continua ligado ao
 -- fornecedor), de fornecedor ativo, que pedem ação dele: vermelho, amarelo ou sem situação, menos "Pendente com a empresa".
+-- 08/12/2026: ordenação explícita (COLLATE utf8mb4_0900_ai_ci) nas duas comparações com texto fixo — erro 1271 na
+-- gluxottica_dbp, onde a view de base vw_homologacao_fornecedor_documentos tem outra ordenação. Igual à correção nos bancos.
 CREATE OR REPLACE VIEW `vw_homologacao_pendencias_fornecedor_externo` AS
 SELECT d.CODFORNECEDORXCRITERIOS, d.CODFORNECEDOR, d.CODUSUARIO_FORNECEDOR AS CODUSUARIO,
        COALESCE(NULLIF(TRIM(f.nomefantasia), ''), NULLIF(TRIM(f.razaosocial), ''), CONCAT('Fornecedor ', d.CODFORNECEDOR)) AS FORNECEDOR,
@@ -50,8 +52,8 @@ SELECT d.CODFORNECEDORXCRITERIOS, d.CODFORNECEDOR, d.CODUSUARIO_FORNECEDOR AS CO
   FROM `vw_homologacao_fornecedor_documentos` d
   JOIN `fo_fornecedores` f ON f.codfornecedor = d.CODFORNECEDOR
  WHERE d.CODUSUARIO_FORNECEDOR IS NOT NULL AND d.CODUSUARIO_FORNECEDOR NOT IN (0, 99999)
-   AND d.COR IN ('VERMELHO', 'AMARELO', 'BRANCO')
-   AND COALESCE(d.SITUACAO, '') <> 'Pendente com a empresa'
+   AND (CONVERT(d.COR USING utf8mb4) COLLATE utf8mb4_0900_ai_ci) IN ('VERMELHO', 'AMARELO', 'BRANCO')
+   AND (CONVERT(COALESCE(d.SITUACAO, '') USING utf8mb4) COLLATE utf8mb4_0900_ai_ci) <> 'Pendente com a empresa'
    AND LOWER(TRIM(COALESCE(f.ativadofor, ''))) IN ('sim', 's', '1')
    AND EXISTS (SELECT 1 FROM `fo_fornecedorxusuario` fu WHERE fu.CODFORNECEDOR = d.CODFORNECEDOR AND fu.CODUSUARIO = d.CODUSUARIO_FORNECEDOR)
 
