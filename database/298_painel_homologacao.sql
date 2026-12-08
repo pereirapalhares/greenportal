@@ -49,6 +49,8 @@ SELECT fu.`CODFUNCIONARIO`,
 -- Todos os itens acompanhados pelo Painel, um registro por item, de fornecedores ATIVOS:
 -- DOCUMENTO (documentos do fornecedor), AUDITORIA (tipos que exigem auditoria), NIVEL (nível de serviço),
 -- INTEGRACAO (integração do funcionário), DOCFUNC (critérios do funcionário), TREINAMENTO, EQUIPAMENTO, QUIMICO, PLANO.
+-- 08/12/2026: todas as colunas das partes do UNION com apelido (antes só a 1ª parte): sem isso o MySQL guarda nomes automáticos
+-- com mais de 64 caracteres e a definição (SHOW CREATE VIEW) não pode ser recriada em outro banco (erro 1166).
 CREATE OR REPLACE VIEW `vw_homologacao_painel_itens` AS
 SELECT x.CATEGORIA, x.CODREGISTRO, x.CODFORNECEDOR, x.CODFUNCIONARIO, x.ITEM, x.SITUACAO, x.VALIDADE, x.QTDDIAS, x.REACAO, x.COR,
        x.CODUSUARIO_EMPRESA, x.CODUSUARIO_FORNECEDOR,
@@ -70,15 +72,15 @@ SELECT x.CATEGORIA, x.CODREGISTRO, x.CODFORNECEDOR, x.CODFUNCIONARIO, x.ITEM, x.
       FROM `vw_homologacao_fornecedor_documentos` d
     UNION ALL
     -- Auditoria de homologação dos tipos que exigem auditoria
-    SELECT 'AUDITORIA', a.CODFORNECEDORXTIPOFORNECEDORES, a.CODFORNECEDOR, NULL,
-           CONVERT(CONCAT('Auditoria: ', COALESCE(a.DSCTIPO, '')) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
+    SELECT 'AUDITORIA' AS CATEGORIA, a.CODFORNECEDORXTIPOFORNECEDORES AS CODREGISTRO, a.CODFORNECEDOR AS CODFORNECEDOR, NULL AS CODFUNCIONARIO,
+           CONVERT(CONCAT('Auditoria: ', COALESCE(a.DSCTIPO, '')) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS ITEM,
            CONVERT(CASE WHEN a.APROVADO = 'Não' THEN 'Reprovado na auditoria' WHEN a.VAL IS NOT NULL AND a.DIAS < 0 THEN 'Auditoria vencida'
-                        WHEN a.APROVADO = 'Sim' THEN 'Aprovado na auditoria' ELSE 'Auditoria pendente' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           a.VAL, a.DIAS, a.REAC,
+                        WHEN a.APROVADO = 'Sim' THEN 'Aprovado na auditoria' ELSE 'Auditoria pendente' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS SITUACAO,
+           a.VAL AS VALIDADE, a.DIAS AS QTDDIAS, a.REAC AS REACAO,
            CONVERT(CASE WHEN a.APROVADO = 'Não' THEN 'VERMELHO' WHEN a.VAL IS NOT NULL AND a.DIAS < 0 THEN 'VERMELHO'
                         WHEN a.VAL IS NOT NULL AND a.DIAS <= COALESCE(a.REAC, 30) THEN 'AMARELO'
-                        WHEN a.APROVADO = 'Sim' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           NULL, NULL
+                        WHEN a.APROVADO = 'Sim' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS COR,
+           NULL AS CODUSUARIO_EMPRESA, NULL AS CODUSUARIO_FORNECEDOR
       FROM (SELECT fxt.codfornecedorxtipofornecedores AS CODFORNECEDORXTIPOFORNECEDORES, fxt.codfornecedor AS CODFORNECEDOR, t.DSCTIPO,
                    CASE WHEN LOWER(TRIM(COALESCE(fxt.fornecedoraprovadoauditoria, ''))) IN ('sim', 's') THEN 'Sim'
                         WHEN LOWER(TRIM(COALESCE(fxt.fornecedoraprovadoauditoria, ''))) IN ('não', 'nao', 'n') THEN 'Não' ELSE '' END AS APROVADO,
@@ -90,14 +92,14 @@ SELECT x.CATEGORIA, x.CODREGISTRO, x.CODFORNECEDOR, x.CODFUNCIONARIO, x.ITEM, x.
              WHERE LOWER(TRIM(COALESCE(t.necessita_auditoria, ''))) IN ('sim', 's')) a
     UNION ALL
     -- Nível de serviço do fornecedor (última avaliação) e próxima avaliação
-    SELECT 'NIVEL', n.codfornecedor, n.codfornecedor, NULL,
-           CONVERT('Nível de serviço' USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
+    SELECT 'NIVEL' AS CATEGORIA, n.codfornecedor AS CODREGISTRO, n.codfornecedor AS CODFORNECEDOR, NULL AS CODFUNCIONARIO,
+           CONVERT('Nível de serviço' USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS ITEM,
            CONVERT(CASE WHEN n.NIVEL = 'NS' THEN 'Não satisfatório' WHEN n.PROX IS NOT NULL AND n.DIAS < 0 THEN 'Avaliação atrasada'
-                        WHEN n.NIVEL = 'S' THEN 'Satisfatório' ELSE 'Sem avaliação' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           n.PROX, n.DIAS, NULL,
+                        WHEN n.NIVEL = 'S' THEN 'Satisfatório' ELSE 'Sem avaliação' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS SITUACAO,
+           n.PROX AS VALIDADE, n.DIAS AS QTDDIAS, NULL AS REACAO,
            CONVERT(CASE WHEN n.NIVEL = 'NS' THEN 'VERMELHO' WHEN n.PROX IS NOT NULL AND n.DIAS < 0 THEN 'AMARELO'
-                        WHEN n.NIVEL = 'S' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           NULLIF(n.codusuario_responsavel_fornecedor, 0), NULL
+                        WHEN n.NIVEL = 'S' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS COR,
+           NULLIF(n.codusuario_responsavel_fornecedor, 0) AS CODUSUARIO_EMPRESA, NULL AS CODUSUARIO_FORNECEDOR
       FROM (SELECT f0.codfornecedor, f0.codusuario_responsavel_fornecedor,
                    CASE WHEN LOWER(TRIM(COALESCE(f0.nivel_de_servicao, ''))) LIKE 'n%o satisfat%' THEN 'NS'
                         WHEN LOWER(TRIM(COALESCE(f0.nivel_de_servicao, ''))) LIKE 'satisfat%' THEN 'S' ELSE '' END AS NIVEL,
@@ -107,13 +109,13 @@ SELECT x.CATEGORIA, x.CODREGISTRO, x.CODFORNECEDOR, x.CODFUNCIONARIO, x.ITEM, x.
      WHERE n.NIVEL <> '' OR n.PROX IS NOT NULL
     UNION ALL
     -- Integração do funcionário: validade = data de realização (fo_funcionarios.DATA_VALIDADE) + meses (migração 350)
-    SELECT 'INTEGRACAO', i.CODFUNCIONARIO, i.CODFORNECEDOR, i.CODFUNCIONARIO,
-           CONVERT(CONCAT(COALESCE(i.NOME, ''), ' — integração') USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
+    SELECT 'INTEGRACAO' AS CATEGORIA, i.CODFUNCIONARIO AS CODREGISTRO, i.CODFORNECEDOR AS CODFORNECEDOR, i.CODFUNCIONARIO AS CODFUNCIONARIO,
+           CONVERT(CONCAT(COALESCE(i.NOME, ''), ' — integração') USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS ITEM,
            CONVERT(CASE WHEN i.VAL IS NULL THEN 'Sem data de integração' WHEN i.DIAS < 0 THEN 'Integração vencida'
-                        WHEN i.DIAS <= COALESCE(i.REAC, 30) THEN 'Integração a vencer' ELSE 'Integração em dia' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           i.VAL, i.DIAS, i.REAC,
-           CONVERT(CASE WHEN i.VAL IS NULL THEN 'BRANCO' WHEN i.DIAS < 0 THEN 'VERMELHO' WHEN i.DIAS <= COALESCE(i.REAC, 30) THEN 'AMARELO' ELSE 'VERDE' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           NULL, NULL
+                        WHEN i.DIAS <= COALESCE(i.REAC, 30) THEN 'Integração a vencer' ELSE 'Integração em dia' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS SITUACAO,
+           i.VAL AS VALIDADE, i.DIAS AS QTDDIAS, i.REAC AS REACAO,
+           CONVERT(CASE WHEN i.VAL IS NULL THEN 'BRANCO' WHEN i.DIAS < 0 THEN 'VERMELHO' WHEN i.DIAS <= COALESCE(i.REAC, 30) THEN 'AMARELO' ELSE 'VERDE' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS COR,
+           NULL AS CODUSUARIO_EMPRESA, NULL AS CODUSUARIO_FORNECEDOR
       FROM (SELECT fu.CODFUNCIONARIO, fu.CODFORNECEDOR, fu.NOME, NULLIF(fu.NRDIAS_REACAO, 0) AS REAC,
                    iv.DATA_VALIDADE_INTEGRACAO AS VAL,
                    DATEDIFF(iv.DATA_VALIDADE_INTEGRACAO, CURDATE()) AS DIAS
@@ -123,15 +125,15 @@ SELECT x.CATEGORIA, x.CODREGISTRO, x.CODFORNECEDOR, x.CODFUNCIONARIO, x.ITEM, x.
     UNION ALL
     -- Critérios (documentos) do funcionário. Migração 315 (regra do relatório do legado fo_relatorio_documentacao_exigida_func,
     -- conferida na Crown em 19/10/2026): só do tipo atual do funcionário, critério exigido por esse tipo e existente no cadastro.
-    SELECT 'DOCFUNC', c.codigo, c.CODFORNECEDOR, c.codfuncionario,
-           CONVERT(CONCAT(COALESCE(c.NOME, ''), ' — ', COALESCE(c.DSCRITERIO, '')) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
+    SELECT 'DOCFUNC' AS CATEGORIA, c.codigo AS CODREGISTRO, c.CODFORNECEDOR AS CODFORNECEDOR, c.codfuncionario AS CODFUNCIONARIO,
+           CONVERT(CONCAT(COALESCE(c.NOME, ''), ' — ', COALESCE(c.DSCRITERIO, '')) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS ITEM,
            CONVERT(CASE WHEN c.AT IN ('NAP', 'DESLIGADO', 'AFASTADO') THEN c.atendeaocriterio WHEN c.AT IN ('NÃO', 'NAO') THEN 'Não atende'
-                        WHEN c.VAL IS NOT NULL AND c.DIAS < 0 THEN 'Vencido' WHEN c.AT = 'SIM' THEN 'Atende' ELSE 'Sem situação' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           c.VAL, c.DIAS, c.REAC,
+                        WHEN c.VAL IS NOT NULL AND c.DIAS < 0 THEN 'Vencido' WHEN c.AT = 'SIM' THEN 'Atende' ELSE 'Sem situação' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS SITUACAO,
+           c.VAL AS VALIDADE, c.DIAS AS QTDDIAS, c.REAC AS REACAO,
            CONVERT(CASE WHEN c.AT IN ('NAP', 'DESLIGADO', 'AFASTADO') THEN 'NEUTRO' WHEN c.AT IN ('NÃO', 'NAO') THEN 'VERMELHO'
                         WHEN c.VAL IS NOT NULL AND c.DIAS < 0 THEN 'VERMELHO' WHEN c.VAL IS NOT NULL AND c.DIAS <= COALESCE(c.REAC, 30) THEN 'AMARELO'
-                        WHEN c.AT = 'SIM' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           NULLIF(c.codusuario, 0), NULLIF(c.codusuario_responsavel_fornecedor, 0)
+                        WHEN c.AT = 'SIM' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS COR,
+           NULLIF(c.codusuario, 0) AS CODUSUARIO_EMPRESA, NULLIF(c.codusuario_responsavel_fornecedor, 0) AS CODUSUARIO_FORNECEDOR
       FROM (SELECT x.codigo, x.codfuncionario, fu.CODFORNECEDOR, fu.NOME, cf.DSCRITERIO, x.atendeaocriterio,
                    UPPER(TRIM(COALESCE(x.atendeaocriterio, ''))) AS AT, NULLIF(x.datadereacao, 0) AS REAC, x.codusuario, x.codusuario_responsavel_fornecedor,
                    IF(x.datadevalidade IS NULL OR x.datadevalidade < '1900-01-01', NULL, x.datadevalidade) AS VAL,
@@ -144,14 +146,14 @@ SELECT x.CATEGORIA, x.CODREGISTRO, x.CODFORNECEDOR, x.CODFUNCIONARIO, x.ITEM, x.
                             WHERE tcf.codtipofuncionario = fu.CODTIPOFUNCIONARIO AND tcf.codcriteriofuncionario = x.codcriteriofuncionario)) c
     UNION ALL
     -- Treinamentos do funcionário (o campo de reação do legado é sobrescrito: usa 30 dias)
-    SELECT 'TREINAMENTO', t.codigo, t.CODFORNECEDOR, t.codfuncionario,
-           CONVERT(CONCAT(COALESCE(t.NOME, ''), ' — ', COALESCE(t.DSCTIPO, '')) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
+    SELECT 'TREINAMENTO' AS CATEGORIA, t.codigo AS CODREGISTRO, t.CODFORNECEDOR AS CODFORNECEDOR, t.codfuncionario AS CODFUNCIONARIO,
+           CONVERT(CONCAT(COALESCE(t.NOME, ''), ' — ', COALESCE(t.DSCTIPO, '')) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS ITEM,
            CONVERT(CASE WHEN t.REAL_ = 'NÃO' OR t.REAL_ = 'NAO' THEN 'Não realizado' WHEN t.VAL IS NOT NULL AND t.DIAS < 0 THEN 'Treinamento vencido'
-                        WHEN t.VAL IS NOT NULL AND t.DIAS <= 30 THEN 'Treinamento a vencer' WHEN t.REAL_ = 'SIM' THEN 'Realizado' ELSE 'Sem situação' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           t.VAL, t.DIAS, 30,
+                        WHEN t.VAL IS NOT NULL AND t.DIAS <= 30 THEN 'Treinamento a vencer' WHEN t.REAL_ = 'SIM' THEN 'Realizado' ELSE 'Sem situação' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS SITUACAO,
+           t.VAL AS VALIDADE, t.DIAS AS QTDDIAS, 30 AS REACAO,
            CONVERT(CASE WHEN t.REAL_ IN ('NÃO', 'NAO') THEN 'VERMELHO' WHEN t.VAL IS NOT NULL AND t.DIAS < 0 THEN 'VERMELHO'
-                        WHEN t.VAL IS NOT NULL AND t.DIAS <= 30 THEN 'AMARELO' WHEN t.REAL_ = 'SIM' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           NULLIF(t.codusuario, 0), NULL
+                        WHEN t.VAL IS NOT NULL AND t.DIAS <= 30 THEN 'AMARELO' WHEN t.REAL_ = 'SIM' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS COR,
+           NULLIF(t.codusuario, 0) AS CODUSUARIO_EMPRESA, NULL AS CODUSUARIO_FORNECEDOR
       FROM (SELECT x.codigo, x.codfuncionario, fu.CODFORNECEDOR, fu.NOME, tt.DSCTIPO, UPPER(TRIM(COALESCE(x.treinamentorealizado, ''))) AS REAL_, x.codusuario,
                    IF(x.datadevalidadetreinamento IS NULL OR x.datadevalidadetreinamento < '1900-01-01', NULL, x.datadevalidadetreinamento) AS VAL,
                    IF(x.datadevalidadetreinamento IS NULL OR x.datadevalidadetreinamento < '1900-01-01', NULL, DATEDIFF(x.datadevalidadetreinamento, CURDATE())) AS DIAS
@@ -161,42 +163,42 @@ SELECT x.CATEGORIA, x.CODREGISTRO, x.CODFORNECEDOR, x.CODFUNCIONARIO, x.ITEM, x.
              WHERE UPPER(TRIM(COALESCE(fu.ativo, 'S'))) NOT IN ('N', 'NAO', 'NÃO', '0')) t
     UNION ALL
     -- Equipamentos
-    SELECT 'EQUIPAMENTO', e.codequipamento, e.codfornecedor, NULL,
-           CONVERT(CONCAT(COALESCE(e.DSCEQUIPAMENTO, ''), IF(COALESCE(e.NRIDENTIFICACAO, '') = '', '', CONCAT(' (', e.NRIDENTIFICACAO, ')'))) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
+    SELECT 'EQUIPAMENTO' AS CATEGORIA, e.codequipamento AS CODREGISTRO, e.codfornecedor AS CODFORNECEDOR, NULL AS CODFUNCIONARIO,
+           CONVERT(CONCAT(COALESCE(e.DSCEQUIPAMENTO, ''), IF(COALESCE(e.NRIDENTIFICACAO, '') = '', '', CONCAT(' (', e.NRIDENTIFICACAO, ')'))) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS ITEM,
            CONVERT(CASE WHEN e.AP = 'NÃO' OR e.AP = 'NAO' THEN 'Reprovado' WHEN e.VAL IS NOT NULL AND e.DIAS < 0 THEN 'Equipamento vencido'
-                        WHEN e.VAL IS NOT NULL AND e.DIAS <= COALESCE(e.REAC, 30) THEN 'Equipamento a vencer' WHEN e.AP = 'SIM' THEN 'Aprovado' ELSE 'Sem situação' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           e.VAL, e.DIAS, e.REAC,
+                        WHEN e.VAL IS NOT NULL AND e.DIAS <= COALESCE(e.REAC, 30) THEN 'Equipamento a vencer' WHEN e.AP = 'SIM' THEN 'Aprovado' ELSE 'Sem situação' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS SITUACAO,
+           e.VAL AS VALIDADE, e.DIAS AS QTDDIAS, e.REAC AS REACAO,
            CONVERT(CASE WHEN e.AP IN ('NÃO', 'NAO') THEN 'VERMELHO' WHEN e.VAL IS NOT NULL AND e.DIAS < 0 THEN 'VERMELHO'
-                        WHEN e.VAL IS NOT NULL AND e.DIAS <= COALESCE(e.REAC, 30) THEN 'AMARELO' WHEN e.AP = 'SIM' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           NULL, NULL
+                        WHEN e.VAL IS NOT NULL AND e.DIAS <= COALESCE(e.REAC, 30) THEN 'AMARELO' WHEN e.AP = 'SIM' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS COR,
+           NULL AS CODUSUARIO_EMPRESA, NULL AS CODUSUARIO_FORNECEDOR
       FROM (SELECT q.codequipamento, q.codfornecedor, q.DSCEQUIPAMENTO, q.NRIDENTIFICACAO, UPPER(TRIM(COALESCE(q.APROVADO, ''))) AS AP, NULLIF(q.NRDIAS_REACAO, 0) AS REAC,
                    IF(q.DATA_VALIDADE IS NULL OR q.DATA_VALIDADE < '1900-01-01', NULL, q.DATA_VALIDADE) AS VAL,
                    IF(q.DATA_VALIDADE IS NULL OR q.DATA_VALIDADE < '1900-01-01', NULL, DATEDIFF(q.DATA_VALIDADE, CURDATE())) AS DIAS
               FROM `fo_equipamentos` q) e
     UNION ALL
     -- Produtos químicos
-    SELECT 'QUIMICO', p.codproduto, p.codfornecedor, NULL,
-           CONVERT(CONCAT(COALESCE(p.DSCPRODUTO, ''), IF(COALESCE(p.NCAS, '') = '', '', CONCAT(' (CAS ', p.NCAS, ')'))) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
+    SELECT 'QUIMICO' AS CATEGORIA, p.codproduto AS CODREGISTRO, p.codfornecedor AS CODFORNECEDOR, NULL AS CODFUNCIONARIO,
+           CONVERT(CONCAT(COALESCE(p.DSCPRODUTO, ''), IF(COALESCE(p.NCAS, '') = '', '', CONCAT(' (CAS ', p.NCAS, ')'))) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS ITEM,
            CONVERT(CASE WHEN p.AP = 'NÃO' OR p.AP = 'NAO' THEN 'Reprovado' WHEN p.VAL IS NOT NULL AND p.DIAS < 0 THEN 'Produto vencido'
-                        WHEN p.VAL IS NOT NULL AND p.DIAS <= COALESCE(p.REAC, 30) THEN 'Produto a vencer' WHEN p.AP = 'SIM' THEN 'Aprovado' ELSE 'Sem situação' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           p.VAL, p.DIAS, p.REAC,
+                        WHEN p.VAL IS NOT NULL AND p.DIAS <= COALESCE(p.REAC, 30) THEN 'Produto a vencer' WHEN p.AP = 'SIM' THEN 'Aprovado' ELSE 'Sem situação' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS SITUACAO,
+           p.VAL AS VALIDADE, p.DIAS AS QTDDIAS, p.REAC AS REACAO,
            CONVERT(CASE WHEN p.AP IN ('NÃO', 'NAO') THEN 'VERMELHO' WHEN p.VAL IS NOT NULL AND p.DIAS < 0 THEN 'VERMELHO'
-                        WHEN p.VAL IS NOT NULL AND p.DIAS <= COALESCE(p.REAC, 30) THEN 'AMARELO' WHEN p.AP = 'SIM' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           NULL, NULL
+                        WHEN p.VAL IS NOT NULL AND p.DIAS <= COALESCE(p.REAC, 30) THEN 'AMARELO' WHEN p.AP = 'SIM' THEN 'VERDE' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS COR,
+           NULL AS CODUSUARIO_EMPRESA, NULL AS CODUSUARIO_FORNECEDOR
       FROM (SELECT q.codproduto, q.codfornecedor, q.DSCPRODUTO, q.NCAS, UPPER(TRIM(COALESCE(q.APROVADO, ''))) AS AP, NULLIF(q.NRDIAS_REACAO, 0) AS REAC,
                    IF(q.DATA_VALIDADE IS NULL OR q.DATA_VALIDADE < '1900-01-01', NULL, q.DATA_VALIDADE) AS VAL,
                    IF(q.DATA_VALIDADE IS NULL OR q.DATA_VALIDADE < '1900-01-01', NULL, DATEDIFF(q.DATA_VALIDADE, CURDATE())) AS DIAS
               FROM `fo_produtoquimico` q) p
     UNION ALL
     -- Plano de ação (status em %; 100 = concluído)
-    SELECT 'PLANO', pl.codplanoacao, pl.codfornecedor, NULL,
-           CONVERT(LEFT(COALESCE(pl.acao, ''), 300) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
+    SELECT 'PLANO' AS CATEGORIA, pl.codplanoacao AS CODREGISTRO, pl.codfornecedor AS CODFORNECEDOR, NULL AS CODFUNCIONARIO,
+           CONVERT(LEFT(COALESCE(pl.acao, ''), 300) USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS ITEM,
            CONVERT(CASE WHEN pl.ST >= 100 THEN 'Concluído' WHEN pl.VAL IS NOT NULL AND pl.DIAS < 0 THEN CONCAT('Atrasado (', pl.ST, '%)')
-                        ELSE CONCAT('Em aberto (', pl.ST, '%)') END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           pl.VAL, pl.DIAS, 30,
+                        ELSE CONCAT('Em aberto (', pl.ST, '%)') END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS SITUACAO,
+           pl.VAL AS VALIDADE, pl.DIAS AS QTDDIAS, 30 AS REACAO,
            CONVERT(CASE WHEN pl.ST >= 100 THEN 'VERDE' WHEN pl.VAL IS NOT NULL AND pl.DIAS < 0 THEN 'VERMELHO'
-                        WHEN pl.VAL IS NOT NULL AND pl.DIAS <= 30 THEN 'AMARELO' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci,
-           NULLIF(pl.codusuario, 0), NULL
+                        WHEN pl.VAL IS NOT NULL AND pl.DIAS <= 30 THEN 'AMARELO' ELSE 'BRANCO' END USING utf8mb4) COLLATE utf8mb4_0900_ai_ci AS COR,
+           NULLIF(pl.codusuario, 0) AS CODUSUARIO_EMPRESA, NULL AS CODUSUARIO_FORNECEDOR
       FROM (SELECT q.codplanoacao, q.codfornecedor, q.acao, q.codusuario, COALESCE(q.status, 0) AS ST,
                    IF(q.datafinal IS NULL OR q.datafinal < '1900-01-01', NULL, q.datafinal) AS VAL,
                    IF(q.datafinal IS NULL OR q.datafinal < '1900-01-01', NULL, DATEDIFF(q.datafinal, CURDATE())) AS DIAS

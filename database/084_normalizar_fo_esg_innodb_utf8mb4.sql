@@ -9,7 +9,7 @@
 --
 -- Executar somente após backup e validação dos textos.
 
-USE `gmodelo_dbp`;
+-- 08/12/2026: sem USE fixo; rodar dentro do banco de destino (scripts\aplicar_sql_bancos.ps1).
 SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
 DROP PROCEDURE IF EXISTS `sp_normalizar_fo_esg_innodb_utf8mb4`;
@@ -25,7 +25,7 @@ BEGIN
     DECLARE c_tabelas CURSOR FOR
         SELECT TABLE_NAME
           FROM INFORMATION_SCHEMA.TABLES
-         WHERE TABLE_SCHEMA = 'gmodelo_dbp'
+         WHERE TABLE_SCHEMA = DATABASE()
            AND TABLE_TYPE = 'BASE TABLE'
            AND (
                 TABLE_NAME LIKE 'fo\\_%' ESCAPE '\\'
@@ -44,7 +44,7 @@ BEGIN
         END IF;
 
         SET v_sql = CONCAT(
-            'ALTER TABLE `gmodelo_dbp`.`',
+            'ALTER TABLE `',
             REPLACE(v_tabela, '`', '``'),
             '` ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci'
         );
@@ -59,6 +59,6 @@ END$$
 
 DELIMITER ;
 
-CALL `gmodelo_dbp`.`sp_normalizar_fo_esg_innodb_utf8mb4`();
-DROP PROCEDURE `gmodelo_dbp`.`sp_normalizar_fo_esg_innodb_utf8mb4`;
+CALL `sp_normalizar_fo_esg_innodb_utf8mb4`();
+DROP PROCEDURE `sp_normalizar_fo_esg_innodb_utf8mb4`;
 

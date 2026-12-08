@@ -2,7 +2,11 @@
 -- Restauração das foreign keys ESG existentes no legado green_modelo.
 -- O CREATE TABLE LIKE não copia constraints referenciais.
 
-USE `gmodelo_dbp`;
+-- 08/12/2026: sem USE fixo; rodar dentro do banco de destino (scripts\aplicar_sql_bancos.ps1).
+-- 08/12/2026: migração de DADOS do legado green_modelo — só vale no banco da MODELO. Em outro banco a linha abaixo
+-- para o script (erro 1242), para não copiar os dados da MODELO para outra empresa.
+DO (SELECT 1 FROM DUAL WHERE DATABASE() <> 'gmodelo_dbp' UNION ALL SELECT 1 FROM DUAL WHERE DATABASE() <> 'gmodelo_dbp');
+
 SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 SET SESSION group_concat_max_len = 65535;
 
@@ -61,14 +65,14 @@ BEGIN
         IF NOT EXISTS (
             SELECT 1
               FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
-             WHERE CONSTRAINT_SCHEMA = 'gmodelo_dbp'
+             WHERE CONSTRAINT_SCHEMA = DATABASE()
                AND CONSTRAINT_NAME = v_constraint
         ) THEN
             SET v_sql = CONCAT(
-                'ALTER TABLE `gmodelo_dbp`.`', REPLACE(v_tabela, '`', '``'), '` ',
+                'ALTER TABLE `', REPLACE(v_tabela, '`', '``'), '` ',
                 'ADD CONSTRAINT `', REPLACE(v_constraint, '`', '``'), '` ',
                 'FOREIGN KEY (', v_colunas, ') ',
-                'REFERENCES `gmodelo_dbp`.`', REPLACE(v_tabela_referenciada, '`', '``'), '` (',
+                'REFERENCES `', REPLACE(v_tabela_referenciada, '`', '``'), '` (',
                 v_colunas_referenciadas, ') ',
                 'ON DELETE ', v_delete_rule, ' ON UPDATE ', v_update_rule
             );
@@ -84,6 +88,6 @@ END$$
 
 DELIMITER ;
 
-CALL `gmodelo_dbp`.`sp_restaurar_foreign_keys_esg`();
+CALL `sp_restaurar_foreign_keys_esg`();
 DROP PROCEDURE `sp_restaurar_foreign_keys_esg`;
 

@@ -2,7 +2,7 @@
 -- Indices, foreign keys comprovadamente validas e descarte da copia redundante
 -- nc_tipo_de_reclamacao no destino. A origem green_modelo permanece intacta.
 
-USE `gmodelo_dbp`;
+-- 08/12/2026: sem USE fixo; rodar dentro do banco de destino (scripts\aplicar_sql_bancos.ps1).
 SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 DELIMITER $$
 
@@ -12,9 +12,9 @@ MODIFIES SQL DATA
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.STATISTICS
-         WHERE TABLE_SCHEMA = 'gmodelo_dbp' AND TABLE_NAME = p_table AND INDEX_NAME = p_index
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = p_table AND INDEX_NAME = p_index
     ) THEN
-        SET @green_nc_index_sql = CONCAT('ALTER TABLE `gmodelo_dbp`.`', p_table, '` ADD INDEX `', p_index, '` (', p_columns, ')');
+        SET @green_nc_index_sql = CONCAT('ALTER TABLE `', p_table, '` ADD INDEX `', p_index, '` (', p_columns, ')');
         PREPARE green_nc_index_statement FROM @green_nc_index_sql;
         EXECUTE green_nc_index_statement;
         DEALLOCATE PREPARE green_nc_index_statement;
@@ -38,12 +38,12 @@ MODIFIES SQL DATA
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
-         WHERE CONSTRAINT_SCHEMA = 'gmodelo_dbp' AND TABLE_NAME = p_table
+         WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = p_table
            AND CONSTRAINT_NAME = p_constraint AND CONSTRAINT_TYPE = 'FOREIGN KEY'
     ) THEN
         SET @green_nc_fk_sql = CONCAT(
-            'ALTER TABLE `gmodelo_dbp`.`', p_table, '` ADD CONSTRAINT `', p_constraint,
-            '` FOREIGN KEY (`', p_column, '`) REFERENCES `gmodelo_dbp`.`', p_ref_table,
+            'ALTER TABLE `', p_table, '` ADD CONSTRAINT `', p_constraint,
+            '` FOREIGN KEY (`', p_column, '`) REFERENCES `', p_ref_table,
             '` (`', p_ref_column, '`) ON UPDATE RESTRICT ON DELETE RESTRICT'
         );
         PREPARE green_nc_fk_statement FROM @green_nc_fk_sql;
@@ -68,13 +68,13 @@ BEGIN
     DECLARE view_sql LONGTEXT;
     SELECT VIEW_DEFINITION INTO view_sql
       FROM information_schema.VIEWS
-     WHERE TABLE_SCHEMA = 'gmodelo_dbp'
+     WHERE TABLE_SCHEMA = DATABASE()
        AND TABLE_NAME = 'view_nc_indicacao_ocorrencia_clientes';
     IF view_sql IS NOT NULL AND view_sql LIKE '%nc_tipo_de_reclamacao%' THEN
-        SET view_sql = REPLACE(view_sql, '`gmodelo_dbp`.`nc_tipo_de_reclamacao`.`codtipodereclamacao`', '`gmodelo_dbp`.`nc_tiporeclamacao`.`codtiporeclamacao`');
-        SET view_sql = REPLACE(view_sql, '`gmodelo_dbp`.`nc_tipo_de_reclamacao`.`dsctipodereclamacao`', '`gmodelo_dbp`.`nc_tiporeclamacao`.`dsctiporeclamacao`');
-        SET view_sql = REPLACE(view_sql, '`gmodelo_dbp`.`nc_tipo_de_reclamacao`', '`gmodelo_dbp`.`nc_tiporeclamacao`');
-        SET @green_nc_view_sql = CONCAT('CREATE OR REPLACE VIEW `gmodelo_dbp`.`view_nc_indicacao_ocorrencia_clientes` AS ', view_sql);
+        SET view_sql = REPLACE(view_sql, '`nc_tipo_de_reclamacao`.`codtipodereclamacao`', '`nc_tiporeclamacao`.`codtiporeclamacao`');
+        SET view_sql = REPLACE(view_sql, '`nc_tipo_de_reclamacao`.`dsctipodereclamacao`', '`nc_tiporeclamacao`.`dsctiporeclamacao`');
+        SET view_sql = REPLACE(view_sql, '`nc_tipo_de_reclamacao`', '`nc_tiporeclamacao`');
+        SET @green_nc_view_sql = CONCAT('CREATE OR REPLACE VIEW `view_nc_indicacao_ocorrencia_clientes` AS ', view_sql);
         PREPARE green_nc_view_statement FROM @green_nc_view_sql;
         EXECUTE green_nc_view_statement;
         DEALLOCATE PREPARE green_nc_view_statement;
@@ -84,13 +84,13 @@ END$$
 CALL `__green_nc_replace_reclamacao_view`()$$
 DROP PROCEDURE IF EXISTS `__green_nc_replace_reclamacao_view`$$
 
-DROP TABLE IF EXISTS `gmodelo_dbp`.`nc_tipo_de_reclamacao`$$
+DROP TABLE IF EXISTS `nc_tipo_de_reclamacao`$$
 DROP PROCEDURE IF EXISTS `__green_nc_add_index`$$
 DROP PROCEDURE IF EXISTS `__green_nc_add_fk`$$
 
 DELIMITER ;
 
-INSERT INTO `gmodelo_dbp`.`registros_migracao`
+INSERT INTO `registros_migracao`
     (`codigo_migracao`, `origem`, `destino`, `tipo`, `versao`, `status`,
      `quantidade_registros`, `iniciada_em`, `concluida_em`, `detalhes`)
 VALUES

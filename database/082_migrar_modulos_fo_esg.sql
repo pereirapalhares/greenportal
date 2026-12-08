@@ -16,16 +16,20 @@
 -- 5. Conversão de engine, charset e collations deve ser feita depois da
 --    validação estrutural e textual, em migração própria.
 
+-- 08/12/2026: migração de DADOS do legado green_modelo — só vale no banco da MODELO. Em outro banco a linha abaixo
+-- para o script (erro 1242), para não copiar os dados da MODELO para outra empresa.
+DO (SELECT 1 FROM DUAL WHERE DATABASE() <> 'gmodelo_dbp' UNION ALL SELECT 1 FROM DUAL WHERE DATABASE() <> 'gmodelo_dbp');
+
 SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
-CREATE DATABASE IF NOT EXISTS `gmodelo_dbp`
-    CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+-- 08/12/2026: CREATE DATABASE IF NOT EXISTS `gmodelo_dbp`  (desativado: o banco já existe; rodar dentro do banco de destino)
+--     CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
-DROP PROCEDURE IF EXISTS `gmodelo_dbp`.`sp_migrar_modulos_fo_esg`;
+DROP PROCEDURE IF EXISTS `sp_migrar_modulos_fo_esg`;
 
 DELIMITER $$
 
-CREATE PROCEDURE `gmodelo_dbp`.`sp_migrar_modulos_fo_esg`()
+CREATE PROCEDURE `sp_migrar_modulos_fo_esg`()
 BEGIN
     DECLARE v_fim TINYINT DEFAULT 0;
     DECLARE v_tabela VARCHAR(128);
@@ -74,7 +78,7 @@ BEGIN
         DEALLOCATE PREPARE stmt_migracao;
 
         SET v_sql = CONCAT(
-            'CREATE TABLE IF NOT EXISTS `gmodelo_dbp`.`',
+            'CREATE TABLE IF NOT EXISTS `',
             REPLACE(v_tabela, '`', '``'), '` LIKE `green_modelo`.`',
             REPLACE(v_tabela, '`', '``'), '`'
         );
@@ -84,7 +88,7 @@ BEGIN
         DEALLOCATE PREPARE stmt_migracao;
 
         SET v_sql = CONCAT(
-            'SELECT COUNT(*) INTO @linhas_destino_antes FROM `gmodelo_dbp`.`',
+            'SELECT COUNT(*) INTO @linhas_destino_antes FROM `',
             REPLACE(v_tabela, '`', '``'), '`'
         );
         SET @linhas_destino_antes = 0;
@@ -98,7 +102,7 @@ BEGIN
          WHERE `tabela` = v_tabela;
 
         SET v_sql = CONCAT(
-            'INSERT IGNORE INTO `gmodelo_dbp`.`',
+            'INSERT IGNORE INTO `',
             REPLACE(v_tabela, '`', '``'), '` SELECT * FROM `green_modelo`.`',
             REPLACE(v_tabela, '`', '``'), '`'
         );
@@ -108,7 +112,7 @@ BEGIN
         DEALLOCATE PREPARE stmt_migracao;
 
         SET v_sql = CONCAT(
-            'SELECT COUNT(*) INTO @linhas_destino_depois FROM `gmodelo_dbp`.`',
+            'SELECT COUNT(*) INTO @linhas_destino_depois FROM `',
             REPLACE(v_tabela, '`', '``'), '`'
         );
         SET @linhas_destino_depois = 0;

@@ -2,7 +2,8 @@
 -- Regra legada: listar os monitoramentos da unidade cujo tipo de medição
 -- esteja associado à legislação em mm_medicaoxlegislacao.
 
-USE `gmodelo_dbp`;
+-- 08/12/2026: sem USE fixo (só tinha chegado ao gmodelo; Atlas e MODELO2 ficaram na versão antiga).
+-- Rodar dentro de cada banco: scripts\aplicar-migracao-461-medicao-requisitos.php (simula e aplica a view).
 
 CREATE OR REPLACE VIEW `vw_modulolegal_requisitos_medicao_grid` AS
 SELECT ml.`CODLEGISLACAO`,
