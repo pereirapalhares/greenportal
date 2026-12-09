@@ -1,0 +1,48 @@
+﻿2026-12-09 18:51:55 [INFO] Inicio do backup. Destino: E:\wamp\apps\greenportal\backup_dbp
+2026-12-09 18:51:55 [INFO] Binarios MySQL: E:\wamp\bin\mysql\mysql8.4.7\bin
+2026-12-09 18:51:58 [INFO] Bancos encontrados (11): gatlas_dbp, gcrown_dbp, gganchieta_dbp, ggdamericana_dbp, ghype_dbp, glegislacao_dbp, gluxottica_dbp, gluxotticasumare_dbp, gmodelo_dbp, gmodelo2_dbp, guniversal_dbp
+2026-12-09 18:51:58 [INFO] [gatlas_dbp] Gerando dump...
+2026-12-09 18:53:43 [INFO] [gatlas_dbp] Dump concluido: 822,2 MB em 105s
+2026-12-09 18:54:33 [INFO] [gatlas_dbp] Zip validado: gatlas_dbp_20261209_185155.zip (52,6 MB) SHA256 do .sql=6595824239368034D23132A0DE2F2A17C19042A308B4059F4416ADF08147DE1F
+2026-12-09 18:54:33 [INFO] [gatlas_dbp] Dump original removido. OK.
+2026-12-09 18:54:33 [INFO] [gcrown_dbp] Gerando dump...
+2026-12-09 18:56:07 [INFO] [gcrown_dbp] Dump concluido: 953,8 MB em 94s
+2026-12-09 18:57:19 [INFO] [gcrown_dbp] Zip validado: gcrown_dbp_20261209_185155.zip (91,0 MB) SHA256 do .sql=1F7C41A3A0475841C91EAA39D02D92F93AF25913D4A74844882EEFD24B1B57A2
+2026-12-09 18:57:19 [INFO] [gcrown_dbp] Dump original removido. OK.
+2026-12-09 18:57:19 [INFO] [gganchieta_dbp] Gerando dump...
+2026-12-09 18:57:49 [INFO] [gganchieta_dbp] Dump concluido: 34,5 MB em 30s
+2026-12-09 18:57:51 [INFO] [gganchieta_dbp] Zip validado: gganchieta_dbp_20261209_185155.zip (4,4 MB) SHA256 do .sql=E4C41964CBE0DA19594F7384534829808CEFEC042254AF3150259500EE22C30D
+2026-12-09 18:57:51 [INFO] [gganchieta_dbp] Dump original removido. OK.
+2026-12-09 18:57:51 [INFO] [ggdamericana_dbp] Gerando dump...
+2026-12-09 18:58:22 [INFO] [ggdamericana_dbp] Dump concluido: 61,3 MB em 31s
+2026-12-09 18:58:27 [INFO] [ggdamericana_dbp] Zip validado: ggdamericana_dbp_20261209_185155.zip (7,7 MB) SHA256 do .sql=4DEACB906541E3D2DC75B3FECB2F6B27BD067814DDF7737AD403A9D728D856F1
+2026-12-09 18:58:27 [INFO] [ggdamericana_dbp] Dump original removido. OK.
+2026-12-09 18:58:27 [INFO] [ghype_dbp] Gerando dump...
+2026-12-09 18:58:29 [INFO] [ghype_dbp] Dump concluido: 2,1 MB em 3s
+2026-12-09 18:58:29 [INFO] [ghype_dbp] Zip validado: ghype_dbp_20261209_185155.zip (0,2 MB) SHA256 do .sql=67AA3658F74F7B0BC56FBBCA4E399C82A377979412CF1F7FD66116B6D882435D
+2026-12-09 18:58:29 [INFO] [ghype_dbp] Dump original removido. OK.
+2026-12-09 18:58:29 [INFO] [glegislacao_dbp] Gerando dump...
+2026-12-09 18:58:42 [INFO] [glegislacao_dbp] Dump concluido: 138,1 MB em 13s
+2026-12-09 18:58:55 [INFO] [glegislacao_dbp] Zip validado: glegislacao_dbp_20261209_185155.zip (32,1 MB) SHA256 do .sql=8F9C4E2DB9CF6616584155901F0873D8DF1F418D842AD4A4CCF864056E9B93D3
+2026-12-09 18:58:56 [INFO] [glegislacao_dbp] Dump original removido. OK.
+2026-12-09 18:58:56 [INFO] [gluxottica_dbp] Gerando dump...
+2026-12-09 18:59:36 [INFO] [gluxottica_dbp] Dump concluido: 315,1 MB em 40s
+2026-12-09 18:59:55 [INFO] [gluxottica_dbp] Zip validado: gluxottica_dbp_20261209_185155.zip (35,6 MB) SHA256 do .sql=77E505D6929396076F2DFB159A90D734D5F172E73C510D2A16FBBE2507671041
+2026-12-09 18:59:55 [INFO] [gluxottica_dbp] Dump original removido. OK.
+2026-12-09 18:59:55 [INFO] [gluxotticasumare_dbp] Gerando dump...
+2026-12-09 19:00:23 [INFO] [gluxotticasumare_dbp] Dump concluido: 37,0 MB em 28s
+2026-12-09 19:00:27 [INFO] [gluxotticasumare_dbp] Zip validado: gluxotticasumare_dbp_20261209_185155.zip (7,3 MB) SHA256 do .sql=982DB8C9045DE74B509108588E588E87FCCEBC679C04ABE27D4A545DDAF591E8
+2026-12-09 19:00:27 [INFO] [gluxotticasumare_dbp] Dump original removido. OK.
+2026-12-09 19:00:27 [INFO] [gmodelo_dbp] Gerando dump...
+2026-12-09 19:01:03 [INFO] [gmodelo_dbp] Dump concluido: 100,0 MB em 36s
+2026-12-09 19:01:13 [INFO] [gmodelo_dbp] Zip validado: gmodelo_dbp_20261209_185155.zip (14,6 MB) SHA256 do .sql=1965C1BBBBE727BCCD3F09561CFF76C6C8DF00EBEF87D5FB9797A0A966D8DECF
+2026-12-09 19:01:13 [INFO] [gmodelo_dbp] Dump original removido. OK.
+2026-12-09 19:01:13 [INFO] [gmodelo2_dbp] Gerando dump...
+2026-12-09 19:01:44 [INFO] [gmodelo2_dbp] Dump concluido: 73,1 MB em 31s
+2026-12-09 19:01:49 [INFO] [gmodelo2_dbp] Zip validado: gmodelo2_dbp_20261209_185155.zip (11,6 MB) SHA256 do .sql=CE7FCFA96ABB13D9A7E0AF03B5619DB41139C548179AAEB9FF90F8A133A7F855
+2026-12-09 19:01:49 [INFO] [gmodelo2_dbp] Dump original removido. OK.
+2026-12-09 19:01:49 [INFO] [guniversal_dbp] Gerando dump...
+2026-12-09 19:01:57 [INFO] [guniversal_dbp] Dump concluido: 50,7 MB em 8s
+2026-12-09 19:02:01 [INFO] [guniversal_dbp] Zip validado: guniversal_dbp_20261209_185155.zip (7,6 MB) SHA256 do .sql=0AA7A7A8E8AAF91BA663A53216D3837A83C67F519CCD876FA13F5464160A0F58
+2026-12-09 19:02:01 [INFO] [guniversal_dbp] Dump original removido. OK.
+2026-12-09 19:02:01 [INFO] Fim do backup. Codigo de saida: 0

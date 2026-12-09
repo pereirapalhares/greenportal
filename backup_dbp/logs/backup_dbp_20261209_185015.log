@@ -1,0 +1,3 @@
+﻿2026-12-09 18:50:15 [INFO] Inicio do backup. Destino: E:\wamp\apps\greenportal\backup_dbp
+2026-12-09 18:50:16 [ERRO] FALHA GERAL: Arquivo de credenciais nao encontrado: E:\wamp\apps\greenportal\scripts\mysql_backup.cnf
+2026-12-09 18:50:16 [INFO] Fim do backup. Codigo de saida: 1
