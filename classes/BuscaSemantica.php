@@ -109,7 +109,7 @@ final class BuscaSemantica
         $s = IaTaximetro::situacao($this->pdo);
         if ($s && (string)$s['SITUACAO'] === 'BLOQUEADO') return $r + ['aviso' => 'limite mensal de IA atingido: vetorização suspensa até o próximo mês ou o aumento do limite'];
         require_once __DIR__ . '/IaConfiguracao.php';
-        if (!IaConfiguracao::ligada($this->pdo)) return $r + ['aviso' => 'IA desligada para a empresa (Administração › Consumo de IA › Configuração): vetorização suspensa'];
+        if (!IaConfiguracao::ligada($this->pdo, 'BUSCA_SEMANTICA')) return $r + ['aviso' => 'IA (ou o agente Busca pelo sentido) desligada para a empresa (Administração › Consumo de IA › Configuração): vetorização suspensa'];
         $pend = $this->call('CALL sp_busca_semantica_pendentes(?)', [max(1, $limite)]);
         if (!$pend) return $r;
         IaTaximetro::contexto($this->pdo, ['tipo' => 'BUSCA_SEMANTICA', 'entidade' => 'busca_indice', 'origem' => 'FILA', 'modulo' => 'Pesquisa de documentos']);
@@ -139,7 +139,7 @@ final class BuscaSemantica
         $s = IaTaximetro::situacao($this->pdo);
         if ($s && (string)$s['SITUACAO'] === 'BLOQUEADO') return null;
         require_once __DIR__ . '/IaConfiguracao.php';
-        if (!IaConfiguracao::ligada($this->pdo)) return null; // migração 435: IA desligada na empresa (a busca por palavras continua)
+        if (!IaConfiguracao::ligada($this->pdo, 'BUSCA_SEMANTICA')) return null; // migração 435 (464: ou o agente desligado): IA desligada na empresa (a busca por palavras continua)
         IaTaximetro::contexto($this->pdo, ['tipo' => 'BUSCA_SEMANTICA', 'entidade' => 'busca_consulta', 'origem' => 'TELA', 'codusuario' => $usuario, 'modulo' => 'Pesquisa de documentos']);
         try { $v = $this->vetores([$q])[0] ?? null; } finally { IaTaximetro::limpar(); }
         if ($v === null) return null;

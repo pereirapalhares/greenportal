@@ -14,7 +14,15 @@ final class PermissaoTransacao
         // 24/11/2026: Manutenção Legal › Atualização do Access (migração 404)
         'ATUALIZACAO_ACCESS',
         // 08/12/2026: Manutenção Legal › Categorias de leis (migração 456; catálogo central, só o ADMINISTRADOR mantém)
-        'LEGISLACAO_CATEGORIAS'];
+        'LEGISLACAO_CATEGORIAS',
+        // 09/12/2026: Manutenção Legal › Perguntas de aplicabilidade (migração 468; catálogo central, só o ADMINISTRADOR)
+        'LEGISLACAO_PERGUNTAS_APLICAB',
+        // 09/12/2026: Segurança › Perfis padrão (migração 470; catálogo universal dos 3 níveis)
+        'SEGURANCA_PERFIS_PADRAO',
+        // 09/12/2026: Administração › Implantação de clientes (migração 471; olha todas as empresas)
+        'ADMINISTRACAO_IMPLANTACAO',
+        // 09/12/2026: Manutenção Legal › Levantamento por planilha (migração 472)
+        'LEGISLACAO_LEVANTAMENTO_PLANILHA'];
 
     public static function obter(string $codigo): array
     {

@@ -47,6 +47,9 @@ $T = [
     'g_leitura_versao_d' => $x('g_leitura_versao_d', 'Quando um documento do Controle ganha nova versão com "Notificar alteração", quem é avisado também recebe o pedido de leitura do arquivo novo (Minhas pendências, sem e-mail).', 'When a Document control document gets a new version with "Notify change", whoever is notified also gets a reading request for the new file (My pending items, no e-mail).', 'Cuando un documento del Control recibe nueva versión con "Notificar cambio", quien es avisado también recibe el pedido de lectura del archivo nuevo (Mis pendientes, sin correo).'),
     'g_assin_leitura' => $x('g_assin_leitura', 'Assinatura: exigir chegar à última página (padrão dos pedidos novos)', 'Signature: require reaching the last page (default for new requests)', 'Firma: exigir llegar a la última página (estándar de los pedidos nuevos)'),
     'g_assin_leitura_d' => $x('g_assin_leitura_d', 'Ao solicitar assinaturas, a opção "Só assinar depois de chegar à última página" já vem marcada. Quem solicita pode desmarcar em cada pedido.', 'When requesting signatures, the option "Sign only after reaching the last page" comes ticked. The requester can untick it per request.', 'Al solicitar firmas, la opción "Firmar solo después de llegar a la última página" ya viene marcada. Quien solicita puede desmarcarla en cada pedido.'),
+    'g_qr_tipos' => $x('g_qr_tipos', 'Tipos de documento que levam o QR', 'Document types that get the QR', 'Tipos de documento que llevan el QR'),
+    'g_qr_tipos_d' => $x('g_qr_tipos_d', 'Com o QR ligado, só as cópias destes tipos de documento saem com o QR. Nenhum marcado = todos os tipos. O rodapé com quem emitiu, a data e o código sai sempre.', 'With the QR on, only copies of these document types get the QR. None checked = all types. The footer with issuer, date and code is always printed.', 'Con el QR encendido, solo las copias de estos tipos de documento salen con el QR. Ninguno marcado = todos los tipos. El pie con quién emitió, la fecha y el código sale siempre.'),
+    'g_qr_tipos_salvar' => $x('g_qr_tipos_salvar', 'Salvar tipos do QR', 'Save QR types', 'Guardar tipos del QR'),
     'g_original' => $x('g_original', 'Perfis que podem baixar o arquivo original', 'Profiles that can download the original file', 'Perfiles que pueden descargar el archivo original'),
     'g_original_d' => $x('g_original_d', 'Com a cópia controlada ligada, só estes perfis (e quem enviou o arquivo) baixam o original, sem marca d\'água; o download fica na auditoria. Os demais recebem a cópia controlada; planilhas, textos e mídia ficam só para ver na tela.', 'With controlled copies on, only these profiles (and whoever uploaded the file) download the original, with no watermark; the download is logged. Others get the controlled copy; spreadsheets, text and media are view-only.', 'Con la copia controlada activada, solo estos perfiles (y quien subió el archivo) descargan el original, sin marca de agua; la descarga queda en la auditoría. Los demás reciben la copia controlada; hojas de cálculo, textos y medios quedan solo para ver en pantalla.'),
     'g_original_salvar' => $x('g_original_salvar', 'Salvar perfis', 'Save profiles', 'Guardar perfiles'),
@@ -203,7 +206,7 @@ $T = [
     </section>
 </div>
 <script>window.SV = <?= json_encode(['api' => 'api/setup_visualizador.php', 'csrf' => $csrf, 'textos' => $T], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
-<script src="../assets/js/setup-visualizador.js?v=7"></script>
+<script src="../assets/js/setup-visualizador.js?v=8"></script>
 <script src="../assets/js/ajuda-transacao.js?v=2"></script>
 </body>
 </html>

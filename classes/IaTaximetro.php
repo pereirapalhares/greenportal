@@ -53,6 +53,10 @@ final class IaTaximetro
         'PLANO_SEMANA' => ['Home', 'Meu plano da semana'],
         // 07/12/2026: Requisitos legais › Solicitar análise (fila ml_potenciais_solicitacoes, classes/IaPotencialFila.php)
         'ML_POTENCIAIS' => ['Módulo Legal', 'Potenciais de gestão do requisito legal'],
+        // Migração 468: Manutenção Legal › Perguntas de aplicabilidade (pergunta-chave por norma, a partir do questionário 20)
+        'LEG_APLICAB_PERGUNTA' => ['Módulo Legal', 'Pergunta de aplicabilidade da legislação'],
+        // Migração 472: Manutenção Legal › Levantamento por planilha (IA propõe ou ajusta os requisitos da unidade)
+        'LEG_LEVANTAMENTO' => ['Módulo Legal', 'Levantamento de requisitos por planilha'],
     ];
 
     public const SITUACOES = [
@@ -75,6 +79,22 @@ final class IaTaximetro
     public static function contexto(PDO $pdo, array $c): void
     {
         self::$ctx = ['pdo' => $pdo] + $c;
+        self::exigirAgenteDoContexto();
+    }
+
+    /**
+     * Migração 464: agente desligado na empresa recusa a chamada feita da tela (origem diferente de FILA). Os pedidos que já
+     * estavam na fila terminam (decisão de 08/12/2026, igual à IA desligada); os pedidos novos para a fila são recusados ao pedir
+     * (exigirDisponivel com o tipo).
+     */
+    private static function exigirAgenteDoContexto(): void
+    {
+        $c = self::$ctx;
+        if (!$c || !(($c['pdo'] ?? null) instanceof PDO)) return;
+        $tipo = strtoupper(trim((string)($c['tipo'] ?? '')));
+        if ($tipo === '' || strtoupper((string)($c['origem'] ?? '')) === 'FILA') return;
+        require_once __DIR__ . '/IaConfiguracao.php';
+        if (!IaConfiguracao::agenteLigado($c['pdo'], $tipo)) throw new IaDesligada(self::mensagemAgenteDesligado($tipo));
     }
 
     public static function limpar(): void
@@ -256,12 +276,20 @@ final class IaTaximetro
      * Recusa um novo pedido de IA quando a IA está desligada para a empresa (migração 435, Administração › Consumo de IA ›
      * Configuração) ou quando o consumo do mês passou do limite + folga.
      */
-    public static function exigirDisponivel(PDO $pdo): void
+    public static function exigirDisponivel(PDO $pdo, ?string $tipo = null): void
     {
         require_once __DIR__ . '/IaConfiguracao.php';
         if (!IaConfiguracao::ligada($pdo)) throw new IaDesligada(self::mensagemDesligada());
+        // Migração 464: com o tipo do pedido, o agente também precisa estar ligado
+        if ($tipo !== null && trim($tipo) !== '' && !IaConfiguracao::agenteLigado($pdo, $tipo)) throw new IaDesligada(self::mensagemAgenteDesligado($tipo));
         $s = self::situacao($pdo);
         if ($s && (string)$s['SITUACAO'] === 'BLOQUEADO') throw new IaLimiteExcedido(self::mensagemBloqueio($s));
+    }
+
+    public static function mensagemAgenteDesligado(string $tipo): string
+    {
+        return adm_t('Este uso da IA está desligado para esta empresa: ') . self::descricaoTipo($tipo) . ' (' . adm_t(self::modulo($tipo)) . '). '
+            . adm_t('Procure o administrador do sistema.');
     }
 
     public static function mensagemDesligada(): string
@@ -275,6 +303,7 @@ final class IaTaximetro
      */
     public static function modeloEmpresa(string $padrao): string
     {
+        self::exigirAgenteDoContexto(); // migração 464 (fora do try: a recusa precisa chegar a quem chamou)
         try {
             $pdo = self::$ctx['pdo'] ?? null;
             if (!$pdo instanceof PDO) { $c = self::contextoDaSessao(); $pdo = $c['pdo'] ?? null; }

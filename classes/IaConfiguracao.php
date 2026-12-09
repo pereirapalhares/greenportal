@@ -7,13 +7,15 @@ declare(strict_types=1);
  *   MODELO          ''   — modelo da OpenAI usado pela empresa; vazio = padrão do sistema (GPT_AI_MODEL do .env);
  *   PLANO_LIGADO    1/0  — Meu plano da semana (Home);
  *   PLANO_EMAIL     0/1  — e-mail do plano às segundas (começa desligado, decisão do usuário de 02/12);
- *   PLANO_USUARIOS  ''   — piloto: códigos de usuário separados por vírgula; vazio = todos.
+ *   PLANO_USUARIOS  ''   — piloto: códigos de usuário separados por vírgula; vazio = todos;
+ *   AGENTES_DESLIGADOS '' — migração 464 (08/12/2026): agentes de IA desligados (tipos de IaTaximetro::TIPOS, separados por vírgula;
+ *                          vazio = todos ligados). Pedido novo de um agente desligado é recusado; os que já estão na fila terminam.
  * Só o perfil ADMINISTRADOR altera (Administração › Consumo de IA › Configuração, api/ia_consumo.php → sp_ia_config_salvar).
  * Banco sem a migração 435: tudo como antes (IA ligada, modelo padrão, plano desligado).
  */
 final class IaConfiguracao
 {
-    public const PADRAO = ['IA_LIGADA' => 1, 'MODELO' => '', 'PLANO_LIGADO' => 0, 'PLANO_EMAIL' => 0, 'PLANO_USUARIOS' => '', 'INSTALADA' => false];
+    public const PADRAO = ['IA_LIGADA' => 1, 'MODELO' => '', 'PLANO_LIGADO' => 0, 'PLANO_EMAIL' => 0, 'PLANO_USUARIOS' => '', 'AGENTES_DESLIGADOS' => [], 'INSTALADA' => false];
     /** Os serviços ficam horas no ar: a configuração é relida a cada minuto. */
     private const VALIDADE_SEG = 60;
 
@@ -27,10 +29,11 @@ final class IaConfiguracao
         if (isset(self::$cache[$chave]) && time() - self::$cache[$chave][0] < self::VALIDADE_SEG) return self::$cache[$chave][1];
         $cfg = self::PADRAO;
         try {
-            $r = $pdo->query('SELECT IA_LIGADA, MODELO, PLANO_LIGADO, PLANO_EMAIL, PLANO_USUARIOS FROM vw_ia_config')->fetch(PDO::FETCH_ASSOC) ?: [];
+            $r = $pdo->query('SELECT * FROM vw_ia_config')->fetch(PDO::FETCH_ASSOC) ?: []; // * : a coluna AGENTES_DESLIGADOS só existe depois da 464
             $cfg = ['IA_LIGADA' => (int)($r['IA_LIGADA'] ?? 1) === 1 ? 1 : 0, 'MODELO' => trim((string)($r['MODELO'] ?? '')),
                 'PLANO_LIGADO' => (int)($r['PLANO_LIGADO'] ?? 1) === 1 ? 1 : 0, 'PLANO_EMAIL' => (int)($r['PLANO_EMAIL'] ?? 0) === 1 ? 1 : 0,
-                'PLANO_USUARIOS' => trim((string)($r['PLANO_USUARIOS'] ?? '')), 'INSTALADA' => true];
+                'PLANO_USUARIOS' => trim((string)($r['PLANO_USUARIOS'] ?? '')), 'AGENTES_DESLIGADOS' => self::lista((string)($r['AGENTES_DESLIGADOS'] ?? '')),
+                'INSTALADA' => true];
         } catch (Throwable) {
             // banco sem a migração 435
         }
@@ -38,9 +41,26 @@ final class IaConfiguracao
         return $cfg;
     }
 
-    public static function ligada(PDO $pdo): bool
+    /** IA ligada na empresa; com $tipo (tipo do taxímetro), também o agente ligado (migração 464). */
+    public static function ligada(PDO $pdo, ?string $tipo = null): bool
     {
-        return self::ler($pdo)['IA_LIGADA'] === 1;
+        $c = self::ler($pdo);
+        if ($c['IA_LIGADA'] !== 1) return false;
+        return $tipo === null || trim($tipo) === '' || !in_array(strtoupper(trim($tipo)), $c['AGENTES_DESLIGADOS'], true);
+    }
+
+    /** Só o agente (sem olhar a chave geral). */
+    public static function agenteLigado(PDO $pdo, string $tipo): bool
+    {
+        return !in_array(strtoupper(trim($tipo)), self::ler($pdo)['AGENTES_DESLIGADOS'], true);
+    }
+
+    /** "A,B" => ['A', 'B'] (maiúsculas, sem repetidos). @return list<string> */
+    public static function lista(string $v): array
+    {
+        $out = [];
+        foreach (explode(',', strtoupper($v)) as $x) { $x = trim($x); if ($x !== '' && preg_match('/^[A-Z0-9_]{2,40}$/', $x)) $out[$x] = true; }
+        return array_keys($out);
     }
 
     /** Modelo da empresa ou o padrão recebido (o do .env). */

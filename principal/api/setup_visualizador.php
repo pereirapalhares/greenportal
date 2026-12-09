@@ -54,7 +54,7 @@ try {
         sort($tipos);
         $json(['ok' => true, 'permissoes' => ['editar' => !empty($perm['pode_editar']), 'incluir' => !empty($perm['pode_incluir'])],
             'geral' => ['NOVO_VISUALIZADOR' => VisualizadorConfig::valor($pdo, 'NOVO_VISUALIZADOR') ?? '0', 'ALERTA_COMENTARIO' => VisualizadorConfig::valor($pdo, 'ALERTA_COMENTARIO') ?? '0',
-                'COPIA_CONTROLADA' => VisualizadorConfig::valor($pdo, 'COPIA_CONTROLADA') ?? '1', 'COPIA_QR' => VisualizadorConfig::valor($pdo, 'COPIA_QR') ?? '1', 'ORIGINAL_PERFIS' => VisualizadorConfig::valor($pdo, 'ORIGINAL_PERFIS') ?? '',
+                'COPIA_CONTROLADA' => VisualizadorConfig::valor($pdo, 'COPIA_CONTROLADA') ?? '1', 'COPIA_QR' => VisualizadorConfig::valor($pdo, 'COPIA_QR') ?? '1', 'COPIA_QR_TIPOS' => VisualizadorConfig::valor($pdo, 'COPIA_QR_TIPOS') ?? '', 'ORIGINAL_PERFIS' => VisualizadorConfig::valor($pdo, 'ORIGINAL_PERFIS') ?? '',
                 'LEITURA_EXIGE_FIM' => VisualizadorConfig::valor($pdo, 'LEITURA_EXIGE_FIM') ?? '1', 'LEITURA_NOVA_VERSAO' => VisualizadorConfig::valor($pdo, 'LEITURA_NOVA_VERSAO') ?? '0',
                 'ASSINATURA_EXIGE_LEITURA' => VisualizadorConfig::valor($pdo, 'ASSINATURA_EXIGE_LEITURA') ?? '1'],
             'carimbos' => VisualizadorCarimbos::listarCadastro($pdo, 'CARIMBO'), 'marcas' => VisualizadorCarimbos::listarCadastro($pdo, 'MARCA'),
@@ -85,6 +85,14 @@ try {
     if ($acao === 'geral') {
         if (empty($perm['pode_editar'])) $sem();
         $chave = strtoupper((string)($corpo['chave'] ?? ''));
+        if ($chave === 'COPIA_QR_TIPOS') {
+            // 09/12/2026: tipos de documento do GED que levam o QR na cópia (vazio = todos); só tipos que existem
+            $lista = array_values(array_unique(array_filter(array_map(static fn($x) => strtolower(trim((string)$x)), is_array($corpo['valor'] ?? null) ? $corpo['valor'] : explode(',', (string)($corpo['valor'] ?? ''))), static fn($x) => isset(GedTipos::MAPA[$x]))));
+            sort($lista);
+            VisualizadorConfig::salvar($pdo, 'COPIA_QR_TIPOS', implode(',', $lista), $usuario, 'setup_visualizador');
+            $audit('ALTERAR', 'visualizador_config', 'COPIA_QR_TIPOS', ['valor' => implode(',', $lista)]);
+            $json(['ok' => true, 'valor' => implode(',', $lista), 'message' => $t('salvo', 'Salvo.', 'Saved.', 'Guardado.')]);
+        }
         if ($chave === 'ORIGINAL_PERFIS') {
             // perfis que podem baixar o original sem marca d'água (migração 442): só códigos de perfis que existem
             $validos = VisualizadorCarimbos::perfis($pdo);

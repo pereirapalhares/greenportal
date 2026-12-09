@@ -172,12 +172,15 @@ $rowsHist = array_map(static fn($h) => ['cells' => [
 ]], $hist);
 // Migração 435: histórico da configuração de IA
 $chaveCfgTexto = ['IA_LIGADA' => adm_t('IA da empresa'), 'MODELO' => adm_t('Modelo'), 'PLANO_LIGADO' => adm_t('Meu plano da semana'),
-    'PLANO_EMAIL' => adm_t('E-mail do plano (segunda)'), 'PLANO_USUARIOS' => adm_t('Plano: usuários do piloto')];
+    'PLANO_EMAIL' => adm_t('E-mail do plano (segunda)'), 'PLANO_USUARIOS' => adm_t('Plano: usuários do piloto'),
+    'AGENTES_DESLIGADOS' => adm_t('Agentes de IA desligados')];
 $valorCfg = static function (string $chave, ?string $v): string {
     if ($v === null) return '—';
     if (in_array($chave, ['IA_LIGADA', 'PLANO_LIGADO', 'PLANO_EMAIL'], true)) return $v === '1' ? adm_t('Ligado') : adm_t('Desligado');
     if ($chave === 'MODELO') return $v === '' ? adm_t('Padrão do sistema') : $v;
     if ($chave === 'PLANO_USUARIOS') return $v === '' ? adm_t('Todos') : $v;
+    if ($chave === 'AGENTES_DESLIGADOS') return $v === '' ? adm_t('Nenhum (todos ligados)')
+        : implode(', ', array_map(static fn($t) => IaTaximetro::descricaoTipo($t), IaConfiguracao::lista($v)));
     return $v;
 };
 $rowsCfgHist = array_map(static fn($h) => ['cells' => [
@@ -227,6 +230,8 @@ if ($admin && $erro === '') {
             $sx = IaTaximetro::SITUACOES[(string)$s['SITUACAO']] ?? [(string)$s['SITUACAO'], 'secondary']; $sx[0] = adm_t($sx[0]);
             $cfgB = IaConfiguracao::ler($p);
             $iaTxt = !$cfgB['INSTALADA'] ? adm_t('Sem a migração 435') : ($cfgB['IA_LIGADA'] ? adm_t('Ligada') : adm_t('Desligada'));
+            // Migração 464: quantos agentes desligados
+            if ($cfgB['INSTALADA'] && $cfgB['IA_LIGADA'] && $cfgB['AGENTES_DESLIGADOS']) $iaTxt .= ' · ' . count($cfgB['AGENTES_DESLIGADOS']) . ' ' . adm_t(count($cfgB['AGENTES_DESLIGADOS']) === 1 ? 'agente desligado' : 'agentes desligados');
             $rowsEmpresas[] = ['cells' => [
                 'EMPRESA' => ['text' => $nomes[strtolower($b)] ?? $b], 'BANCO' => ['text' => $b],
                 'IA' => ['text' => $iaTxt, 'html' => '<span class="badge text-bg-' . (!$cfgB['INSTALADA'] ? 'light border' : ($cfgB['IA_LIGADA'] ? 'success' : 'secondary')) . '">' . htmlspecialchars($iaTxt, ENT_QUOTES, 'UTF-8') . '</span>'],
@@ -468,6 +473,41 @@ $mesAtual = $mes === date('Y-m');
           </tbody></table>
         </div></div></div>
       </div>
+      <!-- Migração 464 (08/12/2026): ligar e desligar cada agente de IA da empresa -->
+      <?php
+        $agUso = [];
+        foreach ($porModulo as $pm) { $tp = strtoupper((string)$pm['TIPO']); $agUso[$tp] = ['CHAMADAS' => (int)$pm['CHAMADAS'] + (int)($agUso[$tp]['CHAMADAS'] ?? 0), 'CUSTO_BRL' => (float)$pm['CUSTO_BRL'] + (float)($agUso[$tp]['CUSTO_BRL'] ?? 0)]; }
+        $agGrupos = [];
+        foreach (IaTaximetro::TIPOS as $tp => [$mod, $desc]) $agGrupos[adm_t($mod)][$tp] = adm_t($desc);
+        ksort($agGrupos);
+        $agOff = $iaCfg['AGENTES_DESLIGADOS'];
+      ?>
+      <div class="card cfg-card mt-3" id="iaAgentes"><div class="card-body py-2">
+        <h6 class="small fw-semibold"><i class="bi bi-robot me-1"></i><?= adm_h('Agentes de IA') ?></h6>
+        <p class="small text-muted mb-2"><?= adm_h('Cada uso da IA na empresa pode ser ligado ou desligado. Desligado, o agente recusa os pedidos novos com uma mensagem; os pedidos que já estavam na fila terminam. A chave geral "IA ligada para esta empresa" continua valendo para todos. Ao lado, as chamadas e o custo de cada agente no mês escolhido.') ?></p>
+        <?php if ($agOff): ?><div class="alert alert-secondary py-1 px-2 small mb-2"><i class="bi bi-slash-circle me-1"></i><?= $e(count($agOff) . ' ' . adm_t(count($agOff) === 1 ? 'agente desligado' : 'agentes desligados')) ?>: <?= $e(implode(', ', array_map(static fn($t) => IaTaximetro::descricaoTipo($t), $agOff))) ?></div><?php endif; ?>
+        <form data-form-agentes data-original="<?= $e(implode(',', $agOff)) ?>">
+          <div class="table-responsive"><table class="table table-sm align-middle mb-2"><thead><tr>
+            <th style="width:60px"><?= adm_h('Ligado') ?></th><th><?= adm_h('Agente') ?></th><th class="text-end" style="width:120px"><?= adm_h('Chamadas') ?> (<?= $e($mesTexto) ?>)</th><th class="text-end" style="width:130px"><?= adm_h('Custo') ?> (<?= $e($mesTexto) ?>)</th>
+          </tr></thead><tbody>
+          <?php foreach ($agGrupos as $mod => $lista): ?>
+            <tr class="table-light"><td colspan="4" class="small fw-semibold"><?= $e($mod) ?></td></tr>
+            <?php foreach ($lista as $tp => $desc): $u = $agUso[$tp] ?? ['CHAMADAS' => 0, 'CUSTO_BRL' => 0.0]; ?>
+            <tr><td><div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="iaAg_<?= $e($tp) ?>" data-agente="<?= $e($tp) ?>"<?= in_array($tp, $agOff, true) ? '' : ' checked' ?><?= $admin && $iaCfg['IA_LIGADA'] ? '' : ' disabled' ?>></div></td>
+              <td class="small"><label for="iaAg_<?= $e($tp) ?>" class="mb-0"><?= $e($desc) ?></label> <span class="text-muted">(<?= $e($tp) ?>)</span></td>
+              <td class="small text-end"><?= $e($T::numero((float)$u['CHAMADAS'])) ?></td><td class="small text-end"><?= $e($T::moeda((float)$u['CUSTO_BRL'])) ?></td></tr>
+            <?php endforeach; ?>
+          <?php endforeach; ?>
+          </tbody></table></div>
+          <?php if (!$iaCfg['IA_LIGADA']): ?><div class="small text-muted mb-2"><?= adm_h('Com a IA desligada para a empresa, os agentes ficam todos parados; ligue a IA para escolher os agentes.') ?></div><?php endif; ?>
+          <?php if ($admin && $iaCfg['IA_LIGADA']): ?>
+          <div class="row g-2">
+            <div class="col-lg-8"><label class="form-label small fw-semibold" for="iaAgMotivo"><?= adm_h('Motivo (obrigatório)') ?></label><input id="iaAgMotivo" class="form-control form-control-sm" name="motivo" maxlength="500" placeholder="<?= adm_a('ex.: a empresa não contratou a leitura de documentos de funcionários') ?>"></div>
+            <div class="col-lg-4 d-flex align-items-end"><button type="submit" class="btn btn-sm btn-success"><i class="bi bi-floppy me-1"></i><?= adm_h('Salvar os agentes') ?></button></div>
+          </div>
+          <?php endif; ?>
+        </form>
+      </div></div>
       <h6 class="small fw-semibold mt-3"><?= adm_h('Histórico da configuração') ?></h6>
       <?php greenPortalGridLocal(['transaction' => 'administracao_consumo_ia_config', 'fragment_class' => 'ia-cons-cfg', 'id' => 'iaConsCfg', 'page_size' => 10,
           'columns' => ['DATA' => ['label' => adm_t('Data'), 'filter' => 'none', 'width' => '135px'], 'USUARIO' => ['label' => adm_t('Quem alterou'), 'filter' => 'select', 'width' => '170px'], 'ITEM' => ['label' => adm_t('Item'), 'filter' => 'select', 'width' => '190px'],
@@ -612,6 +652,20 @@ $mesAtual = $mes === date('Y-m');
   };
   var fcfg = document.querySelector('[data-form-iacfg]');
   if (fcfg) fcfg.addEventListener('submit', function (ev) { ev.preventDefault(); salvarCfg(fcfg, ['IA_LIGADA', 'MODELO'], <?= adm_js('Configuração da IA gravada. Vale para os próximos pedidos de IA.') ?>); });
+  // Migração 464: agentes de IA (grava a lista dos desligados; motivo obrigatório)
+  var fag = document.querySelector('[data-form-agentes]');
+  if (fag) fag.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var off = Array.prototype.slice.call(fag.querySelectorAll('[data-agente]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-agente'); }).sort();
+    var orig = String(fag.getAttribute('data-original') || '').split(',').filter(Boolean).sort();
+    if (off.join(',') === orig.join(',')) { GPNcAdmin.aviso(<?= adm_js('Nada foi alterado.') ?>, 'info'); return; }
+    var motivo = fag.elements.motivo ? fag.elements.motivo.value.trim() : '';
+    if (!motivo) { GPNcAdmin.aviso(<?= adm_js('Informe o motivo da mudança nos agentes.') ?>, 'warning'); if (fag.elements.motivo) fag.elements.motivo.focus(); return; }
+    var bt = fag.querySelector('[type="submit"]'); bt.disabled = true;
+    GPNcAdmin.gravar('config_salvar', { chave: 'AGENTES_DESLIGADOS', valor: off.join(','), motivo: motivo })
+      .then(function () { GPNcAdmin.aviso(<?= adm_js('Agentes de IA gravados. Valem para os próximos pedidos (os que já estão na fila terminam).') ?>, 'success'); recarregar('abaConfig'); })
+      .catch(function (e) { bt.disabled = false; GPNcAdmin.aviso(e.message, 'danger'); });
+  });
   var fpl = document.querySelector('[data-form-plano]');
   if (fpl) fpl.addEventListener('submit', function (ev) { ev.preventDefault(); salvarCfg(fpl, ['PLANO_LIGADO', 'PLANO_EMAIL', 'PLANO_USUARIOS'], <?= adm_js('Configuração do plano da semana gravada.') ?>); });
   var fx = document.querySelector('[data-form-extra]');

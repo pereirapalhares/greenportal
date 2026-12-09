@@ -101,9 +101,9 @@ final class PlanoSemana
         $itens ??= self::pendencias($pdo, $usuario, self::externo());
         $idioma = IdiomaService::idioma();
         $resumo = ''; $comIa = 0; $modelo = ''; $erro = '';
-        if ($itens && IaConfiguracao::ligada($pdo)) {
+        if ($itens && IaConfiguracao::ligada($pdo, 'PLANO_SEMANA')) { // 464: e o agente do plano ligado
             try {
-                IaTaximetro::exigirDisponivel($pdo);
+                IaTaximetro::exigirDisponivel($pdo, 'PLANO_SEMANA');
                 [$resumo, $itens, $modelo] = self::comIa($pdo, $usuario, $nome, $itens, $idioma, $origem);
                 $comIa = 1;
             } catch (IaLimiteExcedido $e) {

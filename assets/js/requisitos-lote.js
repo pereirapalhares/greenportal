@@ -57,6 +57,45 @@
             $fragment.find('[data-grid-filter], [data-column-filter]').each(function () { var v = String($(this).val() || '').trim(); if (v !== '') f[String($(this).data('grid-filter') || $(this).data('column-filter'))] = v; });
             return f;
         }
+        // ------------------------------------------------------------ 09/12/2026: análise de IA em lote (reunião com o Ricardo)
+        $fragment.on('click', '[data-ia-lote]', function () {
+            var custo = Number($(this).attr('data-custo-medio') || 0), MAX = 50, busca = String($fragment.find('.crud-search input').val() || '').trim();
+            var titulo = esc(T('modulolegal_requisitoslegais.ia_lote.titulo', 'Análise de IA em lote'));
+            $.ajax({ url: window.location.href, method: 'POST', dataType: 'json', data: { action: 'lote_listar', filtros: JSON.stringify(filtrosAtuais()), busca: busca } }).done(function (r) {
+                if (!r || !r.ok) return;
+                if (!r.total) { modal('gpIaLote', titulo, '<p class="mb-0">' + esc(T('modulolegal_requisitoslegais.lote.nenhum', 'Nenhum requisito nos filtros atuais.')) + '</p>'); return; }
+                if (r.total > r.limite) { modal('gpIaLote', titulo, '<p class="mb-0">' + esc(T('modulolegal_requisitoslegais.ia_lote.muitos', 'Os filtros atuais trazem {n} requisitos. Filtre (por unidade, responsável, lei, grupo ou atendimento) para escolher até {max} por vez.').replace('{n}', r.total).replace('{max}', MAX)) + '</p>'); return; }
+                var linhas = r.itens.map(function (i, k) { return '<tr><td><input class="form-check-input" type="checkbox" data-ia-item="' + k + '"' + (k < MAX ? ' checked' : '') + '></td><td>' + esc(i.codigo) + '</td><td>' + esc(i.unidade) + '</td><td>' + esc(i.atendido) + '</td></tr>'; }).join('');
+                var corpo = '<p class="small mb-2">' + esc(T('modulolegal_requisitoslegais.ia_lote.explica', 'Cada requisito marcado vira um pedido de análise de IA (potenciais de licenças, controles, treinamentos, medição e influência), igual ao botão de análise de um requisito. Os pedidos são feitos aos poucos (cerca de 1 por minuto) e cada um avisa em Alertas quando termina. Requisito que já tem pedido na fila é pulado.')) + '</p>'
+                    + '<div class="d-flex justify-content-between align-items-center mb-1"><strong class="small">' + esc(T('modulolegal_requisitoslegais.lote.requisitos', 'Requisitos (filtros atuais)')) + ': <span data-ia-qtd></span>/' + r.itens.length + ' · ' + esc(T('modulolegal_requisitoslegais.ia_lote.maximo', 'máximo {max} por vez').replace('{max}', MAX)) + '</strong>'
+                    + '<label class="form-check small mb-0"><input class="form-check-input" type="checkbox" data-ia-todos' + (r.itens.length <= MAX ? ' checked' : '') + '> ' + esc(T('modulolegal_requisitoslegais.lote.todos', 'Todos')) + '</label></div>'
+                    + '<div style="max-height:40vh;overflow:auto"><table class="table table-sm table-striped mb-0"><thead><tr><th></th><th>' + esc(T('modulolegal_requisitoslegais.lote.lei', 'Lei')) + '</th><th>' + esc(T('comum.unidade', 'Unidade')) + '</th><th>' + esc(T('modulolegal_requisitoslegais.lote.atendido_atual', 'Atendido hoje')) + '</th></tr></thead><tbody>' + linhas + '</tbody></table></div>'
+                    + '<div class="small text-muted mt-2" data-ia-custo></div>'
+                    + '<div class="alert alert-danger py-1 px-2 mt-2 mb-0 d-none small" data-ia-erro></div>';
+                var $m = modal('gpIaLote', titulo, corpo,
+                    '<button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">' + esc(T('comum.botao.cancelar', 'Cancelar')) + '</button><button type="button" class="btn btn-sm btn-warning" data-ia-pedir><i class="bi bi-stars"></i> ' + esc(T('modulolegal_requisitoslegais.ia_lote.pedir', 'Pedir as análises')) + '</button>', 'modal-lg');
+                function contar() {
+                    var n = $m.find('[data-ia-item]:checked').length;
+                    $m.find('[data-ia-qtd]').text(n);
+                    $m.find('[data-ia-pedir]').prop('disabled', n < 1 || n > MAX);
+                    $m.find('[data-ia-custo]').text(n > MAX ? T('modulolegal_requisitoslegais.ia_lote.acima', 'Desmarque alguns: no máximo {max} por vez.').replace('{max}', MAX)
+                        : (custo > 0 ? T('modulolegal_requisitoslegais.ia_lote.custo', 'Custo estimado: cerca de R$ {v} (média das análises dos últimos 90 dias).').replace('{v}', (n * custo).toFixed(2).replace('.', ',')) : ''));
+                }
+                contar();
+                $m.on('change', '[data-ia-todos]', function () { var on = this.checked; $m.find('[data-ia-item]').each(function (k) { this.checked = on && k < MAX; }); contar(); });
+                $m.on('change', '[data-ia-item]', contar);
+                $m.on('click', '[data-ia-pedir]', function () {
+                    var $b = $(this), itens = $m.find('[data-ia-item]:checked').map(function () { var i = r.itens[Number($(this).data('ia-item'))]; return { leg: i.leg, unid: i.unid, codigo: i.codigo, unidade: i.unidade }; }).get();
+                    $b.prop('disabled', true);
+                    $.ajax({ url: window.location.href, method: 'POST', dataType: 'json', data: { action: 'ia_lote', itens: JSON.stringify(itens) } }).done(function (x) {
+                        if (!x || !x.ok) { $m.find('[data-ia-erro]').removeClass('d-none').text((x && x.message) || 'Erro'); return; }
+                        bootstrap.Modal.getInstance($m[0]).hide();
+                        modal('gpIaLoteOk', titulo, '<p class="mb-0">' + esc(x.message) + '</p>');
+                    }).fail(function (xhr) { $m.find('[data-ia-erro]').removeClass('d-none').text((xhr.responseJSON && xhr.responseJSON.message) || 'Erro'); })
+                      .always(function () { contar(); });
+                });
+            });
+        });
         $fragment.on('click', '[data-avaliacao-lote]', function () {
             var resp = []; try { resp = JSON.parse($(this).attr('data-responsaveis') || '[]'); } catch (e) { resp = []; }
             var origem = selecionada(), busca = String($fragment.find('.crud-search input').val() || '').trim();

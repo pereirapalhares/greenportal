@@ -28,9 +28,18 @@ final class VisualizadorCopia
         try { return (VisualizadorConfig::valor($pdo, 'COPIA_CONTROLADA') ?? '1') !== '0'; } catch (Throwable) { return false; }
     }
 
-    public static function qr(PDO $pdo): bool
+    /**
+     * QR de verificação na cópia. 09/12/2026 (reunião com o Ricardo): COPIA_QR_TIPOS = tipos de documento do GED que levam o QR
+     * (CSV; vazio = todos). Com $tipo, o QR só sai se o tipo estiver na lista.
+     */
+    public static function qr(PDO $pdo, ?string $tipo = null): bool
     {
-        try { return (VisualizadorConfig::valor($pdo, 'COPIA_QR') ?? '1') !== '0'; } catch (Throwable) { return false; }
+        try {
+            if ((VisualizadorConfig::valor($pdo, 'COPIA_QR') ?? '1') === '0') return false;
+            if ($tipo === null || trim($tipo) === '') return true;
+            $tipos = array_values(array_filter(array_map(static fn($x) => strtolower(trim((string)$x)), explode(',', (string)(VisualizadorConfig::valor($pdo, 'COPIA_QR_TIPOS') ?? '')))));
+            return !$tipos || in_array(strtolower(trim($tipo)), $tipos, true);
+        } catch (Throwable) { return false; }
     }
 
     /**
@@ -187,7 +196,7 @@ final class VisualizadorCopia
         $spec = [
             'marcas' => $marcas,
             'rodape' => ['texto' => strtr((string)$textos['rodape'], $troca), 'texto_resumo' => strtr((string)$textos['rodape'], $troca),
-                'qr' => self::qr($pdo) && !empty($ctx['base_url']) ? rtrim((string)$ctx['base_url'], '/') . '/principal/verificar_copia.php?c=' . rawurlencode($codigo) : null],
+                'qr' => self::qr($pdo, $tipo) && !empty($ctx['base_url']) ? rtrim((string)$ctx['base_url'], '/') . '/principal/verificar_copia.php?c=' . rawurlencode($codigo) : null],
             'rotulos' => $rotulos,
             'itens' => $itens,
             'resumo' => $comMarcacoes ? ['titulo' => $textos['resumo_titulo'] ?? 'Comentários', 'subtitulo' => $documento . ' · ' . count($linhas) . ' ' . ($textos['comentarios'] ?? 'comentário(s)') . ' · ' . $quando,

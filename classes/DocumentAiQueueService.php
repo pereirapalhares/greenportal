@@ -10,7 +10,7 @@ final class DocumentAiQueueService
     /** Migração 340: novo pedido passa pelo limite mensal de IA da empresa (IaLimiteExcedido); 'ignorar_limite' => true só para pedidos já aceitos antes (ex.: eficácia que esperava o OCR). */
     public function enqueue(array $job): array
     {
-        if (empty($job['ignorar_limite'])) IaTaximetro::exigirDisponivel($this->pdo);
+        if (empty($job['ignorar_limite'])) IaTaximetro::exigirDisponivel($this->pdo, (string)($job['tipo'] ?? '')); // 464: e o agente do tipo ligado
         $st=$this->pdo->prepare('CALL sp_ia_document_job_enfileirar(:chave,:tipo,:entidade,:registro,:arquivo,:ged,:usuario,:idioma,:prompt,:texto)');
         $st->execute(['chave'=>substr((string)$job['chave_idempotencia'],0,191),'tipo'=>substr((string)$job['tipo'],0,50),'entidade'=>substr((string)$job['entidade'],0,100),'registro'=>substr((string)$job['registro_id'],0,100),'arquivo'=>basename((string)$job['arquivo']),'ged'=>(int)($job['codanalise_ged']??0),'usuario'=>(int)($job['codusuario']??0),'idioma'=>(string)($job['idioma']??'pt'),'prompt'=>(string)$job['prompt'],'texto'=>(string)$job['texto']]);
         $row=$st->fetch(PDO::FETCH_ASSOC)?:null;$st->closeCursor();if(!$row)throw new RuntimeException('Não foi possível localizar o job de IA.');return $row;

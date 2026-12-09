@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS `ia_config_historico` (
 -- @@
 INSERT IGNORE INTO `ia_config` (`CHAVE`, `VALOR`, `ALTERADO_POR_NOME`) VALUES
   ('IA_LIGADA', '1', 'migração 435'), ('MODELO', '', 'migração 435'), ('PLANO_LIGADO', '1', 'migração 435'),
-  ('PLANO_EMAIL', '0', 'migração 435'), ('PLANO_USUARIOS', '', 'migração 435')
+  ('PLANO_EMAIL', '0', 'migração 435'), ('PLANO_USUARIOS', '', 'migração 435'),
+  ('AGENTES_DESLIGADOS', '', 'migração 464')
 -- @@
 CREATE OR REPLACE VIEW `vw_ia_config` AS
 SELECT CAST(COALESCE(MAX(CASE WHEN `CHAVE` = 'IA_LIGADA' THEN `VALOR` END), '1') AS UNSIGNED) AS `IA_LIGADA`,
@@ -42,6 +43,7 @@ SELECT CAST(COALESCE(MAX(CASE WHEN `CHAVE` = 'IA_LIGADA' THEN `VALOR` END), '1')
        CAST(COALESCE(MAX(CASE WHEN `CHAVE` = 'PLANO_LIGADO' THEN `VALOR` END), '1') AS UNSIGNED) AS `PLANO_LIGADO`,
        CAST(COALESCE(MAX(CASE WHEN `CHAVE` = 'PLANO_EMAIL' THEN `VALOR` END), '0') AS UNSIGNED) AS `PLANO_EMAIL`,
        CONVERT(COALESCE(MAX(CASE WHEN `CHAVE` = 'PLANO_USUARIOS' THEN `VALOR` END), '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS `PLANO_USUARIOS`,
+       CONVERT(COALESCE(MAX(CASE WHEN `CHAVE` = 'AGENTES_DESLIGADOS' THEN `VALOR` END), '') USING utf8mb4) COLLATE utf8mb4_unicode_ci AS `AGENTES_DESLIGADOS`,
        MAX(`ALTERADO_EM`) AS `ALTERADO_EM`
   FROM `ia_config`
 -- @@
@@ -55,7 +57,7 @@ BEGIN
   DECLARE v_chave VARCHAR(40) DEFAULT UPPER(TRIM(COALESCE(p_chave, '')));
   DECLARE v_valor VARCHAR(500) DEFAULT TRIM(COALESCE(p_valor, ''));
   DECLARE v_antes VARCHAR(500) DEFAULT NULL;
-  IF v_chave COLLATE utf8mb4_unicode_ci NOT IN ('IA_LIGADA', 'MODELO', 'PLANO_LIGADO', 'PLANO_EMAIL', 'PLANO_USUARIOS') THEN
+  IF v_chave COLLATE utf8mb4_unicode_ci NOT IN ('IA_LIGADA', 'MODELO', 'PLANO_LIGADO', 'PLANO_EMAIL', 'PLANO_USUARIOS', 'AGENTES_DESLIGADOS') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Configuração desconhecida.';
   END IF;
   IF v_chave COLLATE utf8mb4_unicode_ci IN ('IA_LIGADA', 'PLANO_LIGADO', 'PLANO_EMAIL') AND v_valor COLLATE utf8mb4_unicode_ci NOT IN ('0', '1') THEN
@@ -66,6 +68,10 @@ BEGIN
   END IF;
   IF v_chave COLLATE utf8mb4_unicode_ci = 'PLANO_USUARIOS' AND v_valor <> '' AND v_valor NOT REGEXP '^[0-9]+(,[0-9]+)*$' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Lista de usuários inválida (códigos separados por vírgula).';
+  END IF;
+  -- Migração 464 (08/12/2026): agentes de IA desligados na empresa (tipos do taxímetro separados por vírgula; vazio = todos ligados)
+  IF v_chave COLLATE utf8mb4_unicode_ci = 'AGENTES_DESLIGADOS' AND v_valor <> '' AND v_valor NOT REGEXP '^[A-Z0-9_]{2,40}(,[A-Z0-9_]{2,40})*$' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Lista de agentes inválida.';
   END IF;
   IF COALESCE(p_usuario, 0) < 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Usuário não informado.'; END IF;
   SELECT `VALOR` INTO v_antes FROM `ia_config` WHERE `CHAVE` = v_chave COLLATE utf8mb4_unicode_ci;

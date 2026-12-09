@@ -143,7 +143,7 @@ final class NaoConformidadeEficaciaIa
     {
         $prompt = NaoConformidadeAnaliseIa::prompt($pdo, self::PROMPT, $idioma, '337');
         NaoConformidadeAnaliseIa::exigirSemPendente($pdo, $codigo, $uid, self::TIPO);
-        IaTaximetro::exigirDisponivel($pdo); // migração 340: antes da leitura das evidências, que só depois vai para a fila
+        IaTaximetro::exigirDisponivel($pdo, 'NC_EFICACIA'); // migração 340 (464: e o agente): antes da leitura das evidências, que só depois vai para a fila
         $evid = self::evidencias($pdo, $codigo, $planos);
         $rec = self::recorrencias($pdo, $uid, $codigo, $R, $permissoes);
         $texto = self::contexto($R, $causas, $planos, $evid, $rec);

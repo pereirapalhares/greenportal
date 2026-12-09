@@ -23,12 +23,22 @@
             return '<label class="sv-chave"><span class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" data-sv-chave="' + x[0] + '"' + (g[x[0]] === '1' ? ' checked' : '') + (pode ? '' : ' disabled') + '></span>'
                 + '<span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></span></label>';
         }).join('')
+            + '<div class="sv-chave sv-qrtipos"><span class="sv-icone-mini"><i class="bi bi-qr-code"></i></span><span style="flex:1"><b>' + esc(T.g_qr_tipos) + '</b><small>' + esc(T.g_qr_tipos_d) + '</small>'
+            + grupo('qrtipos', D.tipos.map(function (t) { return [t, t]; }), marcados(g.COPIA_QR_TIPOS))
+            + (pode ? '<button type="button" class="btn btn-sm btn-outline-success mt-2" data-sv-qrtipos>' + esc(T.g_qr_tipos_salvar) + '</button>' : '') + '</span></div>'
             + '<div class="sv-chave sv-original"><span class="sv-icone-mini"><i class="bi bi-file-earmark-lock"></i></span><span style="flex:1"><b>' + esc(T.g_original) + '</b><small>' + esc(T.g_original_d) + '</small>'
             + grupo('original', Object.keys(D.perfis).map(function (p) { return [p, D.perfis[p] + ' (' + p + ')']; }), marcados(g.ORIGINAL_PERFIS))
             + (pode ? '<button type="button" class="btn btn-sm btn-outline-success mt-2" data-sv-original>' + esc(T.g_original_salvar) + '</button>' : '') + '</span></div>'
             + (pode ? '' : '<p class="sv-aviso"><i class="bi bi-lock"></i> ' + esc(T.sem_editar) + '</p>');
-        if (!pode) $('[data-sv-geral]').querySelectorAll('.sv-original input').forEach(function (i) { i.disabled = true; });
+        if (!pode) $('[data-sv-geral]').querySelectorAll('.sv-original input, .sv-qrtipos input').forEach(function (i) { i.disabled = true; });
     }
+    // 09/12/2026: tipos de documento que levam o QR na cópia (vazio = todos)
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-sv-qrtipos]'); if (!b) return;
+        var v = Array.prototype.map.call(document.querySelectorAll('.sv-qrtipos [data-grupo="qrtipos"] input:checked'), function (i) { return i.value; });
+        b.disabled = true;
+        api('geral', { chave: 'COPIA_QR_TIPOS', valor: v }).then(function (j) { D.geral.COPIA_QR_TIPOS = j.valor; msg(T.salvo); }).catch(function (er) { msg(er.message, true); }).then(function () { b.disabled = false; });
+    });
     document.addEventListener('click', function (e) {
         var b = e.target.closest('[data-sv-original]'); if (!b) return;
         var v = Array.prototype.map.call(document.querySelectorAll('.sv-original [data-grupo="original"] input:checked'), function (i) { return i.value; });

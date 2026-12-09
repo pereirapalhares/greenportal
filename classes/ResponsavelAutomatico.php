@@ -93,6 +93,23 @@ final class ResponsavelAutomatico
         return ['executor' => $escolhido, 'outros' => $outros, 'acompanham' => $acomp, 'aprovam' => $aprov, 'motivo' => $motivo];
     }
 
+    /**
+     * Quem APROVA o pilar na unidade (migração 467: potenciais da IA encaminhados para aprovação). Sem unidade marcada no
+     * perfil = todas as unidades. @return array<int,string> usuário => nome
+     */
+    public function aprovadores(string $modulo, string $pilar, int $unidade): array
+    {
+        $o = [];
+        foreach ($this->candidatos() as $c) {
+            if (strcasecmp((string)$c['MODULO'], $modulo) !== 0 || strcasecmp((string)$c['PILAR'], $pilar) !== 0 || strtoupper((string)$c['PAPEL']) !== 'APROVA') continue;
+            $un = $c['CODUNIDADE'] === null ? 0 : (int)$c['CODUNIDADE'];
+            if ($un !== 0 && $unidade > 0 && $un !== $unidade) continue;
+            $o[(int)$c['CODUSUARIO']] = (string)$c['NOME'];
+        }
+        ksort($o);
+        return $o;
+    }
+
     // ------------------------------------------------------------------ alertas
     public function alertar(int $usuario, string $titulo, string $mensagem, string $link): int
     {

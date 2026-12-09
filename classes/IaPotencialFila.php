@@ -18,6 +18,7 @@ require_once __DIR__ . '/InteligenciaArtificialDocumento.php';
  *   confiança limitada a 0–100; idioma do conteúdo = idioma da solicitação;
  * - a IA só grava sugestões (sp_ia_potencial_concluir, que também cria o alerta de pronto ou de erro); nada é convertido.
  * - pedido com mais de DIAS_VALIDADE dias termina em ERRO sem alerta (pedidos esquecidos de quando a fila não rodava).
+ * - (467) concluída a análise, os potenciais são encaminhados a quem aprova cada pilar (IaPotencialEncaminhamento).
  */
 final class IaPotencialFila
 {
@@ -65,6 +66,9 @@ final class IaPotencialFila
                 $r = $this->chamarComTentativas($texto, $prompt, $idioma);
                 $itens = $this->normalizar($r['sugestao'] ?? [], $idioma, (int)($contexto['CODLEGISLACAO'] ?? 0));
                 $this->concluir($id, 'CONCLUIDA', ['potenciais' => $itens], null);
+                // Migração 467 (09/12/2026): os potenciais vão para quem aprova cada pilar no perfil de atribuições
+                try { require_once __DIR__ . '/IaPotencialEncaminhamento.php'; IaPotencialEncaminhamento::encaminhar($this->pdo, $id); }
+                catch (Throwable $e3) { error_log('[ia potenciais] encaminhar ' . $id . ': ' . $e3->getMessage()); }
             } catch (Throwable $e) {
                 $msg = mb_substr($e->getMessage(), 0, 900, 'UTF-8');
                 error_log('[ia potenciais] solicitação ' . $id . ': ' . $msg);

@@ -58,6 +58,9 @@ final class ModuloLegalRequisitosGrid
         if ((string)($gridFilters['SEM_EVIDENCIA'] ?? '') === '') unset($gridFilters['SEM_EVIDENCIA']);
         $search = trim((string)($_GET['busca'] ?? '')); $page = max(1, (int)($_GET['pagina'] ?? 1));
         $responsaveisRows = $call($pdo, 'CALL sp_crud_select(:tabela,:filtros,NULL,1000,0)', ['tabela' => 'vw_modulolegal_responsaveis', 'filtros' => $json([])]);
+        // 09/12/2026: custo médio de uma análise de potenciais nos últimos 90 dias (estimativa da análise de IA em lote)
+        $iaCustoMedio = 0.0;
+        try { $iaCustoMedio = (float)($call($pdo, "SELECT COALESCE(AVG(CUSTO_BRL), 0) AS m FROM vw_ia_consumo WHERE TIPO = 'ML_POTENCIAIS' AND SUCESSO = 1 AND CRIADO_EM >= NOW() - INTERVAL 90 DAY")[0]['m'] ?? 0); } catch (Throwable) {}
         usort($responsaveisRows, static function (array $a, array $b): int {
             $label = static function (array $row): string { return trim((string)($row['NOME'] ?? '')) ?: (string)($row['USERID'] ?? ''); };
             $normalizar = static function (string $value): string { $converted = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value); return strtolower($converted !== false ? $converted : $value); };
@@ -235,6 +238,42 @@ final class ModuloLegalRequisitosGrid
                 header('Content-Type: application/json; charset=utf-8'); echo json_encode(['ok' => true, 'exists' => $latestId > 0, 'codsolicitacao' => $latestId, 'status' => (string)($latest['status'] ?? ''), 'url' => $latestId > 0 ? 'ia_potenciais_resultado.php?codsolicitacao=' . $latestId : ''], JSON_UNESCAPED_UNICODE); exit;
             } catch (Throwable $exception) { http_response_code(409); header('Content-Type: application/json; charset=utf-8'); echo json_encode(['ok' => false, 'message' => IdiomaService::t('modulolegal_requisitoslegais.erro.ultima_analise', ['pt' => 'Não foi possível consultar a última análise.', 'en' => 'The latest analysis could not be retrieved.', 'es' => 'No fue posible consultar el último análisis.'])], JSON_UNESCAPED_UNICODE); exit; }
         }
+        // 09/12/2026 (reunião com o Ricardo): análise de IA em lote — um pedido na fila (sp_ia_potencial_solicitar) para cada requisito
+        // escolhido na lista dos filtros atuais (lote_listar), até 50 por vez; pula o requisito (lei × unidade) que já tem pedido
+        // pendente ou em andamento. Cada análise termina com o seu alerta ("— lei · unidade"), como o pedido individual.
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'ia_lote') {
+            header('Content-Type: application/json; charset=utf-8');
+            $tl = static fn(string $k, string $pt, string $en, string $es): string => IdiomaService::t('modulolegal_requisitoslegais.ia_lote.' . $k, ['pt' => $pt, 'en' => $en, 'es' => $es]);
+            try {
+                if (empty($permission['pode_editar'])) { http_response_code(403); echo json_encode(['ok' => false, 'message' => $tl('permissao', 'Seu perfil não pode pedir análise de IA em lote.', 'Your profile cannot request batch AI analysis.', 'Su perfil no puede pedir análisis de IA en lote.')], JSON_UNESCAPED_UNICODE); exit; }
+                require_once __DIR__ . '/IaTaximetro.php';
+                IaTaximetro::exigirDisponivel($pdo, 'ML_POTENCIAIS'); // IA, agente e limite mensal
+                $itens = json_decode((string)($_POST['itens'] ?? '[]'), true);
+                $itens = is_array($itens) ? array_values(array_filter($itens, static fn($i) => is_array($i) && (int)($i['leg'] ?? 0) > 0)) : [];
+                if (!$itens || count($itens) > 50) { http_response_code(422); echo json_encode(['ok' => false, 'message' => $tl('limite', 'Escolha de 1 a 50 requisitos por vez.', 'Choose 1 to 50 requirements at a time.', 'Elija de 1 a 50 requisitos por vez.')], JSON_UNESCAPED_UNICODE); exit; }
+                $uid = (int)$_SESSION['usuario']['codusuario'];
+                $idioma = in_array((string)($_SESSION['idioma'] ?? 'pt'), ['pt', 'en', 'es'], true) ? (string)$_SESSION['idioma'] : 'pt';
+                $abertos = [];
+                foreach ($call($pdo, "SELECT CAST(JSON_UNQUOTE(JSON_EXTRACT(contexto_json, '$.CODLEGISLACAO')) AS UNSIGNED) AS leg, CAST(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(contexto_json, '$.CODUNIDADE')), '0') AS SIGNED) AS unid FROM ml_potenciais_solicitacoes WHERE status IN ('PENDENTE', 'PROCESSANDO')") as $a) $abertos[(int)$a['leg'] . '|' . (int)$a['unid']] = true;
+                $criados = 0; $pulados = 0;
+                foreach ($itens as $i) {
+                    $chave = (int)$i['leg'] . '|' . (int)($i['unid'] ?? 0);
+                    if (isset($abertos[$chave])) { $pulados++; continue; }
+                    $ctx = ['CODLEGISLACAO' => (int)$i['leg'], 'CODUNIDADE' => (int)($i['unid'] ?? 0), 'CODIGO' => mb_substr((string)($i['codigo'] ?? ''), 0, 60), 'UNIDADE' => mb_substr((string)($i['unidade'] ?? ''), 0, 120), 'ORIGEM' => 'LOTE'];
+                    $r = $call($pdo, 'CALL sp_ia_potencial_solicitar(:usuario,:idioma,:contexto)', ['usuario' => $uid, 'idioma' => $idioma, 'contexto' => $json($ctx)]);
+                    if ((int)($r[0]['codsolicitacao'] ?? 0) > 0) { $criados++; $abertos[$chave] = true; }
+                }
+                try { require_once __DIR__ . '/AuditService.php'; AuditService::record($pdo, 'modulolegal_requisitoslegais', 'IA_LOTE', 'SUCESSO', 'ml_potenciais_solicitacoes', (string)$criados, ['pedidos' => $criados, 'ja_na_fila' => $pulados]); } catch (Throwable) {}
+                echo json_encode(['ok' => true, 'criados' => $criados, 'pulados' => $pulados, 'message' => str_replace(['{n}', '{p}'], [(string)$criados, (string)$pulados],
+                    $tl('ok', '{n} análise(s) de IA registrada(s); {p} já estava(m) na fila. Elas são feitas aos poucos (cerca de 1 por minuto) e cada uma avisa em Alertas quando termina. Acompanhe em Administração › Serviços › Meus pedidos.',
+                        '{n} AI analysis request(s) registered; {p} already in the queue. They are processed gradually (about 1 per minute) and each one notifies you in Alerts when done. Follow them in Administration › Services › My requests.',
+                        '{n} análisis de IA registrado(s); {p} ya estaba(n) en la cola. Se procesan de a poco (cerca de 1 por minuto) y cada uno avisa en Alertas al terminar. Siga en Administración › Servicios › Mis pedidos.'))], JSON_UNESCAPED_UNICODE);
+            } catch (Throwable $exception) {
+                http_response_code(409);
+                echo json_encode(['ok' => false, 'message' => $exception instanceof PDOException ? IdiomaService::erro($exception) : $exception->getMessage()], JSON_UNESCAPED_UNICODE);
+            }
+            exit;
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'request_ia_analysis') {
             $uid = (int)$_SESSION['usuario']['codusuario'];
             $context = json_decode((string)($_POST['contexto'] ?? '{}'), true);
@@ -244,6 +283,9 @@ final class ModuloLegalRequisitosGrid
             if ($context['CODLEGISLACAO'] <= 0) { http_response_code(422); header('Content-Type: application/json; charset=utf-8'); echo json_encode(['ok' => false, 'message' => IdiomaService::t('modulolegal_requisitoslegais.erro.requisito', ['pt' => 'Requisito legal não identificado.', 'en' => 'Legal requirement not identified.', 'es' => 'Requisito legal no identificado.'])], JSON_UNESCAPED_UNICODE); exit; }
             $idioma = in_array((string)($_SESSION['idioma'] ?? 'pt'), ['pt', 'en', 'es'], true) ? (string)$_SESSION['idioma'] : 'pt';
             try {
+                // Migração 464: IA e o agente "Potenciais de gestão" ligados na empresa (os pedidos que já estão na fila terminam)
+                require_once __DIR__ . '/IaTaximetro.php';
+                IaTaximetro::exigirDisponivel($pdo, 'ML_POTENCIAIS');
                 $rowsRequest = $call($pdo, 'CALL sp_ia_potencial_solicitar_com_alerta(:usuario,:idioma,:contexto,:linkstatus)', ['usuario' => $uid, 'idioma' => $idioma, 'contexto' => $json($context), 'linkstatus' => '/principal/ia_potenciais_resultado.php?codsolicitacao={CODSOLICITACAO}']);
                 $requestId = (int)($rowsRequest[0]['codsolicitacao'] ?? 0);
                 if ($requestId <= 0) throw new RuntimeException(IdiomaService::t('modulolegal_requisitoslegais.erro.solicitacao', ['pt' => 'Não foi possível registrar a solicitação.', 'en' => 'The request could not be registered.', 'es' => 'No fue posible registrar la solicitud.']));
@@ -457,6 +499,7 @@ final class ModuloLegalRequisitosGrid
                     <button data-req-slot="avaliacao-03" class="btn btn-sm btn-outline-secondary" type="button" data-open-requisito-popup="alteracoes" disabled title="<?= $e($T('modulolegal_requisitoslegais.botao.alteracoes', ['pt' => 'Alterações', 'en' => 'Changes', 'es' => 'Cambios'])) ?>" aria-label="<?= $e($T('modulolegal_requisitoslegais.botao.alteracoes', ['pt' => 'Alterações', 'en' => 'Changes', 'es' => 'Cambios'])) ?>"><i class="bi bi-arrow-repeat"></i></button>
                     <button data-req-slot="avaliacao-04" class="btn btn-sm btn-outline-success" type="button" data-open-questionnaire data-questionnaire-context="LEGAL" <?= !$permission['pode_visualizar'] ? 'disabled' : '' ?> title="<?= $e($T('modulolegal_requisitoslegais.botao.questionario', ['pt' => 'Questionário Legal', 'en' => 'Legal questionnaire', 'es' => 'Cuestionario Legal'])) ?>" aria-label="<?= $e($T('modulolegal_requisitoslegais.botao.questionario', ['pt' => 'Questionário Legal', 'en' => 'Legal questionnaire', 'es' => 'Cuestionario Legal'])) ?>"><i class="bi bi-ui-checks-grid"></i></button>
                     <button data-req-slot="avaliacao-05" class="btn btn-sm btn-outline-warning" type="button" data-request-ia-analysis <?= !$permission['pode_visualizar'] ? 'disabled' : '' ?> title="<?= $e($T('modulolegal_requisitoslegais.botao.analise_ia', ['pt' => 'Solicitar análise de IA', 'en' => 'Request AI analysis', 'es' => 'Solicitar análisis de IA'])) ?>" aria-label="<?= $e($T('modulolegal_requisitoslegais.botao.analise_ia', ['pt' => 'Solicitar análise de IA', 'en' => 'Request AI analysis', 'es' => 'Solicitar análisis de IA'])) ?>"><i class="bi bi-stars"></i></button>
+                    <button data-req-slot="avaliacao-05b" class="btn btn-sm btn-outline-warning grid-crud-button" type="button" data-ia-lote data-custo-medio="<?= $e(number_format($iaCustoMedio, 4, '.', '')) ?>" <?= !$permission['pode_editar'] ? 'disabled data-permission-locked="1"' : '' ?> title="<?= $e($T('modulolegal_requisitoslegais.botao.ia_lote', ['pt' => 'Análise de IA em lote: pedir a análise de IA dos requisitos filtrados (até 50 por vez)', 'en' => 'Batch AI analysis: request the AI analysis of the filtered requirements (up to 50 at a time)', 'es' => 'Análisis de IA en lote: pedir el análisis de IA de los requisitos filtrados (hasta 50 por vez)'])) ?>" aria-label="<?= $e($T('modulolegal_requisitoslegais.botao.ia_lote', ['pt' => 'Análise de IA em lote: pedir a análise de IA dos requisitos filtrados (até 50 por vez)', 'en' => 'Batch AI analysis: request the AI analysis of the filtered requirements (up to 50 at a time)', 'es' => 'Análisis de IA en lote: pedir el análisis de IA de los requisitos filtrados (hasta 50 por vez)'])) ?>"><i class="bi bi-stars"></i><i class="bi bi-collection ms-1"></i></button>
                     <?php if ($colunasSituacao): ?><button data-req-slot="avaliacao-06" class="btn btn-sm btn-outline-primary" type="button" data-relatorio-atendimento <?= empty($permission['pode_gerar_pdf']) && empty($permission['pode_exportar_excel']) ? 'disabled data-permission-locked="1"' : '' ?> title="<?= $e($T('modulolegal_requisitoslegais.botao.relatorio_atendimento', ['pt' => 'Relatório de Atendimento Legal (PDF e Excel, com os filtros do grid)', 'en' => 'Legal Compliance Report (PDF and Excel, with the grid filters)', 'es' => 'Informe de Cumplimiento Legal (PDF y Excel, con los filtros del grid)'])) ?>" aria-label="<?= $e($T('modulolegal_requisitoslegais.botao.relatorio_atendimento', ['pt' => 'Relatório de Atendimento Legal (PDF e Excel, com os filtros do grid)', 'en' => 'Legal Compliance Report (PDF and Excel, with the grid filters)', 'es' => 'Informe de Cumplimiento Legal (PDF y Excel, con los filtros del grid)'])) ?>"><i class="bi bi-file-earmark-bar-graph"></i></button><?php endif; ?>
                     <button data-req-slot="avaliacao-07" class="btn btn-sm btn-outline-primary grid-crud-button" type="button" data-avaliacao-lote <?= !$permission['pode_editar'] ? 'disabled data-permission-locked="1"' : '' ?> data-responsaveis="<?= $e($json(array_map(static fn(array $r): array => ['id' => (string)($r['CODUSUARIO'] ?? ''), 'nome' => trim((string)($r['NOME'] ?? '')) ?: (string)($r['USERID'] ?? '')], $responsaveisRows))) ?>" title="<?= $e($T('modulolegal_requisitoslegais.botao.avaliacao_lote', ['pt' => 'Avaliação em lote: aplicar a mesma avaliação ou a próxima data de avaliação aos requisitos filtrados (ex.: a mesma lei em outras unidades)', 'en' => 'Batch assessment: apply the same assessment or next assessment date to the filtered requirements', 'es' => 'Evaluación en lote: aplicar la misma evaluación o la próxima fecha a los requisitos filtrados'])) ?>"><i class="bi bi-ui-checks-grid"></i></button>
                 </div>
@@ -547,7 +590,7 @@ final class ModuloLegalRequisitosGrid
     'comum.msg.exportacao_solicitada' => ['pt' => 'Exportação solicitada; acompanhe os alertas.', 'en' => 'Export requested; follow the alerts.', 'es' => 'Exportación solicitada; siga las alertas.'],
     'modulolegal_requisitoslegais.erro.solicitar_analise_ia' => ['pt' => 'Não foi possível solicitar a análise de IA.', 'en' => 'The AI analysis could not be requested.', 'es' => 'No fue posible solicitar el análisis de IA.'],
 ]) ?>
-<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script><script src="../assets/js/visualizador-pdf.js?v=7"></script><script src="../assets/js/requisitos-colunas-fix.js?v=3"></script><script src="../assets/js/dialogo-portal.js?v=1"></script><script src="../assets/js/modulo-legal-requisitos.js?v=21j"></script><script src="../assets/js/requisitos-lote.js?v=1"></script><script src="../assets/js/legislacao-grupos.js?v=5"></script><script src="../assets/js/requisitos-relacionamentos-extra.js?v=3"></script><?= $assocAttr !== '' ? GridAssociacoes::assets() : '' ?><script src="../assets/js/associacoes-contagem.js?v=6"></script><script src="../assets/js/grid-sort.js?v=2"></script><script src="../assets/js/grid-pagination.js?v=28"></script><script src="../assets/js/grid-column-filters.js?v=6"></script><script src="../assets/js/grid-loading.js?v=5"></script><script src="../assets/js/requisitos-toolbar-grupos.js?v=1"></script>
+<script src="../assets/vendor/jquery/jquery-3.7.1.min.js?v=2"></script><script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js?v=2"></script><script src="../assets/js/visualizador-pdf.js?v=7"></script><script src="../assets/js/requisitos-colunas-fix.js?v=3"></script><script src="../assets/js/dialogo-portal.js?v=1"></script><script src="../assets/js/modulo-legal-requisitos.js?v=21j"></script><script src="../assets/js/requisitos-lote.js?v=2"></script><script src="../assets/js/legislacao-grupos.js?v=5"></script><script src="../assets/js/requisitos-relacionamentos-extra.js?v=3"></script><?= $assocAttr !== '' ? GridAssociacoes::assets() : '' ?><script src="../assets/js/associacoes-contagem.js?v=6"></script><script src="../assets/js/grid-sort.js?v=2"></script><script src="../assets/js/grid-pagination.js?v=28"></script><script src="../assets/js/grid-column-filters.js?v=6"></script><script src="../assets/js/grid-loading.js?v=5"></script><script src="../assets/js/requisitos-toolbar-grupos.js?v=1"></script>
 <script>
 (function ($) {
     $(document).on('click', '.modulo-legal-requisitos-fragment [data-open-guide-requisitos]', function () {
@@ -576,6 +619,7 @@ final class ModuloLegalRequisitosGrid
             '[data-open-requisito-popup="alteracoes"]': 'requisitos-alteracoes',
             '[data-open-questionnaire]': 'requisitos-questionario',
             '[data-request-ia-analysis]': 'requisitos-ia',
+            '[data-ia-lote]': 'requisitos-ia-lote',
             '[data-relatorio-atendimento]': 'requisitos-relatorio',
             '[data-columns]': 'requisitos-colunas',
             '[data-reload-grid]': 'requisitos-recarregar',

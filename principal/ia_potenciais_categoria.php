@@ -10,14 +10,22 @@ if (!isset($tipos[$tipo])) { http_response_code(404); exit('Tipo de potencial in
 $env=[]; foreach (file(dirname(__DIR__).DIRECTORY_SEPARATOR.'.env', FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) ?: [] as $line) { $line=trim($line); if ($line===''||str_starts_with($line,'#')||!str_contains($line,'=')) continue; [$key,$value]=explode('=',$line,2); $env[trim($key)]=trim(trim($value),'"\''); }
 $db=(string)($_SESSION['tenant']['banco_dados']??($env['GPT_DB_DATABASE']??'gmodelo_dbp')); $pdo=new PDO('mysql:host='.($env['GPT_DB_HOST']??'127.0.0.1').';port='.($env['GPT_DB_PORT']??'3306').';dbname='.$db.';charset=utf8mb4',$env['GPT_DB_USERNAME']??'',$env['GPT_DB_PASSWORD']??'',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 if (!UsuarioSessao::atualizar($pdo,$_SESSION)) { http_response_code(401); exit('Sessão expirada.'); }
-$permission=PermissaoTransacao::obter('MODULOLEGAL_POTENCIAIS'); if (!$permission['pode_visualizar']) { http_response_code(403); exit('Acesso não autorizado.'); }
+$permission=PermissaoTransacao::obter('MODULOLEGAL_POTENCIAIS');
+// Migração 467 (09/12/2026): quem aprova o pilar no perfil de atribuições e recebeu o encaminhamento deste pedido vê e decide
+// os potenciais do seu pilar (aprovar, rejeitar e escolher o destino), mesmo sem a permissão da tela Potenciais IA
+require_once dirname(__DIR__) . '/classes/IaPotencialEncaminhamento.php';
+$encTipos = IaPotencialEncaminhamento::tipos($pdo, (int)($_GET['codsolicitacao'] ?? $_GET['id'] ?? 0), (int)($_SESSION['usuario']['codusuario'] ?? 0));
+$encaminhado = in_array($tipo, $encTipos, true);
+if (!$permission['pode_visualizar'] && !$encTipos) { http_response_code(403); exit('Acesso não autorizado.'); }
+if ($encTipos) $permission['pode_visualizar'] = true;   // as outras abas do pedido: só consulta
+if ($encaminhado) $permission['pode_editar'] = true;
 $uid=(int)($_SESSION['usuario']['codusuario']??0); $idioma=in_array((string)($_SESSION['idioma']??'pt'),['pt','en','es'],true)?(string)$_SESSION['idioma']:'pt'; $id=(int)($_GET['codsolicitacao']??$_GET['id']??0); $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
 $query=static function(PDO $db,string $sql,array $params=[]):array { $stmt=$db->prepare($sql); $stmt->execute($params); $rows=$stmt->fetchAll(PDO::FETCH_ASSOC); $stmt->closeCursor(); return $rows; };
 // Quem pediu a análise ou quem o tem na equipe (mesma regra do calendário de pendências)
 require_once dirname(__DIR__) . '/classes/PainelLateralService.php';
 $donoLinha = $query($pdo,'SELECT codusuario FROM vw_ml_potenciais_solicitacoes WHERE codsolicitacao=:id LIMIT 1',['id'=>$id]);
 $donoSolicitacao = (int)($donoLinha[0]['codusuario'] ?? 0);
-if (!PainelLateralService::podeVer($pdo, $uid, $donoSolicitacao)) { http_response_code(404); exit('Solicitação não encontrada.'); }
+if (!$encTipos && !PainelLateralService::podeVer($pdo, $uid, $donoSolicitacao)) { http_response_code(404); exit('Solicitação não encontrada.'); }
 $labels=['select'=>'Selecionar','title'=>'Potencial','description'=>'Descrição','justification'=>'Justificativa','confidence'=>'Confiança','status'=>'Status','approve'=>'Aprovar','reject'=>'Rejeitar','empty'=>'Nenhum potencial nesta categoria.','search'=>'Buscar no grid','all'=>'Todos os status','previous'=>'Anterior','next'=>'Próxima','confirmApprove'=>'Aprovar este potencial?','confirmReject'=>'Rejeitar este potencial?'];
 if ($idioma==='en') $labels=['select'=>'Select','title'=>'Potential','description'=>'Description','justification'=>'Justification','confidence'=>'Confidence','status'=>'Status','approve'=>'Approve','reject'=>'Reject','empty'=>'No potentials in this category.','search'=>'Search in grid','all'=>'All statuses','previous'=>'Previous','next'=>'Next','confirmApprove'=>'Approve this potential?','confirmReject'=>'Reject this potential?'];
 if ($idioma==='es') $labels=['select'=>'Seleccionar','title'=>'Potencial','description'=>'Descripción','justification'=>'Justificación','confidence'=>'Confianza','status'=>'Estado','approve'=>'Aprobar','reject'=>'Rechazar','empty'=>'No hay potenciales en esta categoría.','search'=>'Buscar en el grid','all'=>'Todos los estados','previous'=>'Anterior','next'=>'Siguiente','confirmApprove'=>'¿Aprobar este potencial?','confirmReject'=>'¿Rechazar este potencial?'];

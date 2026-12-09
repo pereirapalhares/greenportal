@@ -12,6 +12,10 @@ declare(strict_types=1);
  *   3. Leis sugeridas: as leis com palavras respondidas "Sim", nos âmbitos da unidade, que ainda não são requisitos da unidade.
  *      O usuário inclui (vira requisito: legislacaoxempresa, como a atribuição manual) ou recusa (não volta a ser sugerida):
  *      ml_aplicab_lei. A atribuição manual de leis (Manutenção Legal › Legislação × Empresas) continua igual.
+ * (469, 09/12/2026) Perguntas-chave: antes das palavras-chave vêm as perguntas aprovadas em Manutenção Legal › Perguntas de
+ *   aplicabilidade (uma por norma, montadas do questionário 20; catálogo em glegislacao_dbp, views vw_aplicab_pergunta_chave e
+ *   vw_aplicab_pergunta_chave_lei). Respostas em ml_aplicab_resposta_chave. Um "Sim" sugere as leis (variantes da norma) da pergunta,
+ *   com a dica de quando escolher cada uma; elas aparecem primeiro em "Leis sugeridas".
  * Permissão: menu QUESTIONARIO_APLICABILIDADE_LEGAL (visualizar; editar = responder; incluir = incluir leis nos requisitos).
  * Leitura por sp_crud_select; gravação por sp_crud_insert / sp_crud_update / sp_crud_delete.
  */
@@ -55,6 +59,24 @@ $palavras = static function (): array {
     uasort($o, static fn($a, $b) => strnatcasecmp($a['palavra'], $b['palavra']));
     return $o;
 };
+// 469: perguntas-chave aprovadas (catálogo central) e as respostas da unidade
+$temChave = P::existe('vw_aplicab_pergunta_chave') && P::existe('ml_aplicab_resposta_chave');
+$chaves = static function () use ($temChave): array {
+    if (!$temChave) return [];
+    $o = []; $lg = strtoupper(P::$idioma);
+    foreach (P::sel('vw_aplicab_pergunta_chave', [], 2000) as $p) {
+        $t = trim((string)(($p['TEXTO_' . $lg] ?? '') ?: $p['TEXTO_PT']));
+        if ($t === '') continue;
+        $o[(int)$p['CODAPLICABPERGUNTA']] = ['grupo' => (string)$p['GRUPO'], 'texto' => $t, 'ajuda' => trim((string)(($p['AJUDA_' . $lg] ?? '') ?: $p['AJUDA_PT'])), 'leis' => (int)$p['QTD_LEIS'], 'ordem' => (int)$p['ORDEM']];
+    }
+    uasort($o, static fn($a, $b) => [$a['ordem'], 0] <=> [$b['ordem'], 0] ?: strnatcasecmp($a['grupo'], $b['grupo']));
+    return $o;
+};
+$respostasChave = static function (int $un) use ($temChave): array {
+    $o = [];
+    if ($temChave) foreach (P::sel('vw_ml_aplicab_resposta_chave', ['CODUNIDADE' => $un], 5000) as $r) $o[(int)$r['CODAPLICABPERGUNTA']] = (string)$r['RESPOSTA'];
+    return $o;
+};
 
 // ---------------------------------------------------------------- ações (JSON)
 if ($ajax) {
@@ -82,7 +104,26 @@ if ($ajax) {
                 else P::ins('ml_aplicab_resposta', ['CODUNIDADE' => $unidade, 'CODPALAVRACHAVE' => $cod] + $dados);
                 $mud++;
             }
-            AuditService::record(P::$pdo, 'modulolegal_questionario_aplicabilidade', 'SALVAR', 'SUCESSO', 'ml_aplicab_resposta', (string)$unidade, ['respostas' => $mud, 'ambitos' => count($amb)]);
+            // 469: respostas das perguntas-chave
+            $mudChave = 0;
+            if ($temChave) {
+                $existentes = [];
+                foreach (P::sel('ml_aplicab_resposta_chave', ['CODUNIDADE' => $unidade], 5000) as $r) $existentes[(int)$r['CODAPLICABPERGUNTA']] = $r;
+                $validas = $chaves();
+                foreach ((array)json_decode((string)($_POST['chaves'] ?? '{}'), true) as $cod => $resp) {
+                    $cod = (int)$cod; $resp = strtoupper((string)$resp); $origem = str_ends_with($resp, '*') ? 'IA' : 'USUARIO'; $resp = rtrim($resp, '*');
+                    if ($cod <= 0) continue;
+                    $atual = $existentes[$cod] ?? null;
+                    if (!in_array($resp, ['S', 'N'], true)) { if ($atual) { P::del('ml_aplicab_resposta_chave', ['CODAPLICABRESPCHAVE' => (int)$atual['CODAPLICABRESPCHAVE']]); $mudChave++; } continue; }
+                    if (!isset($validas[$cod]) || ($atual && (string)$atual['RESPOSTA'] === $resp)) continue;
+                    $dados = ['RESPOSTA' => $resp, 'ORIGEM' => $origem, 'CODUSUARIO' => P::$uid ?: null, 'RESPONDIDO_EM' => date('Y-m-d H:i:s')];
+                    if ($atual) P::upd('ml_aplicab_resposta_chave', ['CODAPLICABRESPCHAVE' => (int)$atual['CODAPLICABRESPCHAVE']], $dados);
+                    else P::ins('ml_aplicab_resposta_chave', ['CODUNIDADE' => $unidade, 'CODAPLICABPERGUNTA' => $cod] + $dados);
+                    $mudChave++;
+                }
+            }
+            $mud += $mudChave;
+            AuditService::record(P::$pdo, 'modulolegal_questionario_aplicabilidade', 'SALVAR', 'SUCESSO', 'ml_aplicab_resposta', (string)$unidade, ['respostas' => $mud, 'perguntas_chave' => $mudChave, 'ambitos' => count($amb)]);
             $json(['ok' => true, 'alteradas' => $mud]);
         }
         if ($acao === 'sugerir_ia') {
@@ -90,39 +131,61 @@ if ($ajax) {
             if (mb_strlen($texto) < 20) $json(['ok' => false, 'message' => P::L('Descreva a unidade com mais detalhes (atividades, processos, equipamentos, resíduos...).', 'Describe the unit in more detail.', 'Describa la unidad con más detalle.')], 422);
             $lista = [];
             foreach ($palavras() as $cod => $p) $lista[] = $cod . '=' . $p['palavra'];
+            $listaK = [];
+            foreach ($chaves() as $cod => $p) $listaK[] = 'k' . $cod . '=' . $p['texto'];
             $prompt = 'Você é consultor de requisitos legais ambientais, de saúde e segurança do trabalho no Brasil. A partir da descrição da unidade, escolha na lista de palavras-chave (formato codigo=palavra) '
                 . 'as que se aplicam à unidade (atividades, instalações, equipamentos, resíduos, produtos, licenças e obrigações). Seja criterioso: só o que a descrição indica ou que é obrigatório para esse tipo de unidade. '
+                . ($listaK ? 'Responda também às PERGUNTAS-CHAVE (formato kcodigo=pergunta): inclua o kcodigo em "sim" quando a resposta for Sim para a unidade. ' : '')
                 . 'Retorne só JSON: {"sim":[codigo,...],"motivos":{"codigo":"motivo curto"}}.';
-            $r = InteligenciaArtificialDocumento::analisar("DESCRIÇÃO DA UNIDADE:\n" . mb_substr($texto, 0, 4000) . "\n\nPALAVRAS-CHAVE:\n" . implode("\n", $lista), $prompt, P::$idioma);
+            $r = InteligenciaArtificialDocumento::analisar("DESCRIÇÃO DA UNIDADE:\n" . mb_substr($texto, 0, 4000) . ($listaK ? "\n\nPERGUNTAS-CHAVE:\n" . implode("\n", $listaK) : '') . "\n\nPALAVRAS-CHAVE:\n" . implode("\n", $lista), $prompt, P::$idioma);
             $r = is_array($r['sugestao'] ?? null) ? $r['sugestao'] : $r;
-            $validos = $palavras();
-            $sim = array_values(array_filter(array_unique(array_map('intval', (array)($r['sim'] ?? []))), static fn($c) => isset($validos[$c])));
-            $mot = [];
-            foreach ((array)($r['motivos'] ?? []) as $c => $m) if (in_array((int)$c, $sim, true)) $mot[(int)$c] = mb_substr((string)$m, 0, 200);
-            AuditService::record(P::$pdo, 'modulolegal_questionario_aplicabilidade', 'SUGERIR_IA', 'SUCESSO', 'ml_aplicab_resposta', (string)$unidade, ['sim' => count($sim)]);
-            $json(['ok' => true, 'sim' => $sim, 'motivos' => (object)$mot]);
+            $validos = $palavras(); $validosK = $chaves();
+            $brutos = array_map(static fn($c) => strtolower(trim((string)$c)), (array)($r['sim'] ?? []));
+            $simK = array_values(array_filter(array_unique(array_map(static fn($c) => (int)substr($c, 1), array_filter($brutos, static fn($c) => str_starts_with($c, 'k')))), static fn($c) => isset($validosK[$c])));
+            $sim = array_values(array_filter(array_unique(array_map('intval', array_filter($brutos, static fn($c) => !str_starts_with($c, 'k')))), static fn($c) => isset($validos[$c])));
+            $mot = []; $motK = [];
+            foreach ((array)($r['motivos'] ?? []) as $c => $m) {
+                $c = strtolower(trim((string)$c));
+                if (str_starts_with($c, 'k')) { if (in_array((int)substr($c, 1), $simK, true)) $motK[(int)substr($c, 1)] = mb_substr((string)$m, 0, 200); }
+                elseif (in_array((int)$c, $sim, true)) $mot[(int)$c] = mb_substr((string)$m, 0, 200);
+            }
+            AuditService::record(P::$pdo, 'modulolegal_questionario_aplicabilidade', 'SUGERIR_IA', 'SUCESSO', 'ml_aplicab_resposta', (string)$unidade, ['sim' => count($sim), 'sim_chave' => count($simK)]);
+            $json(['ok' => true, 'sim' => $sim, 'motivos' => (object)$mot, 'sim_chave' => $simK, 'motivos_chave' => (object)$motK]);
         }
         if ($acao === 'sugestoes') {
             $amb = $ambitosUnidade($unidade) ?: $ambitosAuto($unidade);
             $sim = array_keys(array_filter($respostas($unidade), static fn($r) => $r === 'S'));
-            if (!$amb || !$sim) $json(['ok' => true, 'leis' => [], 'faltam' => !$amb ? 'ambitos' : 'respostas']);
+            $simK = array_keys(array_filter($respostasChave($unidade), static fn($r) => $r === 'S'));
+            if (!$amb || (!$sim && !$simK)) $json(['ok' => true, 'leis' => [], 'faltam' => !$amb ? 'ambitos' : 'respostas']);
             $ja = [];
             foreach (P::sel('legislacaoxempresa', ['codunidade' => $unidade], 50000) as $r) $ja[(int)$r['CODLEGISLACAO']] = true;
             $decididas = [];
             foreach (P::sel('vw_ml_aplicab_lei', ['CODUNIDADE' => $unidade], 50000) as $r) $decididas[(int)$r['CODLEGISLACAO']] = (string)$r['DECISAO'];
             $pal = $palavras(); $leis = [];
+            // 469: leis das perguntas-chave respondidas "Sim" (variantes da norma, com a dica)
+            foreach ($simK as $k) {
+                foreach (P::sel('vw_aplicab_pergunta_chave_lei', ['CODAPLICABPERGUNTA' => $k], 500) as $l) {
+                    $leg = (int)$l['CODLEGISLACAO'];
+                    if (!in_array((int)$l['CODAMBITO'], $amb, true) || isset($ja[$leg]) || ($decididas[$leg] ?? '') === 'RECUSADA') continue;
+                    if (preg_match('/revogad/i', (string)($l['SITUACAO_LEI'] ?? ''))) continue;
+                    $leis[$leg] ??= ['leg' => $leg, 'codigo' => (string)$l['CODIGO'], 'ambito' => (string)($l['DSCAMBITO'] ?? ''), 'padrao' => mb_strimwidth(trim((string)($l['PADRAO'] ?? '')), 0, 220, '…'), 'palavras' => [], 'chaves' => [], 'dica' => ''];
+                    if (!in_array((string)$l['GRUPO'], $leis[$leg]['chaves'], true)) $leis[$leg]['chaves'][] = (string)$l['GRUPO'];
+                    if ($leis[$leg]['dica'] === '' && trim((string)$l['DICA']) !== '') $leis[$leg]['dica'] = trim((string)$l['DICA']);
+                }
+            }
             foreach ($sim as $cod) {
                 foreach (P::sel('vw_aplicab_lei_palavra', ['CODPALAVRACHAVE' => $cod], 5000) as $l) {
                     $leg = (int)$l['CODLEGISLACAO'];
                     if (!in_array((int)$l['CODAMBITO'], $amb, true) || isset($ja[$leg]) || ($decididas[$leg] ?? '') === 'RECUSADA') continue;
                     if (preg_match('/revogad/i', (string)($l['SITUACAO_LEI'] ?? ''))) continue;
-                    $leis[$leg] ??= ['leg' => $leg, 'codigo' => (string)$l['CODIGO'], 'ambito' => (string)($l['DSCAMBITO'] ?? ''), 'padrao' => mb_strimwidth(trim((string)($l['PADRAO'] ?? '')), 0, 220, '…'), 'palavras' => []];
+                    $leis[$leg] ??= ['leg' => $leg, 'codigo' => (string)$l['CODIGO'], 'ambito' => (string)($l['DSCAMBITO'] ?? ''), 'padrao' => mb_strimwidth(trim((string)($l['PADRAO'] ?? '')), 0, 220, '…'), 'palavras' => [], 'chaves' => [], 'dica' => ''];
                     $pw = $pal[$cod]['palavra'] ?? ('#' . $cod);
                     if (!in_array($pw, $leis[$leg]['palavras'], true)) $leis[$leg]['palavras'][] = $pw;   // a view repete a lei por âmbito/tipo
                 }
             }
             $leis = array_values($leis);
-            usort($leis, static fn($a, $b) => [count($b['palavras']), $a['codigo']] <=> [count($a['palavras']), $b['codigo']]);
+            // 469: primeiro as leis das perguntas-chave (por norma e código), depois as das palavras (mais palavras primeiro)
+            usort($leis, static fn($a, $b) => [$a['chaves'] ? 0 : 1, $a['chaves'][0] ?? '', count($b['palavras']), $a['codigo']] <=> [$b['chaves'] ? 0 : 1, $b['chaves'][0] ?? '', count($a['palavras']), $b['codigo']]);
             $json(['ok' => true, 'leis' => array_slice($leis, 0, 1000), 'total' => count($leis), 'incluidas' => count(array_filter($decididas, static fn($d) => $d === 'INCLUIDA'))]);
         }
         if ($acao === 'decidir') {
@@ -158,12 +221,14 @@ $nomesMarcados = array_values(array_filter(array_map(static fn($c) => $ambitos[$
 usort($nomesMarcados, static fn($a, $b) => strcasecmp($a === 'Federal' ? '' : $a, $b === 'Federal' ? '' : $b));
 $resp = $unidade ? $respostas($unidade) : [];
 $pals = $palavras();
+$listaChaves = $chaves();
+$respK = $unidade ? $respostasChave($unidade) : [];
 $grupos = [];
 foreach ($pals as $cod => $p) foreach ($p['tipos'] !== '' ? array_map('trim', explode(',', $p['tipos'])) : [P::L('Outros', 'Others', 'Otros')] as $t) $grupos[$t][$cod] = true;
 ksort($grupos, SORT_NATURAL | SORT_FLAG_CASE);
 $podeResponder = P::pode('editar') || P::pode('incluir');
 $titulo = P::L('Questionário de aplicabilidade legal', 'Legal applicability questionnaire', 'Cuestionario de aplicabilidad legal');
-P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade', '.qa-pal{max-height:52vh;overflow:auto}.qa-pal tr.qa-sim td{background:#e8f5ee}.qa-pal tr.qa-ia td:first-child::after{content:" IA";font-size:10px;color:#0d6efd}.qa-amb{max-height:180px;overflow:auto;columns:3 220px}.qa-amb label{display:block}.qa-leis{max-height:52vh;overflow:auto}.qa-btn-r .btn{padding:1px 8px}');
+P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade', '.qa-pal{max-height:52vh;overflow:auto}.qa-pal tr.qa-sim td,.qa-chaves tr.qa-sim td{background:#e8f5ee}.qa-pal tr.qa-ia td:first-child::after,.qa-chaves tr.qa-ia td:first-child::after{content:" IA";font-size:10px;color:#0d6efd}.qa-chaves{max-height:40vh;overflow:auto}.qa-amb{max-height:180px;overflow:auto;columns:3 220px}.qa-amb label{display:block}.qa-leis{max-height:52vh;overflow:auto}.qa-btn-r .btn{padding:1px 8px}');
 ?>
 <p class="ps-ajuda small mb-2"><?= P::e(P::L('Responda por unidade. As perguntas vêm das palavras-chave usadas nas leis; cada "Sim" traz as leis com aquela palavra, nos âmbitos marcados, como sugestão. Você confere e inclui nos requisitos da unidade (ou recusa). A atribuição manual de leis continua valendo.', 'Answer per unit. Questions come from the keywords used in laws; each "Yes" brings the laws with that keyword, in the checked scopes, as suggestions. Review and add them to the unit requirements (or reject). Manual assignment still works.', 'Responda por unidad. Las preguntas vienen de las palabras clave de las leyes; cada "Sí" trae las leyes con esa palabra, en los ámbitos marcados, como sugerencia. Revise e incluya en los requisitos de la unidad (o rechace). La asignación manual sigue valiendo.')) ?></p>
 <div id="qa" data-csrf="<?= P::e($csrf) ?>" data-unidade="<?= (int)$unidade ?>">
@@ -183,6 +248,15 @@ P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade',
 <?php if ($podeResponder): ?><button type="button" class="btn btn-sm btn-outline-primary" data-qa-ia><i class="bi bi-stars me-1"></i><?= P::e(P::L('Sugerir respostas com IA', 'Suggest answers with AI', 'Sugerir respuestas con IA')) ?></button>
 <button type="button" class="btn btn-sm btn-success ms-auto" data-qa-salvar><i class="bi bi-check2 me-1"></i><?= P::e(P::L('Salvar respostas', 'Save answers', 'Guardar respuestas')) ?></button><?php endif; ?></div>
 <div class="alert d-none py-1 px-2 small" data-qa-msg></div>
+<?php if ($listaChaves): ?>
+<div class="fw-semibold small mb-1"><i class="bi bi-patch-question me-1"></i><?= P::e(P::L('Perguntas-chave (uma por norma)', 'Key questions (one per standard)', 'Preguntas clave (una por norma)')) ?> <span class="text-muted fw-normal">· <?= P::e(P::L('um "Sim" sugere as versões da norma, com a dica de quando escolher cada uma', 'a "Yes" suggests the standard versions, with a hint on when to choose each', 'un "Sí" sugiere las versiones de la norma, con una sugerencia de cuándo elegir cada una')) ?></span></div>
+<div class="qa-chaves border rounded bg-white mb-3"><table class="table table-sm mb-0"><thead class="table-light"><tr><th style="width:110px"><?= P::e(P::L('Norma', 'Standard', 'Norma')) ?></th><th><?= P::e(P::L('Pergunta', 'Question', 'Pregunta')) ?></th><th class="text-end" style="width:60px"><?= P::e(P::L('Leis', 'Laws', 'Leyes')) ?></th><th class="text-center" style="width:120px"><?= P::e(P::L('Resposta', 'Answer', 'Respuesta')) ?></th></tr></thead><tbody>
+<?php foreach ($listaChaves as $cod => $k): $r = $respK[$cod] ?? ''; ?>
+<tr data-qa-k="<?= (int)$cod ?>" data-r="<?= P::e($r) ?>"<?= $r === 'S' ? ' class="qa-sim"' : '' ?>><td class="fw-semibold text-nowrap small"><?= P::e($k['grupo']) ?></td><td><?= P::e($k['texto']) ?><?php if ($k['ajuda'] !== ''): ?><div class="small text-muted"><?= P::e($k['ajuda']) ?></div><?php endif; ?><div class="small text-muted d-none" data-qa-motivo></div></td><td class="text-end small"><?= (int)$k['leis'] ?></td>
+<td class="text-center text-nowrap qa-btn-r"><div class="btn-group btn-group-sm"><button type="button" class="btn btn-outline-success<?= $r === 'S' ? ' active' : '' ?>" data-v="S"<?= $podeResponder ? '' : ' disabled' ?>><?= P::e(P::L('Sim', 'Yes', 'Sí')) ?></button><button type="button" class="btn btn-outline-secondary<?= $r === 'N' ? ' active' : '' ?>" data-v="N"<?= $podeResponder ? '' : ' disabled' ?>><?= P::e(P::L('Não', 'No', 'No')) ?></button></div></td></tr>
+<?php endforeach; ?></tbody></table></div>
+<div class="fw-semibold small mb-1"><i class="bi bi-tags me-1"></i><?= P::e(P::L('Palavras-chave (as outras leis)', 'Keywords (the other laws)', 'Palabras clave (las demás leyes)')) ?></div>
+<?php endif; ?>
 <div class="qa-pal border rounded bg-white"><table class="table table-sm mb-0"><thead class="table-light"><tr><th><?= P::e(P::L('A unidade tem, realiza ou está sujeita a…', 'Does the unit have, perform or is subject to…', '¿La unidad tiene, realiza o está sujeta a…')) ?></th><th><?= P::e(P::L('Tipo', 'Type', 'Tipo')) ?></th><th class="text-end"><?= P::e(P::L('Leis', 'Laws', 'Leyes')) ?></th><th class="text-center"><?= P::e(P::L('Resposta', 'Answer', 'Respuesta')) ?></th></tr></thead><tbody>
 <?php foreach ($pals as $cod => $p): $r = $resp[$cod] ?? ''; ?>
 <tr data-qa-p="<?= (int)$cod ?>" data-tipos="<?= P::e($p['tipos'] !== '' ? $p['tipos'] : P::L('Outros', 'Others', 'Otros')) ?>" data-r="<?= P::e($r) ?>"<?= $r === 'S' ? ' class="qa-sim"' : '' ?>><td><?= P::e($p['palavra']) ?><div class="small text-muted d-none" data-qa-motivo></div></td><td class="small text-muted"><?= P::e($p['tipos']) ?></td><td class="text-end small"><?= (int)$p['leis'] ?></td>
@@ -195,7 +269,7 @@ P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade',
 <?php if (P::pode('incluir')): ?><button type="button" class="btn btn-sm btn-success ms-auto" data-qa-decidir="incluir"><i class="bi bi-plus-lg me-1"></i><?= P::e(P::L('Incluir marcadas nos requisitos da unidade', 'Add checked to the unit requirements', 'Incluir marcadas en los requisitos de la unidad')) ?></button><?php endif; ?>
 <?php if ($podeResponder): ?><button type="button" class="btn btn-sm btn-outline-danger<?= P::pode('incluir') ? '' : ' ms-auto' ?>" data-qa-decidir="recusar"><i class="bi bi-x-lg me-1"></i><?= P::e(P::L('Recusar marcadas', 'Reject checked', 'Rechazar marcadas')) ?></button><?php endif; ?></div>
 <div class="alert d-none py-1 px-2 small" data-qa-msg2></div>
-<div class="qa-leis border rounded bg-white"><table class="table table-sm mb-0"><thead class="table-light"><tr><th></th><th><?= P::e(P::L('Lei', 'Law', 'Ley')) ?></th><th><?= P::e(P::L('Âmbito', 'Scope', 'Ámbito')) ?></th><th><?= P::e(P::L('Palavras "Sim"', '"Yes" keywords', 'Palabras "Sí"')) ?></th><th><?= P::e(P::L('Requisito', 'Requirement', 'Requisito')) ?></th></tr></thead><tbody data-qa-leis></tbody></table></div>
+<div class="qa-leis border rounded bg-white"><table class="table table-sm mb-0"><thead class="table-light"><tr><th></th><th><?= P::e(P::L('Lei', 'Law', 'Ley')) ?></th><th><?= P::e(P::L('Âmbito', 'Scope', 'Ámbito')) ?></th><th><?= P::e(P::L('Por quê ("Sim")', 'Why ("Yes")', 'Por qué ("Sí")')) ?></th><th><?= P::e(P::L('Requisito', 'Requirement', 'Requisito')) ?></th></tr></thead><tbody data-qa-leis></tbody></table></div>
 </section>
 <div class="modal fade" id="qaIa" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content"><div class="modal-header py-2"><h5 class="modal-title"><i class="bi bi-stars me-1"></i><?= P::e(P::L('Sugerir respostas com IA', 'Suggest answers with AI', 'Sugerir respuestas con IA')) ?></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
 <div class="modal-body"><p class="small text-muted"><?= P::e(P::L('Descreva a unidade: o que produz, processos, instalações e equipamentos (caldeira, tanques, empilhadeiras...), produtos químicos, resíduos e efluentes, número de funcionários, licenças. A IA marca "Sim" nas palavras que se aplicam; nada é gravado até você clicar em Salvar respostas.', 'Describe the unit: products, processes, facilities and equipment, chemicals, waste and effluents, headcount, licenses. AI marks "Yes" on the keywords that apply; nothing is saved until you click Save answers.', 'Describa la unidad: productos, procesos, instalaciones y equipos, químicos, residuos y efluentes, empleados, licencias. La IA marca "Sí" en las palabras que aplican; nada se guarda hasta que haga clic en Guardar respuestas.')) ?></p>
@@ -204,13 +278,15 @@ P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade',
 </div>
 <script>
 (function () {
-  var raiz = document.getElementById('qa'), csrf = raiz.dataset.csrf, unidade = raiz.dataset.unidade, mudou = {}, leis = [];
+  var raiz = document.getElementById('qa'), csrf = raiz.dataset.csrf, unidade = raiz.dataset.unidade, mudou = {}, mudouK = {}, leis = [];
   var TX = <?= json_encode(['salvo' => P::L('Respostas gravadas.', 'Answers saved.', 'Respuestas guardadas.'), 'nada' => P::L('Nada mudou.', 'Nothing changed.', 'Nada cambió.'), 'pend' => P::L('Há respostas não gravadas: salve antes de ver as leis.', 'There are unsaved answers: save before viewing the laws.', 'Hay respuestas sin guardar: guarde antes de ver las leyes.'),
     'ia_feito' => P::L('A IA marcou {n} palavra(s) com Sim (destacadas). Confira e clique em Salvar respostas.', 'AI marked {n} keyword(s) Yes (highlighted). Review and click Save answers.', 'La IA marcó {n} palabra(s) con Sí. Revise y haga clic en Guardar respuestas.'),
     'sem_amb' => P::L('Marque os âmbitos da unidade e salve.', 'Check the unit scopes and save.', 'Marque los ámbitos de la unidad y guarde.'), 'sem_resp' => P::L('Responda "Sim" a alguma pergunta e salve.', 'Answer "Yes" to some question and save.', 'Responda "Sí" a alguna pregunta y guarde.'),
     'info' => P::L('{t} lei(s) sugerida(s) que ainda não são requisitos da unidade · {i} já incluída(s) pelo questionário', '{t} suggested law(s) not yet unit requirements · {i} already added by the questionnaire', '{t} ley(es) sugerida(s) · {i} ya incluida(s)'),
     'nenhuma' => P::L('Nenhuma lei nova para sugerir.', 'No new law to suggest.', 'Ninguna ley nueva.'), 'feito' => P::L('{n} lei(s) atualizada(s).', '{n} law(s) updated.', '{n} ley(es) actualizada(s).'), 'marque' => P::L('Marque as leis.', 'Check the laws.', 'Marque las leyes.'),
-    'resumo' => P::L('{s} Sim · {n} Não · {r} de {t} respondidas', '{s} Yes · {n} No · {r} of {t} answered', '{s} Sí · {n} No · {r} de {t} respondidas')], JSON_UNESCAPED_UNICODE) ?>;
+    'resumo' => P::L('{s} Sim · {n} Não · {r} de {t} respondidas', '{s} Yes · {n} No · {r} of {t} answered', '{s} Sí · {n} No · {r} de {t} respondidas'),
+    'resumo_k' => P::L('Perguntas-chave: {s} Sim · {n} Não · {r} de {t}', 'Key questions: {s} Yes · {n} No · {r} of {t}', 'Preguntas clave: {s} Sí · {n} No · {r} de {t}'), 'palavras' => P::L('Palavras: ', 'Keywords: ', 'Palabras: '), 'dica' => P::L('Quando escolher: ', 'When to choose: ', 'Cuándo elegir: '),
+    'pergunta' => P::L('pergunta-chave', 'key question', 'pregunta clave')], JSON_UNESCAPED_UNICODE) ?>;
   function f(t, o) { return String(t).replace(/\{(\w)\}/g, function (_, k) { return o[k]; }); }
   function esc(v) { var d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML; }
   function msg(sel, tipo, t) { var m = raiz.querySelector(sel); m.className = 'alert py-1 px-2 small alert-' + tipo + (t ? '' : ' d-none'); m.textContent = t || ''; }
@@ -218,7 +294,10 @@ P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade',
   function resumo() {
     var linhas = raiz.querySelectorAll('[data-qa-p]'), s = 0, n = 0;
     linhas.forEach(function (tr) { if (tr.dataset.r === 'S') s++; if (tr.dataset.r === 'N') n++; });
-    raiz.querySelector('[data-qa-resumo]').textContent = f(TX.resumo, { s: s, n: n, r: s + n, t: linhas.length });
+    var txt = f(TX.resumo, { s: s, n: n, r: s + n, t: linhas.length }), lk = raiz.querySelectorAll('[data-qa-k]'), ks = 0, kn = 0;
+    lk.forEach(function (tr) { if (tr.dataset.r === 'S') ks++; if (tr.dataset.r === 'N') kn++; });
+    if (lk.length) txt = f(TX.resumo_k, { s: ks, n: kn, r: ks + kn, t: lk.length }) + ' · ' + txt;
+    raiz.querySelector('[data-qa-resumo]').textContent = txt;
   }
   function filtrar() {
     var g = raiz.querySelector('[data-qa-grupo]').value, m = raiz.querySelector('[data-qa-mostrar]').value, b = raiz.querySelector('[data-qa-busca]').value.trim().toLowerCase();
@@ -231,7 +310,7 @@ P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade',
     if (tr.dataset.r === v && !ia) v = '';
     tr.dataset.r = v; tr.classList.toggle('qa-sim', v === 'S'); tr.classList.toggle('qa-ia', !!ia && v === 'S');
     tr.querySelectorAll('[data-v]').forEach(function (b) { b.classList.toggle('active', b.dataset.v === v); });
-    mudou[tr.dataset.qaP] = v + (ia ? '*' : '');
+    if (tr.dataset.qaK) mudouK[tr.dataset.qaK] = v + (ia ? '*' : ''); else mudou[tr.dataset.qaP] = v + (ia ? '*' : '');
     resumo();
   }
   raiz.addEventListener('click', function (ev) {
@@ -255,10 +334,10 @@ P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade',
   if (bs) bs.addEventListener('click', function () {
     var amb = Array.prototype.map.call(raiz.querySelectorAll('[data-qa-amb]:checked'), function (c) { return Number(c.value); });
     bs.disabled = true;
-    post({ acao: 'salvar', ambitos: JSON.stringify(amb), respostas: JSON.stringify(mudou) }).then(function (r) {
+    post({ acao: 'salvar', ambitos: JSON.stringify(amb), respostas: JSON.stringify(mudou), chaves: JSON.stringify(mudouK) }).then(function (r) {
       bs.disabled = false;
       if (!r.ok) { msg('[data-qa-msg]', 'danger', r.message); return; }
-      mudou = {}; ambAlterado = false; msg('[data-qa-msg]', 'success', TX.salvo);
+      mudou = {}; mudouK = {}; ambAlterado = false; msg('[data-qa-msg]', 'success', TX.salvo);
     }).catch(function () { bs.disabled = false; });
   });
   var bia = raiz.querySelector('[data-qa-ia]');
@@ -270,6 +349,11 @@ P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade',
       b.disabled = false; b.innerHTML = '<i class="bi bi-stars me-1"></i>OK';
       if (!r.ok) { er.classList.remove('d-none'); er.textContent = r.message; return; }
       var n = 0;
+      (r.sim_chave || []).forEach(function (cod) {
+        var tr = raiz.querySelector('[data-qa-k="' + cod + '"]'); if (!tr || tr.dataset.r === 'S') return;
+        marcar(tr, 'S', true); n++;
+        var m = (r.motivos_chave || {})[cod]; if (m) { var dv = tr.querySelector('[data-qa-motivo]'); dv.textContent = m; dv.classList.remove('d-none'); }
+      });
       (r.sim || []).forEach(function (cod) {
         var tr = raiz.querySelector('[data-qa-p="' + cod + '"]'); if (!tr || tr.dataset.r === 'S') return;
         marcar(tr, 'S', true); n++;
@@ -282,18 +366,18 @@ P::cabecalho($titulo, 'bi-ui-checks', 'modulolegal_questionario_aplicabilidade',
   });
   function carregarLeis() {
     var corpo = raiz.querySelector('[data-qa-leis]');
-    if (Object.keys(mudou).length || ambAlterado) { msg('[data-qa-msg2]', 'warning', TX.pend); corpo.innerHTML = ''; return; }
+    if (Object.keys(mudou).length || Object.keys(mudouK).length || ambAlterado) { msg('[data-qa-msg2]', 'warning', TX.pend); corpo.innerHTML = ''; return; }
     msg('[data-qa-msg2]', '', ''); corpo.innerHTML = '<tr><td colspan="5" class="text-muted"><span class="spinner-border spinner-border-sm"></span></td></tr>';
     fetch(location.pathname + '?acao=sugestoes&unidade=' + encodeURIComponent(unidade), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
       if (!r.ok) { corpo.innerHTML = ''; msg('[data-qa-msg2]', 'danger', r.message); return; }
       leis = r.leis || [];
       raiz.querySelector('[data-qa-nleis]').textContent = r.total || '';
       raiz.querySelector('[data-qa-leis-info]').textContent = r.faltam ? (r.faltam === 'ambitos' ? TX.sem_amb : TX.sem_resp) : f(TX.info, { t: r.total || 0, i: r.incluidas || 0 });
-      corpo.innerHTML = leis.length ? leis.map(function (l, i) { return '<tr><td><input type="checkbox" class="form-check-input" data-qa-lei="' + i + '"></td><td class="text-nowrap">' + esc(l.codigo) + '</td><td class="small">' + esc(l.ambito) + '</td><td class="small">' + esc(l.palavras.join(', ')) + '</td><td class="small">' + esc(l.padrao) + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="text-muted">' + esc(TX.nenhuma) + '</td></tr>';
+      corpo.innerHTML = leis.length ? leis.map(function (l, i) { return '<tr><td><input type="checkbox" class="form-check-input" data-qa-lei="' + i + '"></td><td class="text-nowrap">' + esc(l.codigo) + '</td><td class="small">' + esc(l.ambito) + '</td><td class="small">' + (l.chaves || []).map(function (g) { return '<span class="badge text-bg-primary me-1" title="' + esc(TX.pergunta) + '">' + esc(g) + '</span>'; }).join('') + (l.palavras.length ? ((l.chaves || []).length ? '<div>' + esc(TX.palavras) + '</div>' : '') + esc(l.palavras.join(', ')) : '') + '</td><td class="small">' + (l.dica ? '<div class="text-primary">' + esc(TX.dica + l.dica) + '</div>' : '') + esc(l.padrao) + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="text-muted">' + esc(TX.nenhuma) + '</td></tr>';
     });
   }
   function decidir(tipo) {
-    var marc = Array.prototype.map.call(raiz.querySelectorAll('[data-qa-lei]:checked'), function (c) { var l = leis[Number(c.dataset.qaLei)]; return { leg: l.leg, palavras: l.palavras }; });
+    var marc = Array.prototype.map.call(raiz.querySelectorAll('[data-qa-lei]:checked'), function (c) { var l = leis[Number(c.dataset.qaLei)]; return { leg: l.leg, palavras: (l.chaves || []).map(function (g) { return g + ' (' + TX.pergunta + ')'; }).concat(l.palavras) }; });
     if (!marc.length) { msg('[data-qa-msg2]', 'warning', TX.marque); return; }
     post({ acao: 'decidir', decisao: tipo, leis: JSON.stringify(marc) }).then(function (r) {
       if (!r.ok) { msg('[data-qa-msg2]', 'danger', r.message); return; }

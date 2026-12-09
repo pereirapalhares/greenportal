@@ -49,6 +49,8 @@ html,body{height:100%;margin:0;background:transparent}
     <?php if ($verPerfis): ?><button type="button" role="tab" class="pp-aba" data-pp-aba="perfis"><i class="bi bi-person-badge me-1"></i><?= adm_h('Perfis') ?></button><?php endif; ?>
     <?php if ($verPermissoes): ?><button type="button" role="tab" class="pp-aba" data-pp-aba="permissoes" title="<?= adm_a('Escolha um perfil na aba Perfis para abrir as permissões dele') ?>"><i class="bi bi-key me-1"></i><?= adm_h('Permissões') ?><span class="pp-perfil" data-pp-perfil-nome></span></button><?php endif; ?>
   </nav>
+  <?php /* 09/12/2026 (reunião com o Ricardo): deixar claro perfil × grupo; perfis-modelo em Segurança › Perfis padrão (migração 470) */ ?>
+  <div class="small text-muted px-1 py-1" data-pp-perfil-grupo><i class="bi bi-info-circle me-1"></i><?= adm_h('Perfil = o que a pessoa pode fazer (permissões; um por usuário). Grupo = a equipe dela (responsabilidades e regras de responsáveis; vários por usuário, em Segurança › Grupos). Os perfis-modelo dos 3 níveis ficam em Segurança › Perfis padrão.') ?></div>
   <?php if ($verPerfis): ?><section class="pp-painel" data-pp-painel="perfis" hidden><iframe title="<?= adm_a('Perfis') ?>" data-pp-frame="perfis" data-src="seguranca_perfil.php"></iframe></section><?php endif; ?>
   <?php if ($verPermissoes): ?><section class="pp-painel" data-pp-painel="permissoes" hidden><iframe title="<?= adm_a('Permissões') ?>" data-pp-frame="permissoes" data-src="<?= $e($srcPermissoes) ?>"></iframe></section><?php endif; ?>
 </main>

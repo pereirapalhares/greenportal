@@ -141,6 +141,7 @@ $iaLigada = true;
 try {
     require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'IaConfiguracao.php';
     $iaLigada = IaConfiguracao::ligada($sessionPdo);
+    if ($iaLigada && !IaConfiguracao::agenteLigado($sessionPdo, 'ASSISTENTE')) $assistenteLiberado = false; // migração 464: agente do assistente desligado
 } catch (Throwable $erroIaCfg) {
     error_log('main.php ia_config: ' . $erroIaCfg->getMessage());
 }

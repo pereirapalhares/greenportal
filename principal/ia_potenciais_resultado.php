@@ -20,7 +20,11 @@ $pdo = new PDO($dsn($database), $env['GPT_DB_USERNAME'] ?? '', $env['GPT_DB_PASS
 if (!UsuarioSessao::atualizar($pdo, $_SESSION)) { header('Location: ../index.php?erro=sessao_expirada'); exit; }
 
 $permission = PermissaoTransacao::obter('MODULOLEGAL_POTENCIAIS');
-if (!$permission['pode_visualizar']) { http_response_code(403); exit('Acesso nao autorizado.'); }
+// Migração 467 (09/12/2026): quem aprova o pilar no perfil de atribuições e recebeu o encaminhamento abre o resultado e decide
+// os potenciais do seu pilar, mesmo sem a permissão da tela Potenciais IA
+require_once dirname(__DIR__) . '/classes/IaPotencialEncaminhamento.php';
+$encTipos = IaPotencialEncaminhamento::tipos($pdo, (int)($_GET['id'] ?? $_GET['codsolicitacao'] ?? $_POST['id'] ?? $_POST['codsolicitacao'] ?? 0), (int)($_SESSION['usuario']['codusuario'] ?? 0));
+if (!$permission['pode_visualizar'] && !$encTipos) { http_response_code(403); exit('Acesso nao autorizado.'); }
 $uid = (int)($_SESSION['usuario']['codusuario'] ?? 0);
 $idioma = in_array((string)($_SESSION['idioma'] ?? 'pt'), ['pt', 'en', 'es'], true) ? (string)$_SESSION['idioma'] : 'pt';
 $id = (int)($_GET['id'] ?? $_GET['codsolicitacao'] ?? $_POST['id'] ?? $_POST['codsolicitacao'] ?? 0);
@@ -66,8 +70,11 @@ $message = '';
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'validar') {
     try {
-        if (!$permission['pode_editar']) throw new RuntimeException('Seu perfil não possui permissão para validar potenciais.');
         $potentialId = (int)($_POST['codpotencial'] ?? 0);
+        if (!$permission['pode_editar']) {
+            $tp = $call($pdo, 'SELECT tipo_potencial FROM vw_ml_potenciais_grid WHERE codpotencial = :p AND codsolicitacao = :s LIMIT 1', ['p' => $potentialId, 's' => $id]);
+            if (!$tp || !in_array(strtoupper((string)$tp[0]['tipo_potencial']), $encTipos, true)) throw new RuntimeException('Seu perfil não possui permissão para validar potenciais.');
+        }
         $newStatus = strtoupper((string)($_POST['status'] ?? ''));
         if (!$potentialId || !in_array($newStatus, ['APROVADO', 'REJEITADO'], true)) throw new RuntimeException('Dados de validação inválidos.');
         $call($pdo, 'CALL sp_ia_potencial_validar(:potencial,:usuario,:status)', ['potencial' => $potentialId, 'usuario' => $uid, 'status' => $newStatus]);
@@ -84,7 +91,7 @@ $req = $requestRows[0] ?? null;
 // (ADM DA EMPRESA = todos os usuários; os demais = subordinados em todos os níveis) — PainelLateralService::equipe()
 require_once dirname(__DIR__) . '/classes/PainelLateralService.php';
 $requestOwner = (int)($req['codusuario'] ?? 0);
-if ($req && !PainelLateralService::podeVer($pdo, $uid, $requestOwner)) $req = null;
+if ($req && !$encTipos && !PainelLateralService::podeVer($pdo, $uid, $requestOwner)) $req = null;
 if (!$req) { http_response_code(404); exit('Solicitação não encontrada.'); }
 $requestDetailRows = $call($pdo, 'SELECT codsolicitacao,codusuario,contexto_json,status,solicitada_em,iniciada_em,concluida_em,processador,erro FROM vw_ml_potenciais_solicitacoes WHERE codsolicitacao = :id AND codusuario = :usuario LIMIT 1', ['id' => $id, 'usuario' => $requestOwner]);
 $requestDetail = $requestDetailRows[0] ?? $req;
@@ -287,6 +294,14 @@ $ajudaAba = static function (string $k) use ($AJ, $ajL, $categoryLabels): string
 $tabPaginas = ['license' => 'ia_potenciais_licencas.php', 'monitoring' => 'ia_potenciais_medicao.php', 'training' => 'ia_potenciais_treinamentos.php', 'infrastructure' => 'ia_potenciais_infraestrutura.php', 'documents' => 'ia_potenciais_documentos.php', 'influence' => 'ia_potenciais_influencias.php', 'others' => 'ia_potenciais_outros.php'];
 if ($tabCounts['others'] === 0) unset($tabPaginas['others']);
 $tabAtiva = 'license'; foreach ($tabPaginas as $k => $_p) if ($tabCounts[$k] > 0) { $tabAtiva = $k; break; } // abre na 1ª aba com sugestões
+// 467: quem recebeu o encaminhamento abre na 1ª aba do seu pilar com sugestões; faixa "Encaminhado para aprovação"
+$tabDoTipo = array_flip($tabTipos);
+if ($encTipos && !$permission['pode_editar']) foreach ($tabPaginas as $k => $_p) if ($tabCounts[$k] > 0 && in_array($tabDoTipo[$k] ?? '', $encTipos, true)) { $tabAtiva = $k; break; }
+$encPedido = IaPotencialEncaminhamento::doPedido($pdo, $id);
+$encTexto = [];
+foreach ($encPedido as $encTipo => $encNomes) $encTexto[] = IaPotencialEncaminhamento::rotuloTipo($encTipo, $idioma) . ': ' . implode(', ', array_unique($encNomes));
+$encRotulo = $idioma === 'en' ? 'Sent for approval (responsibilities profile)' : ($idioma === 'es' ? 'Enviado para aprobación (perfil de atribuciones)' : 'Encaminhado para aprovação (perfil de atribuições)');
+$encSeu = $encTipos ? ($idioma === 'en' ? 'You approve: ' : ($idioma === 'es' ? 'Usted aprueba: ' : 'Você aprova: ')) . implode(', ', array_map(static fn($t) => IaPotencialEncaminhamento::rotuloTipo($t, $idioma), $encTipos)) : '';
 $situacaoPedido = strtoupper((string)($requestDetail['status'] ?? ''));
 $avisoSemPotenciais = $situacaoPedido === 'CONCLUIDA'
     ? ($idioma === 'en' ? 'The AI did not find potentials for this requirement.' : ($idioma === 'es' ? 'La IA no encontró potenciales para este requisito.' : 'A IA não encontrou potenciais para este requisito.'))
@@ -318,6 +333,7 @@ $avisoSemPotenciais = $situacaoPedido === 'CONCLUIDA'
     <?php if ($message): ?><div class="alert alert-success py-2" role="status"><?= $e($message) ?></div><?php endif; ?>
     <?php if ($error): ?><div class="alert alert-danger py-2" role="alert"><i class="bi bi-exclamation-triangle me-1"></i><?= $e($error) ?></div><?php endif; ?>
 
+    <?php if ($encTexto): ?><div class="alert alert-light border py-1 px-2 small mb-2" data-encaminhamento><i class="bi bi-person-check me-1"></i><strong><?= $e($encRotulo) ?>:</strong> <?= $e(implode(' · ', $encTexto)) ?><?php if ($encSeu !== ''): ?> <span class="badge text-bg-primary ms-1"><?= $e($encSeu) ?></span><?php endif; ?></div><?php endif; ?>
     <?php if ($tabTotal === 0): ?><div class="alert alert-info py-2" role="status"><i class="bi bi-info-circle me-1"></i><?= $e($avisoSemPotenciais) ?></div><?php else: ?>
     <ul class="nav nav-tabs mb-3" role="tablist"><?php foreach ($tabPaginas as $k => $pag): $ativa = $k === $tabAtiva; ?><li class="nav-item" role="presentation"><button class="nav-link<?= $ativa ? ' active' : '' ?>" id="<?= $e($k) ?>TabButton" data-bs-toggle="tab" data-bs-target="#<?= $e($k) ?>Tab" type="button" role="tab" aria-controls="<?= $e($k) ?>Tab" aria-selected="<?= $ativa ? 'true' : 'false' ?>"><?= $e($categoryLabels[$k]) ?> <span class="aba-qtd"><?= (int)($tabCounts[$k] ?? 0) ?></span><span class="aba-ajuda" role="button" tabindex="0" data-aba-ajuda="<?= $e($k) ?>" title="<?= $e($AJ['comum'][$ajL]['dica']) ?>" aria-label="<?= $e($AJ['comum'][$ajL]['dica'] . ': ' . $categoryLabels[$k]) ?>"><i class="bi bi-question-circle"></i></span></button></li><?php endforeach; ?></ul>
     <div class="tab-content category-iframe-tabs"><?php foreach ($tabPaginas as $k => $pag): $ativa = $k === $tabAtiva; ?><div class="tab-pane fade<?= $ativa ? ' show active' : '' ?>" id="<?= $e($k) ?>Tab" role="tabpanel" aria-labelledby="<?= $e($k) ?>TabButton"><iframe title="<?= $e($categoryLabels[$k]) ?>"<?= $ativa ? '' : ' loading="lazy"' ?> src="<?= $e($pag) ?>?codsolicitacao=<?= $e($id) ?>"></iframe></div><?php endforeach; ?></div>
