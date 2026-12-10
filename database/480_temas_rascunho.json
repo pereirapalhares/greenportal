@@ -1,0 +1,422 @@
+[
+ {
+  "codigo": "INCENDIO",
+  "nome": "Segurança contra incêndio (Corpo de Bombeiros)",
+  "pergunta": "(base) segurança contra incêndio e AVCB de toda edificação",
+  "regex": "inc[eê]ndio|extintor|hidrante|mangotinho|brigada|sa[ií]das? de emerg|sinaliza[cç][aã]o de emerg|ilumina[cç][aã]o de emerg|chuveiros autom|compartimenta|controle de fuma|avcb|bombeiro|p[aâ]nico|corta-fogo|pressuriza[cç][aã]o|isolamento de risco|materiais de acabamento|seguran[cç]a estrutural",
+  "prefixos": [],
+  "base": true
+ },
+ {
+  "codigo": "LICENC_AMB",
+  "nome": "Licenciamento ambiental da atividade",
+  "pergunta": "A atividade da unidade é sujeita a licenciamento ambiental (LP/LI/LO)?",
+  "regex": "licenciamento ambiental|licen[cç]a ambiental|licen[cç]as? de opera|cadastro t[eé]cnico|ctf|potencialmente poluidoras|zoneamento industrial|compensa[cç][aã]o ambiental|ajustamento|classifica[cç][aã]o de risco - cetesb|seaqua|controle e fiscaliza[cç][aã]o ambient|infra[cç][oõ]es? (e san[cç][oõ]es )?ambient|condutas lesivas",
+  "prefixos": [
+   "LIC"
+  ],
+  "base": false
+ },
+ {
+  "codigo": "EMISSAO_AR",
+  "nome": "Fontes de emissão atmosférica",
+  "pergunta": "A unidade tem fontes de emissão para o ar (caldeira, forno, gerador, chaminé, cabine de pintura)?",
+  "regex": "emiss[aã]o atmosf|padr[oõ]es de qualidade do ar|material particulado|chamin[eé]|efluentes? gasos|caldeira|pronar|poluentes org|conven[cç][aã]o de estocolmo|polui[cç][aã]o do solo, das [aá]guas e do ar|gases de combust",
+  "prefixos": [
+   "EA"
+  ],
+  "base": false
+ },
+ {
+  "codigo": "FROTA",
+  "nome": "Frota própria de veículos",
+  "pergunta": "A unidade tem frota própria ou contrata transporte de cargas?",
+  "regex": "ve[ií]cul|motores? diesel|fuma[cç]a preta|inspe[cç][aã]o de seguran[cç]a veicular|tr[aâ]nsito|cnh|contran|extintores de inc[eê]ndio automotivos|sinaliza[cç][aã]o de advert",
+  "prefixos": [
+   "TER"
+  ],
+  "base": false
+ },
+ {
+  "codigo": "EFLUENTES",
+  "nome": "Efluentes líquidos",
+  "pergunta": "A unidade gera efluente líquido industrial ou sanitário com tratamento/lançamento próprio?",
+  "regex": "efluentes? l[ií]quid|descarte de efluentes|esgot|lan[cç]amento de efluent|[aá]guas pluviais|saneamento|ecotoxicolog|polui[cç][aã]o das [aá]guas|[aá]gua - determina",
+  "prefixos": [
+   "EL"
+  ],
+  "base": false
+ },
+ {
+  "codigo": "RECURSOS_HIDRICOS",
+  "nome": "Uso de recursos hídricos (captação)",
+  "pergunta": "A unidade capta água de poço, rio ou nascente?",
+  "regex": "outorga|recursos h[ií]dricos|po[cç]os?\\b|[aá]guas subterr|cobran[cç]a pelo uso|bacias? hidrogr|pcj|comit[eê]s?|gest[aã]o das [aá]guas|cole[cç][oõ]es h[ií]dricas",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "AGUA_CONSUMO",
+  "nome": "Água para consumo humano",
+  "pergunta": "(base) água para consumo humano de toda unidade",
+  "regex": "potabilidade|caixa d.?[aá]gua|abastecimento (p[uú]blico )?de [aá]gua|consumo de [aá]gua|desperd[ií]cio de [aá]gua|conserva[cç][aã]o de [aá]gua|abastecimento p[uú]blico de [aá]gua|reservat[oó]rio|bebedouro|plano de seguran[cç]a da [aá]gua|medidores (para|de) [aá]gua",
+  "prefixos": [],
+  "base": true
+ },
+ {
+  "codigo": "RESIDUOS",
+  "nome": "Geração e destinação de resíduos",
+  "pergunta": "(base) gerenciamento de resíduos de toda unidade",
+  "regex": "res[ií]duo|lixo|coleta seletiva|\\bmtr\\b|pgrs|aterro|log[ií]stica reversa|sucata|sinir|lix[aã]o|sacos pl[aá]sticos|reciclag",
+  "prefixos": [
+   "RS"
+  ],
+  "base": true
+ },
+ {
+  "codigo": "RESIDUOS_ESPECIAIS",
+  "nome": "Resíduos especiais (pneus, óleo, pilhas, lâmpadas, eletrônicos)",
+  "pergunta": "A unidade gera pneus, óleo lubrificante usado, pilhas/baterias, lâmpadas ou eletroeletrônicos?",
+  "regex": "pneus?|[oó]leos? lubrificante|pilhas|baterias|l[aâ]mpadas|lixo tecnol|equipamentos de inform|eletroeletr|embalagens de [oó]leo",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "RESIDUOS_CONSTRUCAO",
+  "nome": "Resíduos de construção (entulho)",
+  "pergunta": "A unidade realiza obras/reformas que geram entulho?",
+  "regex": "entulho|ca[cç]ambas|constru[cç][aã]o civil",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "RUIDO",
+  "nome": "Ruído para a vizinhança",
+  "pergunta": "A unidade tem fontes de ruído que podem afetar a vizinhança?",
+  "regex": "ru[ií]do|polui[cç][aã]o sonora|press[aã]o sonora|fogos de artif",
+  "prefixos": [
+   "RD"
+  ],
+  "base": false
+ },
+ {
+  "codigo": "AREA_CONTAMINADA",
+  "nome": "Áreas contaminadas e tanques",
+  "pergunta": "A área tem histórico de contaminação, tanques subterrâneos ou atividade com potencial de contaminar o solo?",
+  "regex": "[aá]reas? contaminad|valores orientadores|po[cç]os de monitoramento|qualidade do solo|solos e [aá]guas|passivo ambiental|investiga[cç][oõ]es ambientais|sondage|remedia[cç]|askarel|pcb",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "INFLAMAVEIS",
+  "nome": "Líquidos inflamáveis e combustíveis",
+  "pergunta": "A unidade armazena líquidos inflamáveis ou combustíveis (tanques, tambores, ponto de abastecimento)?",
+  "regex": "inflam[aá]ve|combust[ií]ve|ponto de abastecimento|abastecimento (a granel|de combust|de ve[ií]cul)|[oó]leo diesel|biodiesel|re-refino|tanques? de combust",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "GLP",
+  "nome": "Gás GLP / gás natural",
+  "pergunta": "A unidade usa GLP ou gás natural (cozinha, empilhadeira, processo)?",
+  "regex": "\\bglp\\b|g[aá]s liquefeito|g[aá]s natural",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "CLIMATIZACAO",
+  "nome": "Ar-condicionado e refrigeração",
+  "pergunta": "A unidade tem ar-condicionado ou refrigeração (inclusive com manutenção por terceiros)?",
+  "regex": "cfc|hcfc|montreal|refrigera|ar.condicionado|condicionadores de ar|climatizad|ar interior|higieniza[cç][aã]o de sistemas de condicionamento|torres de resfriamento",
+  "prefixos": [
+   "CFC"
+  ],
+  "base": false
+ },
+ {
+  "codigo": "PROD_PERIGOSOS",
+  "nome": "Produtos perigosos (transporte e expedição)",
+  "pergunta": "A unidade expede, recebe ou contrata transporte de produtos perigosos?",
+  "regex": "produtos? perigos|transporte rodovi[aá]rio de carga|rntrc|transporte multimodal|cont[eê]iner",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "PROD_CONTROLADOS",
+  "nome": "Produtos controlados (Polícia Federal / Exército)",
+  "pergunta": "A unidade usa produtos químicos controlados pela Polícia Federal ou pelo Exército?",
+  "regex": "produtos controlados|pol[ií]cia federal|ex[eé]rcito|\\bpce\\b",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "QUIMICOS",
+  "nome": "Produtos químicos e solventes",
+  "pergunta": "A unidade manipula produtos químicos, solventes ou saneantes?",
+  "regex": "qu[ií]mic|solvent|benzeno|benzina|thinner|acetona|saneante|fispq|amianto|domissanit|soda c[aá]ustica|[aá]cido|cloro",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "AGRO",
+  "nome": "Atividade agrícola e agrotóxicos",
+  "pergunta": "A unidade tem atividade agrícola ou usa agrotóxicos / fertilizantes?",
+  "regex": "agrot[oó]x|fertiliz|defensivo|fitossanit|vegetais|biofertiliz|inoculant",
+  "prefixos": [
+   "AG"
+  ],
+  "base": false
+ },
+ {
+  "codigo": "ALIMENTOS",
+  "nome": "Refeitório e alimentos",
+  "pergunta": "A unidade tem refeitório ou cozinha (própria ou terceirizada) ou fornece alimentação aos trabalhadores?",
+  "regex": "aliment|refeit|cozinha|boas pr[aá]ticas|\\bpat\\b|nutri",
+  "prefixos": [
+   "AL"
+  ],
+  "base": false
+ },
+ {
+  "codigo": "SAUDE",
+  "nome": "Serviço médico / ambulatório",
+  "pergunta": "A unidade tem ambulatório ou serviço médico próprio?",
+  "regex": "ambulat|m[eé]dic|enfermagem|prontu[aá]rio|medicament|vacin|imuniza|notifica[cç][aã]o (compuls|obrig)|doen[cç]as|ambul[aâ]ncia|estabelecimentos de sa[uú]de|nr 32|audiol|fonoaudi|antimicrob|press[aã]o arterial",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "SEG_PRIVADA",
+  "nome": "Segurança privada",
+  "pergunta": "A unidade contrata vigilância ou segurança privada?",
+  "regex": "seguran[cç]a privada|vigilante",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "MOV_CARGAS",
+  "nome": "Movimentação e elevação de cargas",
+  "pergunta": "A unidade usa ponte rolante, talha, guindaste ou empilhadeira?",
+  "regex": "cabos? de a[cç]o|linga|cintas|eleva[cç][aã]o|movimenta[cç][aã]o (manual )?de cargas?|levantamento|ve[ií]culos industriais|sapatilh|talhas?|porta-paletes|armazenagem est[aá]tica|guindaste|cestas a[eé]reas|ponte rolante|empilhadeira",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "ELEVADORES",
+  "nome": "Elevadores",
+  "pergunta": "A edificação tem elevadores ou plataformas elevatórias?",
+  "regex": "elevador",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "ATEX",
+  "nome": "Atmosferas explosivas",
+  "pergunta": "A unidade tem áreas classificadas (atmosferas explosivas: poeiras, vapores, gases)?",
+  "regex": "atmosferas? (potencialmente )?explosiv|explos[aã]o",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "ELETRICA",
+  "nome": "Instalações elétricas e subestação",
+  "pergunta": "A unidade tem subestação ou instalações elétricas de média/alta tensão?",
+  "regex": "instala[cç][oõ]es el[eé]tric|subesta|transformador|descargas atmosf|aterramento|baixa tens|alta tens|nr 10|luvas isolantes|arco el[eé]tric|equipamentos el[eé]tricos|[oó]leo mineral isolante|bateria chumbo|baterias? estacion",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "ENERGIA",
+  "nome": "Consumo e eficiência energética",
+  "pergunta": "(base) uso de energia e eficiência energética",
+  "regex": "energia|efici[eê]ncia energ|hidrog[eê]nio",
+  "prefixos": [
+   "EE"
+  ],
+  "base": true
+ },
+ {
+  "codigo": "EPI",
+  "nome": "EPI e proteção individual",
+  "pergunta": "(base) fornecimento de EPI",
+  "regex": "\\bepi\\b|luvas|capacete|cal[cç]ado|[oó]culos|prote[cç][aã]o respirat|cintur[aã]o|queda de altura|trabalho em altura|paraquedista|protetores auditivos|prote[cç][aã]o ocular|vestimentas|roupas profissionais|uniformes|dedeira",
+  "prefixos": [],
+  "base": true
+ },
+ {
+  "codigo": "ESPACO_CONF_MAQ",
+  "nome": "Máquinas e espaços confinados (complementa NR 12/33)",
+  "pergunta": "(anexar às perguntas NR 12 / NR 33)",
+  "regex": "m[aá]quina|rob[oô]|espa[cç]o confinado|prensa",
+  "prefixos": [],
+  "base": false,
+  "anexar_a": [
+   "NR 12",
+   "NR 33"
+  ]
+ },
+ {
+  "codigo": "OBRAS_ENG",
+  "nome": "Obras e serviços de engenharia",
+  "pergunta": "A unidade faz obras ou reformas, ou contrata serviços de engenharia com ART?",
+  "regex": "obras?\\b|constru[cç]|\\bart\\b|anota[cç][aã]o de responsabilidade|crea|confea|livro de ordem|edifica[cç]|c[oó]digo de obras|regulariza[cç][aã]o de edif|engenh|arquitet|\\bcau\\b",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "RESP_TECNICO",
+  "nome": "Responsável técnico em conselho (químico, técnico industrial)",
+  "pergunta": "A atividade exige responsável técnico registrado (CRQ, CRT)?",
+  "regex": "\\bcfq\\b|conselho federal de qu[ií]mica|t[eé]cnicos? industria|\\bcft\\b|\\bcrt\\b|profissionais da qu[ií]mica|qu[ií]mico industrial",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "FLORESTAL",
+  "nome": "Madeira, vegetação e áreas verdes",
+  "pergunta": "A unidade compra madeira/produtos florestais (inclusive paletes e embalagens) ou tem vegetação/APP no terreno?",
+  "regex": "madeira|florest|vegeta[cç]|poda|[aá]rvore|\\bdof\\b|reposi[cç][aã]o",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "TRANSP_PESSOAS",
+  "nome": "Fretamento e motofrete",
+  "pergunta": "A unidade contrata fretamento de ônibus para os trabalhadores ou serviço de motofrete?",
+  "regex": "motofrete|fretamento|transporte coletivo",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "CERTIFICACAO",
+  "nome": "Sistemas de gestão e certificações (ISO)",
+  "pergunta": "A unidade tem ou pretende certificação ISO (14001, 45001, 50001…)?",
+  "regex": "\\biso\\b|sistemas? de gest[aã]o|due diligence|ciclo de vida|r[oó]tulos|certifica[cç][aã]o de sistemas|d[ií]vida verde|selo|auditoria|esg\\b|ambiental, social e governan|sustentabil|economia circular|governan[cç]a|ecodesign|ecoefici|tecnologia ambiental|comunica[cç][aã]o ambiental|gest[aã]o da (qualidade|inova)|inova[cç][aã]o|projetos|facility",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "RADIACAO",
+  "nome": "Radiação e fontes radioativas",
+  "pergunta": "A unidade usa raio-X, fontes radioativas ou equipamentos com radiação?",
+  "regex": "radia[cç]|radioativ|cnen|raio.?x",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "PORTUARIO",
+  "nome": "Atividade portuária / aeroportuária",
+  "pergunta": "A unidade opera em porto, terminal ou aeroporto?",
+  "regex": "portu[aá]ri|codesp|antaq|aeroport|anac|p[aá]tio de cont",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "TRABALHISTA",
+  "nome": "Obrigações do empregador (trabalhistas e previdenciárias)",
+  "pergunta": "(base) obrigações de todo empregador",
+  "regex": "defici[eê]ncia|discrimina|estrangeir|aprendiz|fgts|sal[aá]rio|\\bfap\\b|acidente do trabalho|\\bcat\\b|\\bppp\\b|previd|seguridade|revista [ií]ntima|conven[cç][aã]o coletiva|\\bponto\\b|ergonom|\\bler\\b|les[oõ]es por esfor|grau de risco|insalubr|jornada|trabalh",
+  "prefixos": [
+   "RES"
+  ],
+  "base": true
+ },
+ {
+  "codigo": "SAUDE_PUBLICA",
+  "nome": "Saúde pública (tabagismo, dengue, epidemias)",
+  "pergunta": "(base) regras de saúde pública do local",
+  "regex": "tabag|fum[ií]geno|dengue|covid|influenza|epidem|sanit[aá]rio",
+  "prefixos": [],
+  "base": true
+ },
+ {
+  "codigo": "MUNICIPAL_URB",
+  "nome": "Urbanismo e posturas municipais",
+  "pergunta": "(base) regras urbanísticas do município",
+  "regex": "plano diretor|uso e ocupa[cç][aã]o|posturas|lei org[aâ]nica|licen[cç]a de funcionamento|polui[cç][aã]o visual|tribut[aá]ri|constitui[cç][aã]o|redesim|registro p[uú]blico de empresas|liberdade econ|cnae|alvar|solo urbano|parcelamento do solo",
+  "prefixos": [],
+  "base": true
+ },
+ {
+  "codigo": "ADMIN_DIGITAL",
+  "nome": "Documentos, dados e processos digitais",
+  "pergunta": "(base) LGPD, documentos e processos eletrônicos",
+  "regex": "dados pessoais|assinatura|digitaliza|sistema eletr[oô]nico|documentos em meio|arquivamento|identidades digitais|aprova[cç][aã]o t[aá]cita|sisnama|normas desatualizadas",
+  "prefixos": [],
+  "base": true
+ },
+ {
+  "codigo": "CLIMA",
+  "nome": "Mudanças climáticas e gases de efeito estufa",
+  "pergunta": "A empresa faz, ou precisa fazer, inventário de gases de efeito estufa?",
+  "regex": "mudan[cç]as? (do|de|das condi[cç][oõ]es)? ?clim|clim[aá]tic|plano clima|efeito estufa|quioto|carbono|emiss[oõ]es l[ií]quidas zero",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "METROLOGIA",
+  "nome": "Metrologia e instrumentos de medição",
+  "pergunta": "A unidade tem instrumentos de medição sujeitos ao INMETRO (balanças, medidores)?",
+  "regex": "metrol[oó]g|instrumentos de medi|inmetro|conformidade",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "POLITICA_AMB",
+  "nome": "Políticas ambientais gerais",
+  "pergunta": "(base) políticas e leis ambientais gerais",
+  "regex": "pol[ií]tica (nacional|estadual)|meio ambiente|crimes ambientais|educa[cç][aã]o ambiental|ouvidoria|fiscaliza[cç][aã]o ambiental|c[oó]digo civil",
+  "prefixos": [
+   "LB"
+  ],
+  "base": true
+ },
+ {
+  "codigo": "VASOS_PRESSAO",
+  "nome": "Vasos de pressão e caldeiras (complementa NR 13)",
+  "pergunta": "(anexar à pergunta NR 13)",
+  "regex": "vasos? de press|caldeir",
+  "prefixos": [],
+  "base": false,
+  "anexar_a": [
+   "NR 13"
+  ]
+ },
+ {
+  "codigo": "ALTURA_ANDAIMES",
+  "nome": "Andaimes e acesso por corda (complementa NR 35)",
+  "pergunta": "(anexar à pergunta NR 35)",
+  "regex": "andaime|acesso por corda|spiq|prote[cç][aã]o individual contra quedas|cadeira suspensa|resgate por i[cç]amento|descensores",
+  "prefixos": [],
+  "base": false,
+  "anexar_a": [
+   "NR 35"
+  ]
+ },
+ {
+  "codigo": "TRANSPORTADORES",
+  "nome": "Transportadores contínuos e esteiras",
+  "pergunta": "A unidade tem transportadores contínuos, correias ou esteiras/escadas rolantes?",
+  "regex": "transportadores? (cont[ií]nuos|de correia)|correias?|esteiras|escadas rolantes|raspadores",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "CILINDROS_GASES",
+  "nome": "Cilindros e gases industriais",
+  "pergunta": "A unidade usa cilindros de gases (oxigênio, acetileno, CO2, nitrogênio) ou solda a gás?",
+  "regex": "cilindros?|oxig[eê]nio (l[ií]quido|gasoso)|soldagem a g[aá]s|acetileno|gases industriais|tubula[cç][oõ]es de gases|corta-chamas",
+  "prefixos": [],
+  "base": false
+ },
+ {
+  "codigo": "SST_GERAL",
+  "nome": "Saúde e segurança do trabalho geral",
+  "pergunta": "(base) SST de todo empregador",
+  "regex": "\\bnr ?\\d|seguran[cç]a do trabalho|sa[uú]de ocupacional|sesmt|\\bcipa\\b|cores para seguran|ilumina[cç][aã]o de ambientes|tubula[cç][oõ]es|exposi[cç][aã]o ocupacional|exposi[cç][aã]o ocupacional ao calor|sobrecarga t[eé]rmica|vibra[cç]|gest[aã]o de riscos?|riscos? de acidente|ventila[cç][aã]o|lava-olhos|chuveiros e lava",
+  "prefixos": [
+   "SSO"
+  ],
+  "base": true
+ }
+]

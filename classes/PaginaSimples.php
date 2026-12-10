@@ -128,7 +128,9 @@ final class PaginaSimples
         if (!self::$grid) {
             greenPortalGridLocalHead();
             echo '<style>.ps .grid-local-fragment{height:auto;min-height:320px;max-height:none;padding:0;background:transparent}'
-                . '.ps .grid-local-fragment .menu-grid-form{height:var(--ps-grid-altura,62vh);min-height:300px}</style>';
+                . '.ps .grid-local-fragment .menu-grid-form{height:var(--ps-grid-altura,62vh);min-height:300px}</style>'
+                // 10/12/2026 diretriz: o grid ocupa toda a altura disponível da janela (recalcula ao redimensionar e quando algo acima muda)
+                . '<script>(function(){function aj(){document.querySelectorAll(".ps .grid-local-fragment .menu-grid-form").forEach(function(f){if(!f.offsetParent)return;var fr=f.closest(".grid-local-fragment"),r=f.getBoundingClientRect(),abaixo=fr?Math.max(0,fr.getBoundingClientRect().bottom-r.bottom):0,m=document.querySelector("main"),pb=m?parseFloat(getComputedStyle(m).paddingBottom)||0:0;var h=Math.floor(window.innerHeight-(r.top+window.scrollY)-abaixo-pb-12);f.style.height=Math.max(300,h)+"px";});}var p=0;function ag(){if(p)return;p=1;requestAnimationFrame(function(){p=0;aj();});}window.addEventListener("resize",ag);window.addEventListener("load",ag);document.addEventListener("DOMContentLoaded",ag);document.addEventListener("click",function(){setTimeout(ag,0);});if(window.ResizeObserver){try{new ResizeObserver(ag).observe(document.body);}catch(e){}}})();</script>';
         }
         self::$grid = true;
         greenPortalGridLocal($cfg);

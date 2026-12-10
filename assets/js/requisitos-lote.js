@@ -96,6 +96,47 @@
                 });
             });
         });
+        // ------------------------------------------------------------ 10/12/2026: responsável em lote (padrão: o Gestor)
+        $fragment.on('click', '[data-resp-lote]', function () {
+            var titulo = esc(T('modulolegal_requisitoslegais.resp_lote.titulo', 'Responsável em lote')), busca = String($fragment.find('.crud-search input').val() || '').trim();
+            $.when(
+                $.ajax({ url: window.location.href, method: 'POST', dataType: 'json', data: { action: 'resp_opcoes' } }),
+                $.ajax({ url: window.location.href, method: 'POST', dataType: 'json', data: { action: 'lote_listar', filtros: JSON.stringify(filtrosAtuais()), busca: busca } })
+            ).done(function (a, b) {
+                var op = a[0], r = b[0];
+                if (!op || !op.ok) { modal('gpRespLote', titulo, '<p class="mb-0">' + esc((op && op.message) || 'Erro') + '</p>'); return; }
+                if (!r || !r.ok) return;
+                if (!r.total) { modal('gpRespLote', titulo, '<p class="mb-0">' + esc(T('modulolegal_requisitoslegais.lote.nenhum', 'Nenhum requisito nos filtros atuais.')) + '</p>'); return; }
+                if (r.total > r.limite) { modal('gpRespLote', titulo, '<p class="mb-0">' + esc(T('modulolegal_requisitoslegais.resp_lote.muitos', 'Os filtros atuais trazem {n} requisitos. Filtre (por unidade, lei, grupo ou atendimento) até {max} por vez.').replace('{n}', r.total).replace('{max}', r.limite)) + '</p>'); return; }
+                var opcoes = '<option value=""></option>'
+                    + (op.usuarios.length ? '<optgroup label="' + esc(T('comum.usuarios', 'Usuários')) + '">' + op.usuarios.map(function (u) { var v = 'U:' + u.id; return '<option value="' + v + '"' + (v === op.padrao ? ' selected' : '') + '>' + esc(u.nome) + (v === op.padrao ? ' — ' + esc(T('modulolegal_requisitoslegais.resp_lote.gestor', 'Gestor')) : '') + '</option>'; }).join('') + '</optgroup>' : '')
+                    + (op.grupos.length ? '<optgroup label="' + esc(T('modulolegal_requisitoslegais.resp_lote.equipes', 'Equipes')) + '">' + op.grupos.map(function (g) { return '<option value="G:' + g.id + '">' + esc(g.nome) + '</option>'; }).join('') + '</optgroup>' : '');
+                var linhas = r.itens.map(function (i, k) { return '<tr><td><input class="form-check-input" type="checkbox" data-rl-item="' + k + '" checked></td><td>' + esc(i.codigo) + '</td><td>' + esc(i.unidade) + '</td></tr>'; }).join('');
+                var corpo = '<div class="row g-2 align-items-end"><div class="col-md-7"><label class="form-label small mb-0" for="gpRlResp">' + esc(T('modulolegal_requisitoslegais.resp_lote.responsavel', 'Responsável (usuário ou equipe) *')) + '</label><select class="form-select form-select-sm" id="gpRlResp" data-rl-resp>' + opcoes + '</select></div>'
+                    + '<div class="col-md-5"><label class="form-check small mb-1"><input class="form-check-input" type="checkbox" data-rl-substituir> ' + esc(T('modulolegal_requisitoslegais.resp_lote.substituir', 'Substituir os responsáveis atuais destes requisitos')) + '</label></div></div>'
+                    + '<p class="small text-muted mt-2 mb-2">' + esc(T('modulolegal_requisitoslegais.resp_lote.explica', 'O responsável vale para o requisito (todas as avaliações), aparece em Meus requisitos e recebe o aviso de atribuição em Alertas. Sem "Substituir", ele se soma a quem já responde. Para tirar ou ajustar um requisito só, use Responsáveis e avisos.')) + '</p>'
+                    + '<div class="d-flex justify-content-between align-items-center mb-1"><strong class="small">' + esc(T('modulolegal_requisitoslegais.lote.requisitos', 'Requisitos (filtros atuais)')) + ': <span data-rl-qtd>' + r.itens.length + '</span>/' + r.itens.length + '</strong><label class="form-check small mb-0"><input class="form-check-input" type="checkbox" data-rl-todos checked> ' + esc(T('modulolegal_requisitoslegais.lote.todos', 'Todos')) + '</label></div>'
+                    + '<div style="max-height:40vh;overflow:auto"><table class="table table-sm table-striped mb-0"><thead><tr><th></th><th>' + esc(T('modulolegal_requisitoslegais.lote.lei', 'Lei')) + '</th><th>' + esc(T('comum.unidade', 'Unidade')) + '</th></tr></thead><tbody>' + linhas + '</tbody></table></div>'
+                    + '<div class="alert alert-danger py-1 px-2 mt-2 mb-0 d-none small" data-rl-erro></div>';
+                var $m = modal('gpRespLote', titulo, corpo,
+                    '<button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">' + esc(T('comum.botao.cancelar', 'Cancelar')) + '</button><button type="button" class="btn btn-sm btn-success" data-rl-gravar><i class="bi bi-person-check"></i> ' + esc(T('modulolegal_requisitoslegais.resp_lote.gravar', 'Gravar responsável')) + '</button>', 'modal-lg');
+                function contar() { var n = $m.find('[data-rl-item]:checked').length; $m.find('[data-rl-qtd]').text(n); $m.find('[data-rl-gravar]').prop('disabled', n < 1 || !$m.find('[data-rl-resp]').val()); }
+                contar();
+                $m.on('change', '[data-rl-todos]', function () { $m.find('[data-rl-item]').prop('checked', this.checked); contar(); });
+                $m.on('change', '[data-rl-item], [data-rl-resp]', contar);
+                $m.on('click', '[data-rl-gravar]', function () {
+                    var $b = $(this), itens = $m.find('[data-rl-item]:checked').map(function () { var i = r.itens[Number($(this).data('rl-item'))]; return { leg: i.leg, unid: i.unid }; }).get();
+                    $b.prop('disabled', true);
+                    $.ajax({ url: window.location.href, method: 'POST', dataType: 'json', data: { action: 'resp_lote', responsavel: $m.find('[data-rl-resp]').val(), substituir: $m.find('[data-rl-substituir]').is(':checked') ? 1 : '', itens: JSON.stringify(itens) } }).done(function (x) {
+                        if (!x || !x.ok) { $m.find('[data-rl-erro]').removeClass('d-none').text((x && x.message) || 'Erro'); return; }
+                        bootstrap.Modal.getInstance($m[0]).hide();
+                        modal('gpRespLoteOk', titulo, '<p class="mb-0">' + esc(x.message) + '</p>');
+                        $fragment.find('[data-reload-grid]').first().trigger('click');
+                    }).fail(function (xhr) { $m.find('[data-rl-erro]').removeClass('d-none').text((xhr.responseJSON && xhr.responseJSON.message) || 'Erro'); })
+                      .always(contar);
+                });
+            });
+        });
         $fragment.on('click', '[data-avaliacao-lote]', function () {
             var resp = []; try { resp = JSON.parse($(this).attr('data-responsaveis') || '[]'); } catch (e) { resp = []; }
             var origem = selecionada(), busca = String($fragment.find('.crud-search input').val() || '').trim();

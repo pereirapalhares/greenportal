@@ -9,8 +9,8 @@ final class PermissaoTransacao
     public const MENUS_SO_ADMIN = ['MANUTENCAO_LEGAL', 'LEGISLACAO', 'LEGISLACAO_X_EMPRESAS', 'LEGISLACAO_X_PODER', 'TIPOS', 'AMBITOS', 'PERIGOS', 'RISCOS', 'ASSUNTOS',
         // migração 394
         'TIPOS_PALAVRAS_CHAVE', 'TIPOS_X_PALAVRAS_CHAVE',
-        // 23/11/2026: Administração › Unidades trabalha com as unidades de todas as empresas migradas (só o ADMINISTRADOR)
-        'ADMINISTRACAO_UNIDADES',
+        // 10/12/2026 (migração 485): Unidades saiu daqui — o administrador do próprio cliente vê as unidades da sua empresa;
+        // o combo com todas as empresas continua só do ADMINISTRADOR (ManutencaoLegalCadastroGrid, 'multi_empresa').
         // 24/11/2026: Manutenção Legal › Atualização do Access (migração 404)
         'ATUALIZACAO_ACCESS',
         // 08/12/2026: Manutenção Legal › Categorias de leis (migração 456; catálogo central, só o ADMINISTRADOR mantém)
@@ -22,7 +22,11 @@ final class PermissaoTransacao
         // 09/12/2026: Administração › Implantação de clientes (migração 471; olha todas as empresas)
         'ADMINISTRACAO_IMPLANTACAO',
         // 09/12/2026: Manutenção Legal › Levantamento por planilha (migração 472)
-        'LEGISLACAO_LEVANTAMENTO_PLANILHA'];
+        'LEGISLACAO_LEVANTAMENTO_PLANILHA',
+        // 10/12/2026: Manutenção Legal › Fontes de acompanhamento das leis (migração 481)
+        'LEGISLACAO_MONITOR_FONTES', 'LEGISLACAO_MONITOR_PENDENCIAS',
+        // 10/12/2026: Gestão das Empresas › Nova empresa (migração 486)
+        'GESTAO_EMPRESAS_NOVA'];
 
     public static function obter(string $codigo): array
     {

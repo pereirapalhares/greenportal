@@ -80,6 +80,8 @@ final class ManutencaoLegalCadastroGrid
         // migradas (guniversal_dbp.vw_empresas_login_migradas, as mesmas da Legislação) e o grid trabalha no banco da empresa
         // escolhida (leitura, gravação, exclusão e exportação). A escolha vem de ?empresa= e fica guardada na sessão por transação.
         $multiEmpresa = null;
+        // 10/12/2026 (migração 485): fora do ADMINISTRADOR a tela abre só na empresa da sessão, sem o combo (antes: 403).
+        if (!empty($cfg['multi_empresa']) && strtoupper((string)$cfg['prefix']) === 'GPT' && strtoupper(trim((string)($_SESSION['usuario']['codigo_perfil'] ?? ''))) !== 'ADMINISTRADOR') $cfg['multi_empresa'] = false;
         if (!empty($cfg['multi_empresa']) && strtoupper((string)$cfg['prefix']) === 'GPT') {
             if (strtoupper(trim((string)($_SESSION['usuario']['codigo_perfil'] ?? ''))) !== 'ADMINISTRADOR') {
                 http_response_code(403);

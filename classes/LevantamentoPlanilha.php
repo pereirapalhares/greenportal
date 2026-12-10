@@ -45,9 +45,20 @@ final class LevantamentoPlanilha
             $id = (int)$p['CODAPLICABPERGUNTA'];
             $o[$id] = ['grupo' => (string)$p['GRUPO'], 'texto' => (string)$p['TEXTO_PT'], 'ajuda' => (string)$p['AJUDA_PT'], 'leis' => []];
             if ($comLeis) foreach (AplicabilidadePerguntas::leis($id) as $l) if (!preg_match('/revogad/i', (string)$l['SITUACAO_LEI']))
-                $o[$id]['leis'][(int)$l['CODLEGISLACAO']] = ['codigo' => (string)$l['CODIGO'], 'tipo' => trim((string)$l['DSCTIPO']), 'numero' => (string)$l['NR'], 'ano' => (string)$l['ANO'], 'situacao' => (string)$l['SITUACAO_LEI'], 'dica' => (string)$l['DICA']];
+                $o[$id]['leis'][(int)$l['CODLEGISLACAO']] = ['codigo' => (string)$l['CODIGO'], 'tipo' => trim((string)$l['DSCTIPO']), 'numero' => (string)$l['NR'], 'ano' => (string)$l['ANO'], 'situacao' => (string)$l['SITUACAO_LEI'], 'ambito' => (int)($l['CODAMBITO'] ?? 0), 'dica' => (string)$l['DICA']];
         }
         return $o;
+    }
+
+    /** Âmbitos de glegislacao_dbp: CODAMBITO => DSCAMBITO ("Federal", "Estadual - São Paulo", "Municipal - Itatiaia"...). */
+    private static ?array $ambitos = null;
+    private static function ambitos(): array
+    {
+        if (self::$ambitos === null) {
+            self::$ambitos = [];
+            try { foreach (MigracaoCrud::selecionar(AplicabilidadePerguntas::legislacao(), 'ambitos') as $a) { $a = array_change_key_case($a, CASE_UPPER); self::$ambitos[(int)$a['CODAMBITO']] = trim((string)$a['DSCAMBITO']); } } catch (Throwable) {}
+        }
+        return self::$ambitos;
     }
 
     // ------------------------------------------------------------------ modelo e importação
@@ -131,10 +142,21 @@ final class LevantamentoPlanilha
         $perg = self::perguntas(true);
         $resp = self::sel($p, 'vw_ml_levant_resposta', ['CODLEVANT' => $codlevant, 'CODUNIDADE' => $codunidade], 500);
         $G = []; $catalogo = [];
+        // 10/12/2026 (teste Arno): lei estadual/municipal de outro estado ou cidade não é candidata da unidade (âmbitos da unidade:
+        // vw_unidades_grid, migração 478). Antes, a pergunta ligada só a leis de SP propunha essas leis para fábricas do RJ.
+        $uAmb = self::sel($p, 'vw_unidades_grid', ['CODUNIDADE' => $codunidade], 1)[0] ?? [];
+        $locais = array_values(array_filter([(int)($uAmb['CODAMBITO_ESTADUAL'] ?? 0), (int)($uAmb['CODAMBITO_MUNICIPAL'] ?? 0)]));
+        $temAmb = array_key_exists('CODAMBITO_ESTADUAL', $uAmb); $nomesAmb = self::ambitos(); $foraLocal = [];
+        $doLocal = static function (array $l) use ($temAmb, $locais, $nomesAmb, &$foraLocal): bool {
+            if (!$temAmb) return true; // banco sem a migração 478: não filtra
+            $d = $nomesAmb[(int)($l['ambito'] ?? 0)] ?? '';
+            if (!preg_match('/^(Estadual|Municipal) - /u', $d) || in_array((int)$l['ambito'], $locais, true)) return true;
+            $foraLocal[$l['codigo']] = $d; return false;
+        };
         foreach ($resp as $r) {
             $q = $perg[(int)$r['CODAPLICABPERGUNTA']] ?? null; if (!$q) continue;
-            $G[$q['grupo']] = ['r' => (string)$r['RESPOSTA'], 'obs' => trim((string)($r['OBSERVACAO'] ?? '')), 'pergunta' => $q['texto'], 'cand' => $q['leis'], 'exist' => []];
-            foreach ($q['leis'] as $cl => $l) $catalogo[$cl] = $q['grupo'];
+            $G[$q['grupo']] = ['r' => (string)$r['RESPOSTA'], 'obs' => trim((string)($r['OBSERVACAO'] ?? '')), 'pergunta' => $q['texto'], 'cand' => array_filter($q['leis'], $doLocal), 'exist' => []];
+            foreach ($G[$q['grupo']]['cand'] as $cl => $l) $catalogo[$cl] = $q['grupo'];
         }
         // requisitos que a unidade já tem destas normas (pela lei do catálogo ou pela norma: tipo + número), com a situação da lei
         $leg = AplicabilidadePerguntas::legislacao();
@@ -215,7 +237,7 @@ final class LevantamentoPlanilha
         }
         $resumo = "{$conta['INCLUIR']} inclusão(ões), {$conta['TROCAR']} troca(s) de versão, {$conta['INATIVAR']} inativação(ões); {$conta['MANTER']} requisito(s) mantido(s)."
             . ($prompt ? ' A IA escolheu a versão de ' . count($pedir) . ' norma(s).' : ' Não foi preciso usar a IA.') . ($resumoIa !== '' ? ' ' . $resumoIa : '');
-        $erro = trim(($descartadas ? "$descartadas escolha(s) da IA descartada(s) (lei fora das candidatas). " : '') . (!empty($limitadas) ? 'Sem observação, ficou uma versão por norma em: ' . implode(', ', $limitadas) . ' (escreva na observação o que a unidade tem para incluir outras). ' : '') . ($semEscolha ? 'Sem escolha da IA, todas as versões ficaram propostas para: ' . implode(', ', $semEscolha) . '.' : ''));
+        $erro = trim(($descartadas ? "$descartadas escolha(s) da IA descartada(s) (lei fora das candidatas). " : '') . (!empty($limitadas) ? 'Sem observação, ficou uma versão por norma em: ' . implode(', ', $limitadas) . ' (escreva na observação o que a unidade tem para incluir outras). ' : '') . ($semEscolha ? 'Sem escolha da IA, todas as versões ficaram propostas para: ' . implode(', ', $semEscolha) . '. ' : '') . ($foraLocal ? 'Fora do estado/município da unidade (não propostas): ' . implode(', ', array_map(static fn($c, $d) => "$c ($d)", array_keys($foraLocal), $foraLocal)) . '.' : ''));
         self::upd($p, 'ml_levant_unidade', ['CODLEVANTUN' => (int)$un['CODLEVANTUN']], ['SITUACAO' => 'ANALISADA', 'PROMPT' => $prompt, 'RESUMO' => mb_substr($resumo, 0, 2000),
             'ERRO' => $erro !== '' ? mb_substr($erro, 0, 1000) : null, 'ANALISADO_EM' => date('Y-m-d H:i:s')]);
         return ['propostas' => count($out), 'descartadas' => $descartadas, 'prompt' => $prompt, 'ia_normas' => count($pedir)] + $conta;
@@ -223,11 +245,11 @@ final class LevantamentoPlanilha
 
     // ------------------------------------------------------------------ decisão
     /** Aplica as propostas marcadas (INCLUIR, TROCAR, INATIVAR) nos requisitos da unidade. Devolve [aplicadas, erros[]]. */
-    public static function aplicar(int $codempresa, int $codlevant, array $ids, string $usuario, int $codusuarioLocal): array
+    public static function aplicar(int $codempresa, int $codlevant, array $ids, string $usuario, int $codusuarioLocal, ?array $responsavel = null): array
     {
         $p = self::pdo($codempresa);
         $props = []; foreach (self::sel($p, 'vw_ml_levant_proposta', ['CODLEVANT' => $codlevant], 5000) as $x) $props[(int)$x['CODLEVANTPROP']] = $x;
-        $feitas = 0; $erros = []; $unidades = [];
+        $feitas = 0; $erros = []; $unidades = []; $novos = [];
         foreach (array_unique(array_map('intval', $ids)) as $id) {
             $x = $props[$id] ?? null;
             if (!$x || (string)$x['DECISAO'] !== 'PENDENTE') continue;
@@ -241,10 +263,19 @@ final class LevantamentoPlanilha
                 };
                 self::upd($p, 'ml_levant_proposta', ['CODLEVANTPROP' => $id], ['DECISAO' => 'APLICADA', 'DECIDIDO_POR' => mb_substr($usuario, 0, 150), 'DECIDIDO_EM' => date('Y-m-d H:i:s'), 'RESULTADO' => mb_substr($res, 0, 500)]);
                 $feitas++; $unidades[$cu] = true;
+                if (in_array((string)$x['ACAO'], ['INCLUIR', 'TROCAR'], true)) $novos[] = [$cl, $cu];
             } catch (Throwable $e) { $erros[] = (string)$x['CODIGO'] . ': ' . $e->getMessage(); }
         }
         foreach (array_keys($unidades) as $cu) self::fecharUnidade($p, $codlevant, $cu);
-        return ['aplicadas' => $feitas, 'erros' => $erros];
+        // 10/12/2026: responsável dos requisitos que entraram (padrão: o Gestor; o administrador pode escolher outro usuário ou equipe).
+        // Fica como regra de registro das Regras de responsáveis (classes/RequisitoResponsaveis.php); não troca quem já respondia.
+        $resp = null;
+        if ($novos && $responsavel && (int)($responsavel['id'] ?? 0) > 0) {
+            require_once __DIR__ . '/RequisitoResponsaveis.php';
+            try { $resp = RequisitoResponsaveis::atribuir($p, $novos, (string)($responsavel['tipo'] ?? 'USUARIO'), (int)$responsavel['id'], false, $codusuarioLocal); }
+            catch (Throwable $e) { $erros[] = 'Responsável: ' . $e->getMessage(); }
+        }
+        return ['aplicadas' => $feitas, 'erros' => $erros, 'responsavel' => $resp];
     }
 
     public static function recusar(int $codempresa, int $codlevant, array $ids, string $usuario): int

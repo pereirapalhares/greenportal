@@ -8,6 +8,7 @@ declare(strict_types=1);
  */
 require_once dirname(__DIR__) . '/classes/PaginaSimples.php';
 require_once dirname(__DIR__) . '/classes/LevantamentoPlanilha.php';
+require_once dirname(__DIR__) . '/classes/RequisitoResponsaveis.php';
 use PaginaSimples as P;
 use LevantamentoPlanilha as LP;
 
@@ -61,7 +62,9 @@ if ($ajax) {
             $json(['ok' => true] + $r);
         }
         $ids = array_map('intval', (array)json_decode((string)($_POST['ids'] ?? '[]'), true));
-        if ($acao === 'aplicar') { $r = LP::aplicar($empresa, $levant, $ids, $nome, 0); $audit('APLICAR', ['levant' => $levant, 'ids' => $ids] + $r); $json(['ok' => true] + $r); }
+        // 10/12/2026: responsável dos requisitos incluídos ("U:<codusuario>" ou "G:<codgrupo>"; vazio = sem responsável)
+        $respSel = preg_match('/^([UG]):(\d+)$/', (string)($_POST['responsavel'] ?? ''), $mr) ? ['tipo' => $mr[1] === 'G' ? 'GRUPO' : 'USUARIO', 'id' => (int)$mr[2]] : null;
+        if ($acao === 'aplicar') { $r = LP::aplicar($empresa, $levant, $ids, $nome, 0, $respSel); $audit('APLICAR', ['levant' => $levant, 'ids' => $ids] + $r); $json(['ok' => true] + $r); }
         if ($acao === 'desfazer') { $r = LP::desfazer($empresa, $levant, $ids, $nome, 0); $audit('DESFAZER', ['levant' => $levant, 'ids' => $ids] + $r); $json(['ok' => true] + $r); }
         if ($acao === 'recusar') { $n = LP::recusar($empresa, $levant, $ids, $nome); $audit('RECUSAR', ['levant' => $levant, 'ids' => $ids]); $json(['ok' => true, 'recusadas' => $n]); }
         $json(['ok' => false, 'message' => 'Ação inválida.'], 400);
@@ -190,7 +193,18 @@ $btn = static fn(string $tipo, string $cls, string $ico, string $rot, string $di
 <button type="button" class="btn btn-sm btn-outline-primary ms-auto me-2" data-lp-padrao-pdf><i class="bi bi-file-earmark-pdf me-1"></i><?= P::e(P::L('Íntegra da norma', 'Full text of the standard', 'Texto íntegro de la norma')) ?></button><button type="button" class="btn-close ms-0" data-bs-dismiss="modal"></button></div>
 <div class="modal-body"><div class="lp-padrao-texto" data-lp-padrao-texto></div></div></div></div></div>
 <div class="modal fade" id="lpConfirma" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header py-2"><h6 class="modal-title" data-lp-c-titulo></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-<div class="modal-body small" data-lp-c-texto></div><div class="modal-footer py-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal"><?= P::e(P::L('Cancelar', 'Cancel', 'Cancelar')) ?></button><button type="button" class="btn btn-sm btn-primary" data-lp-c-ok><?= P::e(P::L('Confirmar', 'Confirm', 'Confirmar')) ?></button></div></div></div></div>
+<div class="modal-body small"><div data-lp-c-texto></div><?php
+// 10/12/2026: responsável padrão = o Gestor da empresa; o administrador pode trocar por outro usuário ou por uma equipe
+$lpResp = ['usuarios' => [], 'grupos' => [], 'padrao' => null];
+if ($empresa) { try { $pr = LegislacaoEmpresas::pdo($empresa); if (RequisitoResponsaveis::disponivel($pr)) $lpResp = RequisitoResponsaveis::opcoes($pr); } catch (Throwable) {} }
+$lpPadrao = $lpResp['padrao'] ? 'U:' . (int)$lpResp['padrao']['id'] : '';
+if ($lpResp['usuarios'] || $lpResp['grupos']): ?>
+<div class="mt-3 d-none" data-lp-c-resp><label class="form-label mb-1 fw-semibold" for="lpResp"><?= P::e(P::L('Responsável dos requisitos incluídos', 'Owner of the added requirements', 'Responsable de los requisitos incluidos')) ?></label>
+<select class="form-select form-select-sm" id="lpResp" data-lp-resp><option value=""><?= P::e(P::L('(sem responsável agora)', '(no owner for now)', '(sin responsable por ahora)')) ?></option>
+<?php if ($lpResp['usuarios']): ?><optgroup label="<?= P::e(P::L('Usuários', 'Users', 'Usuarios')) ?>"><?php foreach ($lpResp['usuarios'] as $id => $n): ?><option value="U:<?= (int)$id ?>"<?= 'U:' . (int)$id === $lpPadrao ? ' selected' : '' ?>><?= P::e($n . ('U:' . (int)$id === $lpPadrao ? ' — ' . P::L('Gestor', 'Manager', 'Gestor') : '')) ?></option><?php endforeach; ?></optgroup><?php endif; ?>
+<?php if ($lpResp['grupos']): ?><optgroup label="<?= P::e(P::L('Equipes', 'Teams', 'Equipos')) ?>"><?php foreach ($lpResp['grupos'] as $id => $n): ?><option value="G:<?= (int)$id ?>"><?= P::e($n) ?></option><?php endforeach; ?></optgroup><?php endif; ?>
+</select><div class="form-text"><?= P::e($lpPadrao !== '' ? P::L('Vem o Gestor da empresa; troque se for outra pessoa ou uma equipe. Ele recebe o aviso de atribuição em Alertas. Quem já respondia pelo requisito continua.', 'The company manager comes preselected; change it if needed. They get the assignment notice in Alerts. Existing owners stay.', 'Viene el Gestor de la empresa; cámbielo si es otra persona o un equipo. Recibe el aviso de asignación en Alertas. Quien ya respondía sigue.') : P::L('A empresa não tem usuário com o perfil Gestor: escolha o responsável.', 'The company has no user with the Manager profile: choose the owner.', 'La empresa no tiene usuario con el perfil Gestor: elija el responsable.')) ?></div></div>
+<?php endif; ?></div><div class="modal-footer py-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal"><?= P::e(P::L('Cancelar', 'Cancel', 'Cancelar')) ?></button><button type="button" class="btn btn-sm btn-primary" data-lp-c-ok><?= P::e(P::L('Confirmar', 'Confirm', 'Confirmar')) ?></button></div></div></div></div>
 <?php
 $TX = ['enviando' => P::L('Conferindo a planilha…', 'Checking the spreadsheet…', 'Verificando la planilla…'), 'erros' => P::L('A planilha tem {n} erro(s); nada foi gravado:', 'The spreadsheet has {n} error(s); nothing was saved:', 'La planilla tiene {n} error(es); nada se guardó:'),
     'enviado' => P::L('Planilha aceita: {u} unidade(s), {r} resposta(s). Agora clique em Analisar com IA.', 'Spreadsheet accepted: {u} unit(s), {r} answer(s). Now click Analyze with AI.', 'Planilla aceptada: {u} unidad(es), {r} respuesta(s). Ahora haga clic en Analizar con IA.'),
@@ -277,9 +291,10 @@ ob_start(); ?>
     if (tipo !== 'desfazer' && aplicadas) { msg(TX.so_pendentes, 'warning'); return; }
     var c = { INCLUIR: 0, TROCAR: 0, INATIVAR: 0 }; trs.forEach(function (tr) { c[tr.dataset.acao] = (c[tr.dataset.acao] || 0) + 1; });
     modalEl.querySelector('[data-lp-c-titulo]').textContent = tipo === 'aplicar' ? TX.aplicar_t : (tipo === 'desfazer' ? TX.desfazer_t : TX.recusar_t);
+    var rb = modalEl.querySelector('[data-lp-c-resp]'); if (rb) rb.classList.toggle('d-none', !(tipo === 'aplicar' && (c.INCLUIR + c.TROCAR) > 0));
     modalEl.querySelector('[data-lp-c-texto]').textContent = tipo === 'aplicar' ? f(TX.conta, { inc: c.INCLUIR, tro: c.TROCAR, ina: c.INATIVAR }) : (tipo === 'desfazer' ? f(TX.conta_d, { n: trs.length }) : f(TX.conta_r, { n: trs.length }));
     var ok = modalEl.querySelector('[data-lp-c-ok]'), modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-    ok.onclick = function () { ok.disabled = true; post({ acao: tipo, ids: JSON.stringify(trs.map(function (tr) { return Number(tr.dataset.lpProp); })) }).then(function (r) {
+    ok.onclick = function () { ok.disabled = true; post({ acao: tipo, ids: JSON.stringify(trs.map(function (tr) { return Number(tr.dataset.lpProp); })), responsavel: (tipo === 'aplicar' && rb && !rb.classList.contains('d-none')) ? (rb.querySelector('select').value || '') : '' }).then(function (r) {
       ok.disabled = false; modal.hide(); if (!r.ok) { msg(r.message, 'danger'); return; }
       if (r.erros && r.erros.length) { msg(r.erros.join(' · '), 'warning'); setTimeout(function () { recarregar(levant); }, 4000); } else recarregar(levant); }).catch(function () { ok.disabled = false; }); };
     modal.show();
