@@ -39,7 +39,7 @@ try {
     $u = PerfilAtribuicoesService::universal(); $u->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     // só empresa de teste criada pela Nova empresa
     $proc = null;
-    foreach (MigracaoCrud::selecionar($u, 'empresa_nova') as $l) { $l = array_change_key_case($l, CASE_UPPER); if (strtolower((string)$l['BANCO_DADOS']) === $op['banco'] && (string)$l['STATUS'] === 'CRIADA') $proc = $l; }
+    foreach (MigracaoCrud::selecionar($u, 'empresa_nova') as $l) { $l = array_change_key_case($l, CASE_UPPER); $d = json_decode((string)($l['DADOS'] ?? ''), true) ?: []; if (strtolower(trim((string)($d['basicos']['banco'] ?? ''))) === $op['banco'] && (string)($l['SITUACAO'] ?? '') === 'CRIADA') $proc = $l; }
     if (!$proc) throw new RuntimeException('o banco ' . $op['banco'] . ' não é de uma empresa criada pela Nova empresa (recusado)');
     $emp = null;
     foreach (MigracaoCrud::selecionar($u, 'empresa') as $l) { $l = array_change_key_case($l, CASE_LOWER); if (strtolower((string)($l['banco_dados'] ?? '')) === $op['banco']) $emp = $l; }

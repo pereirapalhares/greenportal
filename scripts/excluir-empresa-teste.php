@@ -44,6 +44,8 @@ try {
         $linhas = array_filter(MigracaoCrud::selecionar($u, $c['TABLE_NAME']), static fn($r) => (string)(array_change_key_case($r)[strtolower($col)] ?? '') === (string)$val);
         if ($linhas) $apagar[$c['TABLE_NAME'] . '.' . $col] = [$c['TABLE_NAME'], $col, $val, count($linhas)];
     }
+    // 11/12/2026: filhas antes da empresa (fk_empresa_migracao_empresa etc.): a tabela empresa vai por último
+    uksort($apagar, static fn($x, $y) => [(int)str_starts_with($x, 'empresa.'), $x] <=> [(int)str_starts_with($y, 'empresa.'), $y]);
     $rel['universal_sera_apagado'] = array_map(static fn($a) => $a[3] . ' linha(s) com ' . $a[1] . ' = ' . $a[2], $apagar);
     if ($simular) { echo json_encode($rel, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL; exit(0); }
     foreach ($apagar as $k => [$t, $col, $val]) { $st = $u->prepare('CALL sp_crud_delete(?, ?)'); $st->execute([$t, json_encode([$col => $val])]); while ($st->nextRowset()) {} $st->closeCursor(); $rel['apagado'][] = $k; }
