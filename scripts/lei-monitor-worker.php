@@ -18,6 +18,8 @@ declare(strict_types=1);
  *    ou no órgão do ato; sem órgão identificável a confiança fica MEDIA.
  *    Atos normativos novos de órgãos acompanhados, com ementa de algum tema de aplicabilidade (database/480_temas_rascunho.json) → NOVA_NORMA.
  * 4. Grava em lei_monitor_achado (PENDENTE) e lei_monitor_execucao. O ADMINISTRADOR confirma ou descarta na tela; nada muda no catálogo aqui.
+ * 5. (13/12/2026) Depois do DOU, as fontes ESTADUAIS ativas (leitores ALESP = SP e PR_CASACIVIL = PR; classes/LeiMonitorEstadual.php).
+ *    Falha num estado fica no relatório e na execução daquela fonte, sem derrubar o DOU. --sem-estaduais pula esta etapa.
  *
  * Uso: php scripts\lei-monitor-worker.php [--simular] [--data=AAAA-MM-DD] [--dias=N] [--secoes=DO1,DO1E] [--forcar] [--zip=arquivo.zip]
  *   --simular  lê e mostra o que acharia, sem gravar      --dias=N  N dias até a data (máx. 120; o INLABS guarda ~4 meses)
@@ -29,6 +31,7 @@ require_once dirname(__DIR__) . '/classes/GreenPortalDatabase.php';
 require_once dirname(__DIR__) . '/classes/MigracaoCrud.php';
 require_once dirname(__DIR__) . '/classes/EmpresasBancos.php';
 require_once dirname(__DIR__) . '/classes/LeiMonitor.php';
+require_once dirname(__DIR__) . '/classes/LeiMonitorEstadual.php';
 
 date_default_timezone_set('America/Sao_Paulo');
 @set_time_limit(0);
@@ -37,6 +40,7 @@ foreach (array_slice($argv ?? [], 1) as $a) {
     if ($a === '--simular') $op['simular'] = true;
     elseif ($a === '--forcar') $op['forcar'] = true;
     elseif ($a === '--completar-texto') $op['completar'] = true;
+    elseif ($a === '--sem-estaduais') $op['sem_estaduais'] = true;
     elseif (preg_match('/^--data=(\d{4}-\d{2}-\d{2})$/', $a, $m)) $op['data'] = $m[1];
     elseif (preg_match('/^--dias=(\d+)$/', $a, $m)) $op['dias'] = max(1, min(120, (int)$m[1]));
     elseif (preg_match('/^--secoes=([A-Z0-9,]+)$/', $a, $m)) $op['secoes'] = array_values(array_intersect(explode(',', $m[1]), ['DO1', 'DO1E', 'DO2', 'DO2E', 'DO3', 'DO3E']));
@@ -144,6 +148,13 @@ try {
         MigracaoCrud::atualizar($leg, 'lei_monitor_fonte', ['CODFONTE' => (int)$fonte['CODFONTE']], ['ULTIMA_LEITURA_EM' => date('Y-m-d H:i:s'), 'ULTIMO_RESULTADO' => mb_substr($resumo, 0, 1000), 'ULTIMOS_ACHADOS' => (int)$rel['achados']['novos']]);
     }
 } catch (Throwable $e) { $rel['ok'] = false; $rel['erro'] = $e->getMessage() . ' @' . basename($e->getFile()) . ':' . $e->getLine(); }
+// 5. fontes estaduais ativas (13/12/2026)
+if (empty($op['sem_estaduais']) && $op['zip'] === '' && isset($leg)) {
+    try {
+        $temasEst = json_decode((string)@file_get_contents(dirname(__DIR__) . '/database/480_temas_rascunho.json'), true) ?: [];
+        $rel['estaduais'] = (new LeiMonitorEstadual($leg, $env, dirname(__DIR__) . '/storage/lei_monitor/estadual', $op['simular'], $temasEst))->executar();
+    } catch (Throwable $e) { $rel['estaduais'] = ['erro' => $e->getMessage() . ' @' . basename($e->getFile()) . ':' . $e->getLine()]; }
+}
 $rel['segundos'] = round(microtime(true) - $t0, 1);
 echo json_encode($rel, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE), PHP_EOL;
 exit($rel['ok'] ? 0 : 1);

@@ -20,6 +20,8 @@ date_default_timezone_set('America/Sao_Paulo');
 require_once dirname(__DIR__) . '/classes/GreenPortalDatabase.php';
 require_once dirname(__DIR__) . '/classes/MigracaoCrud.php';
 require_once dirname(__DIR__) . '/classes/PerfisPadrao.php';
+require_once dirname(__DIR__) . '/classes/ResponsavelAutomatico.php';
+require_once dirname(__DIR__) . '/classes/EmailsRegras.php';
 set_time_limit(0);
 function corrigirAliasLongos(string $arq):int{/* 02/12/2026: em views com UNION, as colunas sem apelido dos SELECTs seguintes ao primeiro saem do SHOW CREATE VIEW com o texto da expressao como nome (mais de 64 caracteres, com quebras de linha) e a importacao recusa (ERROR 1166 Incorrect column name; ex.: vw_homologacao_painel_itens). Esses nomes nao valem nada (a view usa os do primeiro SELECT): aqui viram gp_col_N. */$s=(string)file_get_contents($arq);$n=0;$s=(string)preg_replace_callback('/ AS `((?:[^`]|``)*)`/s',static function(array $m)use(&$n):string{$nome=$m[1];if(mb_strlen($nome)<=64&&!str_contains($nome,"\n")&&!str_contains($nome,"\r")&&$nome===rtrim($nome))return $m[0];$n++;return ' AS `gp_col_'.$n.'`';},$s);if($n>0&&file_put_contents($arq,$s)===false)throw new RuntimeException('Nao foi possivel gravar o arquivo de estrutura ajustado.');return $n;}
 function corrigirFimComComentario(string $arq):int{/* 02/12/2026: gatilho/rotina cujo corpo termina num comentario de linha (-- ou #) faz o mysqldump escrever o fim do objeto (;;) dentro do comentario e a importacao quebra (ERROR 1064 perto de DELIMITER). Aqui o fim vai para a linha seguinte. */$in=fopen($arq,'rb');$tmp=$arq.'.fix';$out=fopen($tmp,'wb');if(!$in||!$out)throw new RuntimeException('Nao foi possivel ajustar o arquivo de estrutura.');$n=0;while(($l=fgets($in))!==false){$eol=str_ends_with($l,"\r\n")?"\r\n":(str_ends_with($l,"\n")?"\n":'');$c=substr($l,0,strlen($l)-strlen($eol));if(preg_match('/;;\s*$/',$c)&&preg_match('/(--\s|#)/',$c)&&preg_match('/^(.*?)\s*(\*\/\s*;;|;;)\s*$/s',$c,$m)&&trim($m[1])!==''){fwrite($out,$m[1]."\n".$m[2].($eol!==''?$eol:"\n"));$n++;}else fwrite($out,$l);}fclose($in);fclose($out);if(!@rename($tmp,$arq)){@unlink($arq);if(!@rename($tmp,$arq))throw new RuntimeException('Nao foi possivel substituir o arquivo de estrutura ajustado.');}return $n;}
@@ -34,7 +36,9 @@ const CATALOGOS = ['setup_empresa', 'ia_config', 'ia_prompts', 'ia_assistente_co
     'responsabilidade_categorias', 'responsabilidade_modulos', 'responsabilidade_tipos', 'fo_ranking_config',
     'li_frequencia', 'li_tipos_documentos', 'lpro_abrangencia', 'lpro_natureza_do_perigo', 'lpro_situacao', 'lpro_tipo_de_atividade', 'ml_risco_criterios', 'doc_carimbos',
     'esg_eixo', 'esg_framework', 'esg_ods', 'esg_gri_item', 'esg_sasb_item', 'esg_tcfd_item', 'esg_pacto_global_item', 'esg_wef_principio', 'esg_estagio_maturidade',
-    'esg_tipo_agregacao', 'esg_relatorio_status', 'esg_relatorio_papel'];
+    'esg_tipo_agregacao', 'esg_relatorio_status', 'esg_relatorio_papel',
+    // 12/12/2026 (diag-empresas-novas): regras automáticas da Homologação (ficam desligadas) e catálogos da Pesquisa de documentos
+    'fo_regras_documentos', 'busca_relacao', 'busca_dicionario'];
 
 $op = ['simular' => false, 'ativa' => false, 'id' => 0];
 foreach ($argv ?? [] as $a) { if ($a === '--simular') $op['simular'] = true; elseif ($a === '--ativa') $op['ativa'] = true; elseif (preg_match('/^--id=(\d+)$/', $a, $m)) $op['id'] = (int)$m[1]; }
@@ -100,6 +104,8 @@ try {
     $server->exec('SET FOREIGN_KEY_CHECKS = 0');
     $nCat = []; try { foreach ($cat as $t) $nCat[$t] = $copiar($t); } finally { $server->exec('SET FOREIGN_KEY_CHECKS = 1'); }
     $passo('catálogos copiados: ' . array_sum($nCat) . ' linha(s) em ' . count($nCat) . ' tabela(s)'); $rel['catalogos'] = $nCat;
+    // 12/12/2026: as regras automáticas da Homologação começam desligadas (como nos bancos novos da migração 301)
+    if (in_array('fo_regras_documentos', $cat, true)) $server->exec('UPDATE ' . $q($banco) . '.`fo_regras_documentos` SET `ativo` = 0');
     // 3. menus do universal, perfil ADMINISTRADOR, admins do Green, perfis padrão
     $p = GreenPortalDatabase::connect($env, $banco, 'GPT'); $p->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $p->exec('SET NAMES utf8mb4');
     $colsMenu = MigracaoCrud::colunas($p, 'menus'); $nm = 0;
@@ -146,6 +152,11 @@ try {
         MigracaoCrud::inserir($p, 'usuarios', array_intersect_key($dados, array_flip($colsUsu)));
     }
     $passo(count($usuarios) . ' usuário(s) (senha aleatória; trocar no primeiro acesso; nenhum e-mail enviado)');
+    // 12/12/2026 (diag-empresas-novas): marca dos responsáveis automáticos (sem ela sp_resp_auto_pendentes não acha nada) — empresa
+    // nova: todos os itens são novos (0); e os lembretes de NC viram regras de e-mail INATIVAS (como a migração 428 fez nas outras)
+    foreach (array_keys(ResponsavelAutomatico::AREAS) as $a) MigracaoCrud::inserir($p, 'resp_auto_controle', ['AREA' => $a, 'ULTIMO_ID' => 0]);
+    $mig = EmailsRegras::migrar($p, $banco, '', true);
+    $passo('responsáveis automáticos: marca de ' . count(ResponsavelAutomatico::AREAS) . ' área(s); regras de e-mail (inativas) dos lembretes de NC: ' . (int)($mig['nc_lembretes'] ?? 0));
     // 5. universal
     $colsE = MigracaoCrud::colunas($u, 'empresa');
     $emp = ['codempresa' => $codempresa, 'codigo' => $codigo, 'nome' => mb_substr((string)$b['nome'], 0, 150), 'banco_dados' => $banco, 'status' => $op['ativa'] ? 'ATIVA' : 'PENDENTE_VALIDACAO',

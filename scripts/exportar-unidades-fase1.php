@@ -28,13 +28,19 @@ try {
     $leg = GreenPortalDatabase::connect($env, (string)($env['GLEGISLACAO_DB_DATABASE'] ?? 'glegislacao_dbp'), 'GLEGISLACAO');
     $leg->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     foreach ($leg->query('CALL sp_crud_select(\'ambitos\', NULL, NULL, 100000, 0)')->fetchAll(PDO::FETCH_ASSOC) as $a) { $a = $lc($a); $ambNome[mb_strtolower(trim((string)$a['DSCAMBITO']))] = (int)$a['CODAMBITO']; }
-    $s = $leg->query('CALL sp_crud_select(\'legislacao\', NULL, NULL, 200000, 0)');
-    foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $l) {
-        $l = $lc($l); $c = (int)$l['CODAMBITO'];
-        $leisAmb[$c]['total'] = ($leisAmb[$c]['total'] ?? 0) + 1;
-        if (stripos((string)($l['SITUACAO_DA_LEI'] ?? ''), 'revog') === false) $leisAmb[$c]['nao_revogadas'] = ($leisAmb[$c]['nao_revogadas'] ?? 0) + 1;
-    }
-    $s->closeCursor();
+    // 13/12/2026: sp_crud_select devolve no máximo 1000 linhas por chamada — antes só as 1000 primeiras leis eram contadas
+    // (Paraná/Londrina e outros saíam com 0). Agora lê de 1000 em 1000.
+    $st = $leg->prepare('CALL sp_crud_select(\'legislacao\', NULL, NULL, 1000, ?)'); $off = 0; $lidas = 0;
+    do {
+        $st->execute([$off]); $pag = $st->fetchAll(PDO::FETCH_ASSOC); while ($st->nextRowset()) {} $st->closeCursor();
+        foreach ($pag as $l) {
+            $l = $lc($l); $c = (int)$l['CODAMBITO'];
+            $leisAmb[$c]['total'] = ($leisAmb[$c]['total'] ?? 0) + 1;
+            if (stripos((string)($l['SITUACAO_DA_LEI'] ?? ''), 'revog') === false) $leisAmb[$c]['nao_revogadas'] = ($leisAmb[$c]['nao_revogadas'] ?? 0) + 1;
+        }
+        $off += 1000; $lidas += count($pag);
+    } while (count($pag) === 1000);
+    $rel['leis_lidas_do_catalogo'] = $lidas;
 } catch (Throwable $e) { $rel['catalogo_erro'] = $e->getMessage(); }
 $UF = ['AC' => 'Acre', 'AL' => 'Alagoas', 'AP' => 'Amapá', 'AM' => 'Amazonas', 'BA' => 'Bahia', 'CE' => 'Ceará', 'DF' => 'Distrito Federal', 'ES' => 'Espírito Santo',
     'GO' => 'Goiás', 'MA' => 'Maranhão', 'MT' => 'Mato Grosso', 'MS' => 'Mato Grosso do Sul', 'MG' => 'Minas Gerais', 'PA' => 'Pará', 'PB' => 'Paraíba', 'PR' => 'Paraná',

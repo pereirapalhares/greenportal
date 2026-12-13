@@ -1,6 +1,8 @@
 """Exporta o modelo de sugestão de requisitos como pesos somáveis (para classes/RequisitoSugestao.php).
 
-Uso: python3 exportar_modelo.py <saida.json> [--sem-crown]
+Uso: python3 exportar_modelo.py <saida.json> [--sem-crown] [--sem=banco,...] [--tipo-com=banco,...]
+  --tipo-oof: banco cuja simulação vai ser testada (previsão fora da dobra nas leis dele)
+  --tipo-com: empresas que ensinam quanto das federais da fábrica cada tipo de unidade leva (padrão Atlas e Luxottica; 12/12/2026)
   --sem-crown: tira Crown da base (para a empresa de teste gcrownsim_dbp, exercício cego).
 Sempre fora: MODELO, Modelo2 (cópias da Crown) e Arno (simulada).
 
@@ -10,7 +12,7 @@ Pontuação de uma lei c numa unidade (logística):
   FEDERAL: kind = FED, f = freq_fed[c] (fração das empresas de referência que têm a lei)
 """
 import json, sys, collections, datetime, numpy as np
-sys.argv_saida = sys.argv[1]; SEM_CROWN = '--sem-crown' in sys.argv
+sys.argv_saida = sys.argv[1]; sys.argv_orig = list(sys.argv); SEM_CROWN = '--sem-crown' in sys.argv
 SEM = set(SEM_CROWN and ['gcrown_dbp'] or []) | {x for a in sys.argv if a.startswith('--sem=') for x in a[6:].split(',')}
 sys.argv = ['x']
 import modelo as M
@@ -47,9 +49,19 @@ def decompor(m, kinds, tipos, cands):
                 num=[round(float(x) * 3, 5) for x in coef[n_oh + n_tf:]], lei=leis_w)
 
 # ---------------- validação (deixa um grupo de fora) para os limiares
+def por_prefixo(y, p, pxs, minimo=30, faixa=(0.15, 0.6)):
+    """12/12/2026: limiar próprio por prefixo da lei (melhor F1 na validação), só com >= minimo leis certas no prefixo."""
+    pxs = np.array(pxs); out = {}
+    for px in sorted(set(pxs)):
+        k = pxs == px
+        if y[k].sum() < minimo: continue
+        f1, t = max((M.metr(y[k], p[k], t)['f1'], round(float(t), 3)) for t in np.arange(faixa[0], faixa[1] + 1e-9, 0.025))
+        out[px] = t
+    return out
+
 def validar():
     grupos = sorted(set(GR.values())); out = {}
-    ys = []; ps = []
+    ys = []; ps = []; pxs = []
     for g in grupos:
         tr = [u for u in TREINO if GR[u['banco']] != g]; te = [u for u in TREINO if GR[u['banco']] == g]
         Xa = []; ya = []
@@ -57,23 +69,25 @@ def validar():
             fr = M.freq_local([v for v in tr if GR[v['banco']] != GR[u['banco']]]); x, yy, _ = M.linhas_local([u], fr); Xa += x; ya += list(yy)
         Xb, yb, _ = M.linhas_local(te, M.freq_local(tr))
         if not Xb: continue
-        ps.append(M.Modelo().fit(Xa, np.array(ya)).proba(Xb)); ys.append(yb)
+        ps.append(M.Modelo().fit(Xa, np.array(ya)).proba(Xb)); ys.append(yb); pxs.append([M.prefixo(M.LEIS[r[0]]['CODIGO']) for r in Xb])
     y = np.concatenate(ys); p = np.concatenate(ps)
+    out['LOCAL_PREFIXO'] = por_prefixo(y, p, sum(pxs, []))
     out['LOCAL'] = max((M.metr(y, p, t)['f1'], round(float(t), 3)) for t in np.arange(0.1, 0.9, 0.025))
-    E = M.empresas_fed(); ys = []; ps = []
+    E = M.empresas_fed(); ys = []; ps = []; pxs = []
     for g in grupos:
         tr = [e for e in E if GR[e['banco']] != g]; te = [e for e in E if GR[e['banco']] == g]
         Xa = []; ya = []
         for e in tr:
             x, yy = M.fed_emp_linhas([e], [r for r in tr if GR[r['banco']] != GR[e['banco']]] or [r for r in tr if r is not e]); Xa += x; ya += list(yy)
         Xb, yb = M.fed_emp_linhas(te, tr)
-        ps.append(M.Modelo().fit(Xa, np.array(ya)).proba(Xb)); ys.append(yb)
+        ps.append(M.Modelo().fit(Xa, np.array(ya)).proba(Xb)); ys.append(yb); pxs.append([M.prefixo(M.LEIS[r[0]]['CODIGO']) for r in Xb])
     y = np.concatenate(ys); p = np.concatenate(ps)
+    out['FEDERAL_PREFIXO'] = por_prefixo(y, p, sum(pxs, []))
     out['FEDERAL'] = max((M.metr(y, p, t)['f1'], round(float(t), 3)) for t in np.arange(0.1, 0.9, 0.025))
     return out
-LIM = {'LOCAL': 0.45, 'FEDERAL': 0.275}
-if SEM:
-    v = validar(); print('validação', v); LIM = {'LOCAL': v['LOCAL'][1], 'FEDERAL': v['FEDERAL'][1]}
+# 12/12/2026: limiares sempre pela validação (antes o modelo geral usava 0,45 / 0,275 fixos)
+v = validar(); print('validação', v); LIM = {'LOCAL': v['LOCAL'][1], 'FEDERAL': v['FEDERAL'][1]}
+LIM_PREFIXO = {'LOCAL': v['LOCAL_PREFIXO'], 'FEDERAL': v['FEDERAL_PREFIXO']}
 
 # ---------------- LOCAL
 Xtr = []; ytr = []
@@ -106,13 +120,75 @@ q2 = np.array([1 / (1 + np.exp(-(FEDW['b'] + FEDW['lei'][str(c)] + FEDW['kind'][
                                  + sum(a * b for a, b in zip(FEDW['num'], [max(f, 0), 0.0, 1.0 if f > 0 else 0.0]))))) for c, k, t, f in am])
 print('FEDERAL diferença máx decomposição', float(np.abs(q1 - q2).max()))
 
+# ---------------- FEDERAL por tipo de unidade (12/12/2026): quanto das federais da fábrica cada tipo de unidade leva
+# Exemplos: unidades não fabris com conjunto federal próprio (>= 50 leis) numa empresa/grupo que tem fábrica com federais.
+# Usa TIPO_COM (padrão: as empresas reais com escritórios/CD/laboratório: Atlas e Luxottica), mesmo fora da base do resto.
+TIPO_COM = [x for a in sys.argv_orig if a.startswith('--tipo-com=') for x in a[11:].split(',')] or ['gatlas_dbp', 'gluxottica_dbp', 'gluxotticasumare_dbp']
+def classe_tipo(tipo, nome):
+    t = M.norm(tipo); n = M.norm(nome)
+    if t.startswith('fabrica'): return 'FABRICA'
+    if t.startswith('escritorio') or (not t and 'filia' in n): return 'SEDE' if any(k in n for k in ('matriz', 'sede', 'corporativ', 'headquarter')) else 'ESCRITORIO'
+    if t.startswith(('centro de dist', 'deposito', 'armaz')): return 'CD'
+    if t.startswith('laborat'): return 'LABORATORIO'
+    return ''
+GRP_T = {'gatlas_dbp': 'Atlas', 'gluxottica_dbp': 'Luxottica', 'gluxotticasumare_dbp': 'Luxottica', 'gganchieta_dbp': 'Goodyear', 'ggdamericana_dbp': 'Goodyear', 'gcrown_dbp': 'Crown'}
+def fed_de(u): return {c for c in u['leis'] if int(M.LEIS.get(c, {}).get('CODAMBITO') or -1) == M.FED}
+uni_t = collections.defaultdict(list)
+for k in TIPO_COM:
+    for u in M.unidades(k): uni_t[GRP_T.get(k, k)].append(u)
+exemplos = collections.defaultdict(list)   # classe -> [(F, S, nome)]
+for g, us in uni_t.items():
+    F = set().union(*[fed_de(u) for u in us if classe_tipo(u['tipo'], u['nome']) == 'FABRICA'] or [set()])
+    if len(F) < 100: continue
+    for u in us:
+        cl = classe_tipo(u['tipo'], u['nome']); S = fed_de(u)
+        if cl in ('', 'FABRICA') or len(S) < 50: continue
+        exemplos[cl].append((F, S, u['banco'] + ' / ' + u['nome']))
+ALFA, BETA = 2.0, 20.0
+# 12/12/2026 (2ª versão): a fração por lei vem de um modelo pelo texto e atributos da lei (regressão logística por classe), não
+# da contagem da própria lei — a contagem decorava a empresa de origem. --tipo-oof=banco: para as leis das fábricas desse banco,
+# usa a previsão fora da dobra (5 dobras por lei), para o teste com a simulação dessa empresa não ver a resposta.
+TIPO_OOF = [x for a in sys.argv_orig if a.startswith('--tipo-oof=') for x in a[11:].split(',')]
+from sklearn.feature_extraction.text import TfidfVectorizer as _TF
+from sklearn.preprocessing import OneHotEncoder as _OH
+from sklearn.linear_model import LogisticRegression as _LR
+from scipy import sparse as _sp
+def _ajusta(laws, y):
+    oh = _OH(handle_unknown='ignore', min_frequency=3); tf = _TF(min_df=3, ngram_range=(1, 2), sublinear_tf=True, max_features=20000)
+    A = _sp.hstack([oh.fit_transform([M.cat_feats(c, []) for c in laws]), tf.fit_transform([M.texto(c) for c in laws])]).tocsr()
+    lr = _LR(C=1.0, max_iter=3000).fit(A, y)
+    return lambda cs: lr.predict_proba(_sp.hstack([oh.transform([M.cat_feats(c, []) for c in cs]), tf.transform([M.texto(c) for c in cs])]).tocsr())[:, 1]
+FT = {}
+todas_fed = sorted(M.CAT[M.FED])
+for cl, ex in exemplos.items():
+    laws = []; y = []; dono = []
+    for F, S, n in ex:
+        for c in sorted(F): laws.append(c); y.append(int(c in S)); dono.append(n.split(' / ')[0])
+    y = np.array(y); gl = float(y.mean())
+    pred = _ajusta(laws, y); r = dict(zip(todas_fed, pred(todas_fed)))
+    oof = 0
+    for bco in TIPO_OOF:
+        idx = [i for i, d in enumerate(dono) if d == bco]
+        if not idx: continue
+        dob = np.random.RandomState(7).randint(0, 5, len(idx))
+        for k in range(5):
+            te = [idx[j] for j in range(len(idx)) if dob[j] == k]; tr = [i for i in range(len(laws)) if i not in set(te)]
+            pk = _ajusta([laws[i] for i in tr], y[tr])([laws[i] for i in te])
+            for i, v in zip(te, pk): r[laws[i]] = float(v); oof += 1
+    FT[cl] = {'global': round(gl, 4), 'lei': {str(c): round(float(v), 4) for c, v in r.items()}, 'oof': oof,
+              'exemplos': [f'{n}: {len(F & S)}/{len(F)}' for F, S, n in ex]}
+    print('tipo', cl, 'global', round(gl, 3), 'fora da dobra', oof, FT[cl]['exemplos'])
+FEDERAL_TIPO = {'classes': FT, 'expoente': 0.5, 'fontes': TIPO_COM, 'oof': TIPO_OOF,
+                'regra': 'p = p_empresa × fração^0,5; FABRICA (ou tipo vazio) = 1; ESCRITORIO/SEDE pelo tipo Escritório (SEDE se o nome tem matriz/sede/corporativo); CD = centro de distribuição/depósito; LABORATORIO'}
+prefixo_fed = {str(c): M.prefixo(M.LEIS[c]['CODIGO']) for c in M.CAT[M.FED]}
+
 fr_loc = M.freq_local(TREINO)
 has = collections.Counter(c for e in E for c in e['leis'])
 saida = {
     'versao': datetime.date.today().isoformat() + (''.join('-sem-' + x.replace('_dbp', '').lstrip('g') for x in sorted(SEM))),
     'base': sorted(GR), 'fora': ['gmodelo_dbp', 'gmodelo2_dbp', 'garno_dbp'] + sorted(SEM),
-    'limiar': LIM, 'faixas': {'ALTA': 0.80, 'MEDIA': 0.60},
-    'perfil': {'RES_prob': 0.75, 'prefixo_social': 'RES', 'prefixo_abnt': 'NTL'},
+    'limiar': LIM, 'limiar_prefixo': LIM_PREFIXO, 'faixas': {'ALTA': 0.80, 'MEDIA': 0.60},
+    'perfil': {'prefixo_social': 'RES', 'prefixo_abnt': 'NTL', 'RES': 'confiança do modelo (12/12/2026)'},
     'ambito_federal': M.FED,
     'LOCAL': LOC, 'FEDERAL': FEDW,
     'ambito_lei': {str(c): int(M.LEIS[c]['CODAMBITO'] or -1) for c in loc_cands},
@@ -120,6 +196,8 @@ saida = {
     'freq_local': {str(a): {str(c): round(v, 4) for c, v in d.items()} for a, d in fr_loc.items()},
     'freq_fed': {str(c): round(n / len(E), 4) for c, n in has.items()},
     'empresas_ref_fed': len(E),
+    'FEDERAL_TIPO': FEDERAL_TIPO, 'prefixo_fed': prefixo_fed,
+    'prefixo_local': {str(c): M.prefixo(M.LEIS[c]['CODIGO']) for c in loc_cands},
 }
 json.dump(saida, open(sys.argv_saida, 'w'), ensure_ascii=False, separators=(',', ':'))
 print('gravado', sys.argv_saida, 'leis LOCAL', len(LOC['lei']), 'FEDERAL', len(FEDW['lei']), 'base', saida['base'])
