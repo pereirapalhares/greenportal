@@ -1,0 +1,8 @@
+{
+    "descricao": "Ajuda dos leitores RJ/SE/CE e da limpeza da fila de norma nova (migração 519) e catálogo do assistente (511 --atualizar)",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos do lote", "tipo": "lint", "arquivos": ["scripts/implantar.php", "scripts/aplicar-migracao-519-ajuda-leitores-fila.php", "database/511_assistente_funcionalidades.php"]},
+        {"id": "m519", "titulo": "Ajuda: leitores RJ/SE/CE e limpeza da fila", "grava": true, "script": "scripts/aplicar-migracao-519-ajuda-leitores-fila.php"},
+        {"id": "m511", "titulo": "Catálogo do assistente (regrava textos)", "grava": true, "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php", "args": ["--atualizar"]}
+    ]
+}
