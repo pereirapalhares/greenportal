@@ -1,0 +1,7 @@
+{
+    "descricao": "Tela Fontes: aviso com botões das fontes prontas, dicas mais claras e tooltip também em botão desabilitado (todas as telas com grid); Ajuda detalhada da tela Fontes de acompanhamento das leis e da janela Simular e ativar (PT/EN/ES) e Guia do usuário (Sobre esta tela + guia passo a passo com Mostre-me) — migração 521",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos do lote", "tipo": "lint", "arquivos": ["scripts/aplicar-migracao-521-ajuda-fontes-detalhada.php", "database/521_ajuda_fontes.php", "principal/manutencaolegal_lei_monitor_fontes.php", "components/grid_local.php", "components/botoes_crud.php"]},
+        {"id": "m521", "titulo": "Ajuda detalhada e Guia do usuário", "grava": true, "script": "scripts/aplicar-migracao-521-ajuda-fontes-detalhada.php"}
+    ]
+}

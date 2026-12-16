@@ -1,0 +1,6 @@
+{
+    "descricao": "Acompanhamento das leis: catálogo lido uma vez por página (antes cada norma nova consultava o catálogo e a sugestão de código lia tudo de novo)",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe do arquivo", "tipo": "lint", "arquivos": ["principal/manutencaolegal_lei_monitor_pendencias.php"]}
+    ]
+}

@@ -1,0 +1,1 @@
+{"descricao": "Acompanhamento das leis: para montar a lista, cópia do catálogo de até 10 minutos (ler o catálogo inteiro levava ~2 s); confirmar e validar código continuam lendo o banco", "passos": [{"id": "lint", "titulo": "Sintaxe do arquivo", "tipo": "lint", "arquivos": ["principal/manutencaolegal_lei_monitor_pendencias.php"]}]}

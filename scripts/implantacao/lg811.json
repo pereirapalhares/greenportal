@@ -1,0 +1,6 @@
+{
+    "descricao": "Acompanhamento das leis: programas de recuperação de créditos e parcelamento de débitos (tributários) não viram norma nova (achado errado do tema FROTA na simulação do DOE_SE)",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos do lote", "tipo": "lint", "arquivos": ["classes/LeiMonitor.php"]}
+    ]
+}

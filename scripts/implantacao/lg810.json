@@ -1,0 +1,7 @@
+{
+    "descricao": "Fontes de acompanhamento das leis: alertas de início e de fim do serviço LEI_MONITOR_CARGA (Simular e ativar, Buscar normas novas e Enviar para a fila) em PT/EN/ES, link do alerta abre a janela da fonte; ajuda atualizada",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos do lote", "tipo": "lint", "arquivos": ["principal/manutencaolegal_lei_monitor_fontes.php", "scripts/lei-monitor-carga-worker.php", "classes/AlertaTextos.php", "database/521_ajuda_fontes.php", "scripts/aplicar-migracao-521-ajuda-fontes-detalhada.php"]},
+        {"id": "m521", "titulo": "Ajuda com os alertas", "grava": true, "script": "scripts/aplicar-migracao-521-ajuda-fontes-detalhada.php"}
+    ]
+}

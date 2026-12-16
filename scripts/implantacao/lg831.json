@@ -1,0 +1,1 @@
+{"descricao": "Acompanhamento das leis: medição separada da leitura do catálogo (só com ?perf=1)", "passos": [{"id": "lint", "titulo": "Sintaxe do arquivo", "tipo": "lint", "arquivos": ["principal/manutencaolegal_lei_monitor_pendencias.php"]}]}

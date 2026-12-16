@@ -1,0 +1,6 @@
+{
+    "descricao": "Teste com segundo usuário na MODELO: liga as 3 ações críticas (Baixar original, Mudar permissões, Excluir em massa) com o ADMINISTRADOR (codusuario 1) como aprovador — desligar no fim do teste (lote seguinte)",
+    "passos": [
+        {"id": "ligar", "titulo": "Ações críticas ligadas na MODELO (aprovador: ADMINISTRADOR)", "grava": true, "script": "scripts/teste-liberacoes-modelo.php", "args": ["--ligar"]}
+    ]
+}

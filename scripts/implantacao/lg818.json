@@ -1,0 +1,7 @@
+{
+    "descricao": "Pendentes da reunião com o Ricardo: migração 459 (Mostre-me das Homes de módulo, Guia do usuário) e diagnóstico do site da ALEPE para o leitor de Pernambuco (só leitura)",
+    "passos": [
+        {"id": "m459", "titulo": "Mostre-me das Homes (Guia do usuário)", "grava": true, "script": "scripts/aplicar-migracao-459-mostre-me-homes.php"},
+        {"id": "alepe", "titulo": "Diagnóstico do site da ALEPE — leitor de PE (só leitura, poucas páginas com pausa)", "grava": false, "opcional": true, "script": "scripts/diag-alepe-pe.php"}
+    ]
+}

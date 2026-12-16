@@ -8,6 +8,8 @@ declare(strict_types=1);
  * Cada passo do lote:
  *   "grava": true  → roda com --simular; se a simulação vier sem erro, roda de novo para aplicar (a regra de sempre: simular, conferir,
  *                    aplicar — a conferência "sem ERRO" é feita aqui; as duas saídas ficam no resultado).
+ *   "opcional": true → se falhar, fica registrado ("FALHOU (opcional)") mas não segura a fila: o lote termina OK_COM_AVISO e os
+ *                      seguintes rodam (16/12/2026: diagnóstico de site fora do ar travava os lotes depois dele).
  *   "pausar": true → só simula (para decisões que o usuário precisa ver antes, como exclusões e DROP: a aplicação vem num lote seguinte).
  *   "grava": false → passo só de leitura (diagnóstico, simulação de leitor): roda uma vez.
  *   "tipo": "lint" → confere a sintaxe (php -l) dos arquivos listados.
@@ -75,7 +77,7 @@ if ($op['listar']) {
     foreach ($lotes as $f) {
         $nome = basename($f, '.json');
         if ($op['lote'] !== '' && $nome !== $op['lote']) continue;
-        if ($op['lote'] === '' && !$op['de-novo'] && in_array($hist[$nome]['situacao'] ?? '', ['OK', 'OK_COM_PAUSA'], true)) continue;
+        if ($op['lote'] === '' && !$op['de-novo'] && in_array($hist[$nome]['situacao'] ?? '', ['OK', 'OK_COM_PAUSA', 'OK_COM_AVISO'], true)) continue;
         $man = json_decode((string)file_get_contents($f), true);
         $L = ['descricao' => $man['descricao'] ?? '', 'situacao' => 'OK', 'passos' => []];
         if (!is_array($man) || !is_array($man['passos'] ?? null)) { $L['situacao'] = 'FALHOU'; $L['erro'] = 'ERRO: manifesto inválido'; }
@@ -108,6 +110,13 @@ if ($op['listar']) {
                     }
                     if ($P['situacao'] === 'OK' && ($p['grava'] ?? false) && !$op['simular'] && ($p['pausar'] ?? false)) $P['situacao'] = 'PAUSADO (só simulado; a aplicação vem num lote seguinte)';
                 }
+            }
+            if ($P['situacao'] === 'FALHOU' && ($p['opcional'] ?? false)) {
+                $P['situacao'] = 'FALHOU (opcional)';
+                if (isset($P['erro'])) { $P['aviso'] = 'AVISO: ' . preg_replace('/^ERRO:?\s*/u', '', (string)$P['erro']); unset($P['erro']); }
+                foreach (['execucao', 'simulacao', 'aplicacao'] as $e) if (is_array($P[$e] ?? null) && isset($P[$e]['erro'])) { $P[$e]['falha'] = $P[$e]['erro']; unset($P[$e]['erro']); }
+                if (is_array($P['execucao']['robots'] ?? null) && isset($P['execucao']['robots']['erro'])) { $P['execucao']['robots']['falha'] = $P['execucao']['robots']['erro']; unset($P['execucao']['robots']['erro']); }
+                if ($L['situacao'] === 'OK') $L['situacao'] = 'OK_COM_AVISO';
             }
             $L['passos'][] = $P;
             if ($P['situacao'] === 'FALHOU') { $L['situacao'] = 'FALHOU'; break; }

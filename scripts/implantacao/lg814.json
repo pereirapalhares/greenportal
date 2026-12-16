@@ -1,0 +1,10 @@
+{
+    "descricao": "Verificação das fontes de acompanhamento das leis: serviço LEI_MONITOR_VERIFICAR no Agendador do Windows (todo dia 08:20; completa aos domingos), coluna Saúde, janela Verificações com Verificar agora, alertas para o ADMINISTRADOR, ajuda e Guia do usuário — migrações 522 e 521 (versão 523)",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos do lote", "tipo": "lint", "arquivos": ["scripts/lei-monitor-verificar.php", "scripts/aplicar-migracao-522-verificacao-fontes.php", "scripts/lei-monitor-carga-worker.php", "principal/manutencaolegal_lei_monitor_fontes.php", "classes/AlertaTextos.php", "database/521_ajuda_fontes.php", "scripts/aplicar-migracao-521-ajuda-fontes-detalhada.php", "database/511_assistente_funcionalidades.php"]},
+        {"id": "m522", "titulo": "Tabela das verificações, coluna Saúde e serviço LEI_MONITOR_VERIFICAR", "grava": true, "script": "scripts/aplicar-migracao-522-verificacao-fontes.php"},
+        {"id": "m521", "titulo": "Ajuda (tela e janela Verificações) e Guia do usuário", "grava": true, "script": "scripts/aplicar-migracao-521-ajuda-fontes-detalhada.php"},
+        {"id": "m511", "titulo": "Catálogo do assistente (Verificação das fontes)", "grava": true, "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php", "args": ["--atualizar"]},
+        {"id": "verif", "titulo": "Teste da verificação completa (simulação, sem gravar e sem alertas)", "grava": false, "script": "scripts/lei-monitor-verificar.php", "args": ["--completa", "--simular"]}
+    ]
+}

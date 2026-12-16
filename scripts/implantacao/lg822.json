@@ -1,0 +1,7 @@
+{
+    "descricao": "Acompanhamento das leis: revogação só de dispositivos (ex.: Lei 15.587/2026 revoga artigos da Lei 9.605) passa a ser Alteração — detector corrigido e achados pendentes reclassificados (confirmar como estavam marcaria a lei inteira como revogada); permissões: liberação de Mudar permissões descreve só as linhas alteradas (lg821)",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos", "tipo": "lint", "arquivos": ["classes/LeiMonitor.php", "scripts/corrigir-revogacoes-parciais.php", "principal/seguranca_permissoes.php"]},
+        {"id": "revog", "titulo": "Revogações parciais pendentes → Alteração", "grava": true, "script": "scripts/corrigir-revogacoes-parciais.php"}
+    ]
+}

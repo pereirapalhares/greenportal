@@ -1,0 +1,7 @@
+{
+    "descricao": "Acompanhamento das leis: revogação parcial também quando o ato diz \"os seguintes dispositivos da/do ...\" e quando o número da lei tem zero à esquerda (04/2017) — reclassifica os achados pendentes que ficaram de fora no lg822",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos", "tipo": "lint", "arquivos": ["classes/LeiMonitor.php", "scripts/corrigir-revogacoes-parciais.php"]},
+        {"id": "revog", "titulo": "Revogações parciais pendentes → Alteração (2ª passada)", "grava": true, "script": "scripts/corrigir-revogacoes-parciais.php"}
+    ]
+}

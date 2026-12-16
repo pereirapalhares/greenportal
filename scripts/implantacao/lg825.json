@@ -1,0 +1,8 @@
+{
+    "descricao": "Acompanhamento das leis: tela abre só com as fontes do Brasil (botões Brasil / Internacional / Tudo; antes carregava ~1.600 linhas e ficava cinza a cada clique); Padrão com IA não cria dever de homologar/exigir de fornecedores quando a norma não fala deles (prompt LEG_PADRAO_NORMA versão 3 + filtro no código); ajuda, Guia do usuário e assistente atualizados",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos", "tipo": "lint", "arquivos": ["principal/manutencaolegal_lei_monitor_pendencias.php", "database/525_padrao_fila_leis.php", "database/511_assistente_funcionalidades.php", "scripts/aplicar-migracao-525-padrao-fila-leis.php"]},
+        {"id": "m525", "titulo": "Prompt do Padrão (versão 3), Ajuda e Guia do usuário", "grava": true, "script": "scripts/aplicar-migracao-525-padrao-fila-leis.php"},
+        {"id": "m511", "titulo": "Assistente: item Acompanhamento das leis atualizado", "grava": true, "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php", "args": ["--atualizar"]}
+    ]
+}

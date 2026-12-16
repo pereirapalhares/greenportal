@@ -1,0 +1,6 @@
+{
+    "descricao": "Fim do teste com segundo usuário na MODELO: desliga as 3 ações críticas (o lg819 as ligava; o teste foi feito pela tela)",
+    "passos": [
+        {"id": "desligar", "titulo": "Ações críticas desligadas na MODELO", "grava": true, "script": "scripts/teste-liberacoes-modelo.php", "args": ["--desligar"]}
+    ]
+}

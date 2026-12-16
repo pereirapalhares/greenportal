@@ -1,0 +1,6 @@
+{
+    "descricao": "Acompanhamento das leis: medição do tempo de cada parte da montagem das linhas (só com ?perf=1), para a próxima otimização",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe do arquivo", "tipo": "lint", "arquivos": ["principal/manutencaolegal_lei_monitor_pendencias.php"]}
+    ]
+}

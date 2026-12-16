@@ -1,0 +1,9 @@
+{
+    "descricao": "Simular e ativar fontes estaduais e municipais pela tela (migração 520, serviço LEI_MONITOR_CARGA do Agendador do Windows), ajuda e catálogo do assistente",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos do lote", "tipo": "lint", "arquivos": ["principal/manutencaolegal_lei_monitor_fontes.php", "scripts/lei-monitor-carga-worker.php", "scripts/aplicar-migracao-520-simular-ativar-fontes.php", "database/511_assistente_funcionalidades.php"]},
+        {"id": "m520", "titulo": "Coluna DIAS dos pedidos, ajuda da tela e da janela Simular e ativar", "grava": true, "script": "scripts/aplicar-migracao-520-simular-ativar-fontes.php"},
+        {"id": "m511", "titulo": "Catálogo do assistente (item Simular e ativar)", "grava": true, "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php", "args": ["--atualizar"]},
+        {"id": "servico", "titulo": "Serviço LEI_MONITOR_CARGA: pedidos que atenderia agora (só leitura)", "grava": false, "script": "scripts/lei-monitor-carga-worker.php", "args": ["--simular"]}
+    ]
+}

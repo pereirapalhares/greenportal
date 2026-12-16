@@ -1,0 +1,6 @@
+{
+    "descricao": "Acompanhamento das leis: os 22 mil assuntos não vêm mais dentro da janela da norma nova (4,8 MB que deixavam a tela cinza a cada clique); o campo Assuntos busca no servidor ao digitar 2 letras",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe do arquivo", "tipo": "lint", "arquivos": ["principal/manutencaolegal_lei_monitor_pendencias.php"]}
+    ]
+}

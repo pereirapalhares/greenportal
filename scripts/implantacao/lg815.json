@@ -1,0 +1,6 @@
+{
+    "descricao": "Verificação das fontes: ajustes depois do teste (campo do site sem a palavra erro, certificado sem cadeia reconhecida vira informativo, HTTP 404 de paginação não é aviso)",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos do lote", "tipo": "lint", "arquivos": ["scripts/lei-monitor-verificar.php"]}
+    ]
+}
