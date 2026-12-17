@@ -1,0 +1,4 @@
+{"descricao": "Diagnóstico (só leitura) para o versionamento do Questionário de aplicabilidade por empresa: views das perguntas e das leis, colunas do catálogo central; e por que o questionário não aparece na Atlas simulação (menu, permissões, usuários, módulos)", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/diag-questionario-versoes.php"]},
+ {"id": "diag", "titulo": "Diagnóstico do questionário", "grava": false, "script": "scripts/diag-questionario-versoes.php"}
+]}

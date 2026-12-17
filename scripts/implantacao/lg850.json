@@ -1,0 +1,6 @@
+{"descricao": "Crown — conferência antes de ligar os agentes (só leitura): quem receberia os alertas e quantos achados o Agente ISO 14001 e o Agente de Homologação encontrariam; nada é gravado nem enviado", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/auditor-iso14001-destinatarios.php"]},
+ {"id": "dest", "titulo": "Destinatários na Crown (só leitura)", "grava": false, "script": "scripts/auditor-iso14001-destinatarios.php", "args": ["--banco=gcrown_dbp", "--todas"]},
+ {"id": "iso", "titulo": "Agente ISO 14001 na Crown (simulação)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--simular", "--todas", "--banco=gcrown_dbp", "--amostras=2"]},
+ {"id": "hom", "titulo": "Agente de Homologação na Crown (simulação)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--agente=HOM", "--simular", "--todas", "--banco=gcrown_dbp", "--amostras=2"]}
+]}

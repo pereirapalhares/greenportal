@@ -1,0 +1,4 @@
+{"descricao": "Questionário de aplicabilidade legal liberado em todas as empresas: todo perfil que vê Requisitos legais passa a ver o questionário com as mesmas permissões (quem inclui/edita requisitos responde; quem só consulta, consulta); menu copiado onde faltar; perfis padrão (empresas novas) com a mesma regra. Perfis que já tinham permissão no questionário ficam como estão", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/questionario-aplicabilidade-acesso.php"]},
+ {"id": "acesso", "titulo": "Questionário de aplicabilidade em todas as empresas", "grava": true, "script": "scripts/questionario-aplicabilidade-acesso.php"}
+]}

@@ -1,0 +1,5 @@
+{"descricao": "Agente de Homologação de Fornecedores — motor das verificações (pontos 1, 2, 4 e 5: terceiros com acesso e ASO/integração/NR vencido, fornecedor de resíduos com licença vencida ou sem exigência, bloqueado/pior faixa com NC, documentos pendentes parados > 90 dias) SÓ EM SIMULAÇÃO na MODELO, com os valores dos campos para calibrar; conferência de que o Agente ISO 14001 continua igual", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes/AuditorHomologacao.php", "scripts/auditor-iso14001.php"]},
+ {"id": "hom", "titulo": "Agente de Homologação na MODELO (simulação, só leitura)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--agente=HOM", "--simular", "--todas", "--banco=gmodelo_dbp", "--dominios", "--amostras=4"]},
+ {"id": "iso", "titulo": "Agente ISO 14001 na MODELO (simulação: deve dar os mesmos 265)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--simular", "--banco=gmodelo_dbp", "--amostras=0"]}
+]}

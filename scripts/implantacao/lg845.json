@@ -1,0 +1,5 @@
+{"descricao": "Agente ISO 14001 — liga os alertas-resumo (só a MODELO tem o agente ligado: Administrador Modelo, Caroline Gazana e adminsso) e roda o agente na MODELO, que envia o primeiro alerta", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/auditor-iso14001-ligar-alertas.php"]},
+ {"id": "ligar", "titulo": "Ligar os alertas", "grava": true, "script": "scripts/auditor-iso14001-ligar-alertas.php"},
+ {"id": "agente", "titulo": "Agente na MODELO (envia o primeiro alerta-resumo)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--banco=gmodelo_dbp", "--amostras=0"]}
+]}

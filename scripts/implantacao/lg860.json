@@ -1,0 +1,4 @@
+{"descricao": "Etapa 3 das versões do questionário: a Prévia do requisito legal por IA conta as perguntas pela versão do questionário da empresa escolhida; Guia do usuário: \"Sobre esta tela\" do Questionário de aplicabilidade legal com Baixar em Excel, Enviar planilha e Versões (Mostre-me) e 4 dúvidas (acrescentados, sem apagar o que existe)", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal/manutencaolegal_levantamento_planilha.php", "scripts/aplicar-migracao-533-guia-questionario-versoes.php"]},
+ {"id": "m533", "titulo": "Migração 533 — Guia do questionário com as versões", "grava": true, "script": "scripts/aplicar-migracao-533-guia-questionario-versoes.php"}
+]}

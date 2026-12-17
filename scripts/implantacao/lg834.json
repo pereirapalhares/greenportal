@@ -1,0 +1,7 @@
+{
+    "descricao": "Acompanhamento das leis: ato longo do DOU dividido em várias partes no INLABS passa a ser lido inteiro (Portaria Inmetro 715/2026 vinha só com a 1ª página); relê o DOU de 09/12 para completar o texto dos achados abertos; norma nova sugere âmbito da fonte estadual e não confunde Portaria com Portaria Conjunta",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos", "tipo": "lint", "arquivos": ["classes/LeiMonitor.php", "scripts/lei-monitor-worker.php", "principal/manutencaolegal_lei_monitor_pendencias.php"]},
+        {"id": "dou0912", "titulo": "Reler o DOU de 09/12 (seção 1) e completar o texto dos achados abertos", "grava": true, "script": "scripts/lei-monitor-worker.php", "args": ["--forcar", "--completar-texto", "--sem-estaduais", "--data=2026-12-09", "--secoes=DO1"]}
+    ]
+}

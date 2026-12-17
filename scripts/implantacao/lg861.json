@@ -1,0 +1,4 @@
+{"descricao": "Guia do usuário: o \"mostrar onde\" / Mostre-me precisa do prefixo css: nos alvos que são seletores da tela; corrige todos os alvos sem prefixo no Guia (questionário, agentes auditores, agentes ISO e Homologação) e as definições das migrações 529, 530 e 533 para não voltarem sem prefixo", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/aplicar-migracao-534-guia-alvos-css.php", "database/529_agentes_auditores.php", "database/530_menu_ia_agentes.php", "scripts/aplicar-migracao-533-guia-questionario-versoes.php"]},
+ {"id": "m534", "titulo": "Migração 534 — alvos do Mostre-me", "grava": true, "script": "scripts/aplicar-migracao-534-guia-alvos-css.php"}
+]}

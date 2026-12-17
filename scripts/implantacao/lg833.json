@@ -1,0 +1,8 @@
+{
+    "descricao": "Acompanhamento das leis: Descartar e Em acompanhamento com motivo (evidência para auditoria), botão Decidir em lote, descarte automático do leitor para honrarias, pessoal, grupos de trabalho e estrutura regimental (ficam no histórico como Descartado); ajuda, Guia e assistente",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe dos arquivos", "tipo": "lint", "arquivos": ["principal/manutencaolegal_lei_monitor_pendencias.php", "classes/LeiMonitor.php", "database/526_decidir_lote.php", "database/511_assistente_funcionalidades.php", "scripts/aplicar-migracao-526-decidir-lote.php"]},
+        {"id": "m526", "titulo": "Coluna MOTIVO, situação Em acompanhamento, ajuda e Guia", "grava": true, "script": "scripts/aplicar-migracao-526-decidir-lote.php"},
+        {"id": "m511", "titulo": "Assistente: item Acompanhamento das leis", "grava": true, "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php", "args": ["--atualizar"]}
+    ]
+}

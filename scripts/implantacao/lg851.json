@@ -1,0 +1,10 @@
+{"descricao": "Crown — liga o Agente ISO 14001 e o Agente de Homologação SEM alerta (destinatários já registrados para depois: ADM DA EMPRESA da Crown e equipe OAA, sem o admin #1); regra do ranking passa a ser nota abaixo de 30 com NC atrasada; \"Unidade 0\" vira Sem unidade; ajuda e assistente atualizados; primeira verificação gravada na Crown e nova na MODELO", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes/AuditorHomologacao.php", "classes/AuditorIso14001.php", "scripts/auditor-iso14001.php", "scripts/auditor-agentes-ligar.php", "principal/agente_iso14001.php", "database/528_agente_homologacao.php", "database/511_assistente_funcionalidades.php"]},
+ {"id": "ligar", "titulo": "Ligar os dois agentes na Crown, sem alerta", "grava": true, "script": "scripts/auditor-agentes-ligar.php", "args": ["--banco=gcrown_dbp", "--agentes=ISO,HOM", "--sem-alerta", "--excluir=1"]},
+ {"id": "m528", "titulo": "Ajuda do Agente de Homologação (regra do ranking)", "grava": true, "script": "scripts/aplicar-migracao-528-agente-homologacao.php"},
+ {"id": "m511", "titulo": "Catálogo do assistente", "grava": true, "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php", "args": ["--atualizar"]},
+ {"id": "iso", "titulo": "Agente ISO 14001 na Crown (grava, sem alerta)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--banco=gcrown_dbp", "--amostras=0"]},
+ {"id": "hom", "titulo": "Agente de Homologação na Crown (grava, sem alerta)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--agente=HOM", "--banco=gcrown_dbp", "--amostras=2"]},
+ {"id": "isom", "titulo": "Agente ISO 14001 na MODELO (Unidade 0)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--banco=gmodelo_dbp", "--amostras=0"]},
+ {"id": "homm", "titulo": "Agente de Homologação na MODELO (nova regra do ranking)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--agente=HOM", "--banco=gmodelo_dbp", "--amostras=0"]}
+]}

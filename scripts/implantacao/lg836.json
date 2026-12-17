@@ -1,0 +1,7 @@
+{
+    "descricao": "Acompanhamento das leis: cria o achado de norma nova da Resolução Conjunta CNRH/CONAMA nº 1/2026 (reúso não potável de água de efluente tratado) a partir do achado 11 — o leitor registrou só as revogações das Res. CNRH 54/2005 e 121/2010; a inclusão no catálogo é feita depois pela tela",
+    "passos": [
+        {"id": "lint", "titulo": "Sintaxe do arquivo", "tipo": "lint", "arquivos": ["scripts/lei-monitor-nova-de-achado.php"]},
+        {"id": "reuso", "titulo": "Achado de norma nova: Res. Conjunta CNRH/CONAMA 1/2026", "grava": true, "script": "scripts/lei-monitor-nova-de-achado.php", "args": ["--codachado=11", "--temas=RECURSOS_HIDRICOS,EFLUENTES"]}
+    ]
+}

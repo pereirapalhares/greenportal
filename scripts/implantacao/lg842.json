@@ -1,0 +1,6 @@
+{"descricao": "Agente ISO 14001 — desliga o agente nas empresas reais e apaga os achados que o orquestrador gravou nelas hoje (rodou logo após o cadastro, sem alertas); licença de fornecedor só conta se for ambiental (sanitária/funcionamento/bombeiros saem); equipamento #0 ignorado; nova verificação na MODELO (sem alertas)", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/aplicar-migracao-527-agente-iso14001.php", "classes/AuditorIso14001.php"]},
+ {"id": "m527", "titulo": "Desligar o agente fora da MODELO e limpar o que foi gravado hoje", "grava": true, "script": "scripts/aplicar-migracao-527-agente-iso14001.php"},
+ {"id": "agente", "titulo": "Verificação na MODELO com as regras ajustadas (alertas desligados)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--banco=gmodelo_dbp", "--amostras=2"]},
+ {"id": "conferir", "titulo": "Conferência: o serviço agora só roda na MODELO (simulação nas demais não acontece)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--simular", "--amostras=0"]}
+]}

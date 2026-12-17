@@ -1,0 +1,5 @@
+{"descricao": "Levantamento por planilha passa a se chamar Prévia do requisito legal por IA (PT) / AI legal requirement preview (EN) / Vista previa del requisito legal por IA (ES): menu, título da tela, ajudas, Guia e assistente (o nome antigo continua achando a tela na busca do assistente). Código e permissões não mudam", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal/gestao_empresas_nova.php", "principal/manutencaolegal_perguntas_aplicabilidade.php", "principal/manutencaolegal_levantamento_planilha.php", "components/envio_contato.php", "database/511_assistente_funcionalidades.php", "scripts/aplicar-migracao-531-previa-requisito-ia.php"]},
+ {"id": "m531", "titulo": "Migração 531 — renomear o menu, ajudas e Guia", "grava": true, "script": "scripts/aplicar-migracao-531-previa-requisito-ia.php"},
+ {"id": "m511", "titulo": "Catálogo do assistente", "grava": true, "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php", "args": ["--atualizar"]}
+]}

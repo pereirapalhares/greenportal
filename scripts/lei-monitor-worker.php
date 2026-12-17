@@ -126,7 +126,10 @@ try {
                         if ($exist) {
                             $rel['achados']['ja_existiam']++;
                             $ex = array_change_key_case($exist[0], CASE_UPPER);
-                            if ($op['completar'] && $temTexto && trim((string)($ex['TEXTO_HTML'] ?? '')) === '' && ($a['TEXTO_HTML'] ?? '') !== '') {
+                            $velho = trim((string)($ex['TEXTO_HTML'] ?? '')); $novo = (string)($a['TEXTO_HTML'] ?? '');
+                            // lg834: também troca o texto de achado ainda aberto quando o novo é bem maior (ato longo agora juntado em um só)
+                            $maior = $velho !== '' && in_array((string)($ex['SITUACAO'] ?? ''), ['PENDENTE', 'ACOMPANHAMENTO'], true) && mb_strlen(strip_tags($novo)) > 1.2 * mb_strlen(strip_tags($velho));
+                            if ($op['completar'] && $temTexto && $novo !== '' && ($velho === '' || $maior)) {
                                 $rel['achados']['textos_completados']++;
                                 if (!$op['simular']) MigracaoCrud::atualizar($leg, 'lei_monitor_achado', ['CODACHADO' => (int)$ex['CODACHADO']], ['TEXTO_HTML' => $a['TEXTO_HTML']]);
                             }

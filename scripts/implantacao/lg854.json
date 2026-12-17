@@ -1,0 +1,4 @@
+{"descricao": "Correção da migração 530: o grupo IA e agentes leva o mesmo módulo de Administração (a coluna não aceita vazio). Cria o menu e move as 6 telas; ajudas, Guia e serviços já aplicados no lg853 ficam como estão", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/aplicar-migracao-530-menu-ia-agentes.php"]},
+ {"id": "m530", "titulo": "Migração 530 — menu IA e agentes", "grava": true, "script": "scripts/aplicar-migracao-530-menu-ia-agentes.php"}
+]}

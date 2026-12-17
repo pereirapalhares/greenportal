@@ -1,0 +1,4 @@
+{"descricao": "Agente de Homologação — funcionário com \"Desligado\" no Nº de Registro (ex.: N/A - Desligado) fica fora dos achados de terceiros; nova verificação na MODELO (o que sair vira Resolvido; sem achado novo não há alerta)", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes/AuditorHomologacao.php"]},
+ {"id": "hom", "titulo": "Agente de Homologação na MODELO", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--agente=HOM", "--banco=gmodelo_dbp", "--dominios", "--amostras=3"]}
+]}

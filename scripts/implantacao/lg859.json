@@ -1,0 +1,3 @@
+{"descricao": "Versões do questionário: pergunta que saiu numa versão pode voltar pela planilha (ex.: reenviar a planilha de uma versão antiga) com o mesmo código, mantendo as respostas das unidades; a prévia mostra o código da pergunta que volta", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes/AplicabVersoes.php", "principal/modulolegal_questionario_aplicabilidade.php"]}
+]}

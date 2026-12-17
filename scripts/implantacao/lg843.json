@@ -1,0 +1,4 @@
+{"descricao": "Configuração da IA lida da empresa errada em scripts que passam por várias empresas (cache por id de conexão reaproveitado): corrigido com WeakMap; conferência do Agente ISO 14001 (só a MODELO ligada)", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes/IaConfiguracao.php"]},
+ {"id": "conferir", "titulo": "Conferência: agente ligado só na MODELO (simulação, sem gravar)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--simular", "--amostras=0"]}
+]}

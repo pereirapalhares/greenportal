@@ -1,0 +1,4 @@
+{"descricao": "Agente ISO 14001 — quem receberia o alerta-resumo nas empresas com o agente ligado (só leitura, sem e-mail), antes de ligar os alertas", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/auditor-iso14001-destinatarios.php"]},
+ {"id": "dest", "titulo": "Destinatários do alerta (só leitura)", "grava": false, "script": "scripts/auditor-iso14001-destinatarios.php"}
+]}

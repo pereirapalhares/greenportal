@@ -1,0 +1,6 @@
+{"descricao": "Agente ISO 14001 — correção da migração 527 (desligar o agente nas empresas reais: a procedure exige o usuário; usa o ADMINISTRADOR), catálogo do assistente e primeira gravação dos achados na MODELO SEM alertas", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/aplicar-migracao-527-agente-iso14001.php"]},
+ {"id": "m527", "titulo": "Migração 527 de novo (o que já foi feito fica igual; desliga o agente nas empresas reais)", "grava": true, "script": "scripts/aplicar-migracao-527-agente-iso14001.php"},
+ {"id": "m511", "titulo": "Catálogo do assistente (Agente ISO 14001)", "grava": true, "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php", "args": ["--atualizar"]},
+ {"id": "agente", "titulo": "Primeira verificação na MODELO gravando os achados (alertas desligados)", "grava": false, "script": "scripts/auditor-iso14001.php", "args": ["--banco=gmodelo_dbp", "--dominios", "--amostras=3"]}
+]}

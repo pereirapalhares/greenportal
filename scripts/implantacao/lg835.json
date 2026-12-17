@@ -1,0 +1,1 @@
+{"descricao": "Acompanhamento das leis: na norma nova com rascunho, vale o texto mais completo (o da fonte, quando foi completado depois do rascunho — ex.: ato longo do DOU juntado); avisa para gerar o PDF de novo", "passos": [{"id": "lint", "titulo": "Sintaxe do arquivo", "tipo": "lint", "arquivos": ["principal/manutencaolegal_lei_monitor_pendencias.php"]}]}

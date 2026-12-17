@@ -1,0 +1,3 @@
+{"descricao": "Agente ISO 14001 — alerta-resumo lista os tipos de achado (verificação, cláusula, severidade e quantidade) em vez dos 8 primeiros itens; não reenvia nada agora (só vale para os próximos alertas)", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/auditor-iso14001.php"]}
+]}
