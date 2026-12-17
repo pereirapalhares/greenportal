@@ -1,0 +1,3 @@
+{"descricao": "Teste de usabilidade da Crown, item 5: nas pendências da Home e do Meu plano da semana, \"Abrir\" de um documento de fornecedor (vencido, vencendo, aguardando análise) leva aos Documentos do fornecedor já com o documento selecionado e o formulário aberto (validade, situação, evidências), e não mais à Gestão de Fornecedores", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes/MinhasPendencias.php", "principal/homologacaofornecedor_fornecedorxcriterios.php"]}
+]}

@@ -1,0 +1,4 @@
+{"descricao": "Crown: SIMULAÇÃO da exclusão dos registros de teste (fornecedores e funcionários de teste, eventos da agenda dos testes, controle de documentos e envelopes de teste, gestão de pendências e listas de NC de teste; usuários de teste desativados). Nada é gravado neste lote: o resultado mostra linha a linha o que sai, para conferir antes de aplicar", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/crown-apagar-registros-teste.php"]},
+ {"id": "sim", "titulo": "Simulação — registros de teste da Crown", "grava": false, "script": "scripts/crown-apagar-registros-teste.php", "args": ["--simular"]}
+]}

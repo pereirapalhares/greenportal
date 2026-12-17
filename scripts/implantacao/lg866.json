@@ -1,0 +1,4 @@
+{"descricao": "Crown: APLICA a exclusão dos registros de teste conferida na simulação do lg865 (fornecedores e funcionários de teste com critérios, histórico e ranking; 24 eventos da agenda dos testes; controle de documentos, análises da IA e envelopes de teste; gestão de pendências e listas de NC de teste; 3 usuários de teste desativados). As NCs ligadas aos fornecedores de teste NÃO são apagadas (só listadas). Backup de cada linha em storage/backups", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/crown-apagar-registros-teste.php"]},
+ {"id": "apagar", "titulo": "Registros de teste da Crown", "grava": true, "script": "scripts/crown-apagar-registros-teste.php"}
+]}

@@ -1,0 +1,4 @@
+{"descricao": "Crown: encerra administrativamente (não apaga) as 9 NCs de teste ligadas aos fornecedores de teste excluídos (19050, 19059, 19102, 14251, 18766, 19307, 18798, 18804, 18805), com o motivo no histórico da NC e da administração, como o Encerrar da tela de Correção. A NC 16093 fica como está", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/crown-encerrar-ncs-teste.php"]},
+ {"id": "encerrar", "titulo": "Encerrar NCs de teste da Crown", "grava": true, "script": "scripts/crown-encerrar-ncs-teste.php"}
+]}

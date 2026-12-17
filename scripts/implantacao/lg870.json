@@ -1,0 +1,3 @@
+{"descricao": "Meu plano da semana no grid padrão do portal (barra de ícones, Buscar no grid, filtro e ordenação por coluna, paginação, Colunas), com a coluna Quando (Fazer primeiro / Ao longo da semana / Esperando outra pessoa / Mais tarde); sem o link Abrir: duplo clique na linha (ou o ícone Abrir da barra) abre a tela da pendência em popup", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal/home_plano.php"]}
+]}

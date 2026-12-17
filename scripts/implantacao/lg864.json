@@ -1,0 +1,4 @@
+{"descricao": "Diagnóstico só de leitura: registros de teste na Crown (palavra teste/testes/test em nomes, títulos e descrições), com as tabelas filhas, para escolher o que apagar", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts/diag-registros-teste.php"]},
+ {"id": "diag", "titulo": "Registros de teste na Crown", "grava": false, "script": "scripts/diag-registros-teste.php", "args": ["--banco=gcrown_dbp"]}
+]}

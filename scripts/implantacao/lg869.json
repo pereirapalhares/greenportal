@@ -1,0 +1,3 @@
+{"descricao": "Teste de usabilidade da Crown, item 3 (complemento): o Dashboard Administrativo só é tela inicial para o ADMINISTRADOR; quem tinha ele salvo como tela inicial (padrão antigo, caso da Nathalia) passa a abrir na Home / Meu plano da semana. O Dashboard continua no menu", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal/main.php"]}
+]}

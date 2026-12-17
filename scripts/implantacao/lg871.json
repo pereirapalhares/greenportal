@@ -1,0 +1,3 @@
+{"descricao": "Documentos do fornecedor: o botão Evidências do formulário do documento mostra a quantidade de arquivos (atualiza ao voltar das evidências)", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal/homologacaofornecedor_fornecedorxcriterios.php"]}
+]}

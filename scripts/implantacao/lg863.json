@@ -1,0 +1,3 @@
+{"descricao": "Teste de usabilidade da Crown, itens 2 e 3: sem tela inicial escolhida, o portal abre na Home (Meu plano da semana), e não no Dashboard Administrativo; os alertas não lidos deixam de contar como pendência (o card \"Pendências universais\" vira \"Tarefas e agenda\", só tarefas, agenda e responsabilidades; os alertas ficam no sino); a barra direita mostra o nome curto de cada ícone (Pendências, Aprovar, Prazos, Ajuda, Hoje)", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal/main.php", "classes/PendenciasService.php", "classes/PendenciasPainel.php", "principal/painel_pendencias_universal.php", "principal/main_pendencias.php"]}
+]}
