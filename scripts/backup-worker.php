@@ -17,6 +17,14 @@ declare(strict_types=1);
  *   4. retenção (scripts\manutencao-retencao-exportacoes-alertas.php --execute) em cada empresa ativa;
  *   5. grava o resultado (sp_backup_worker_finalizar) e, se falhar, alerta os ADMINISTRADORES.
  * Também alerta uma vez por dia se o último backup concluído tiver mais de 26 horas.
+ * Compactação segura (18/12/2026, lote lg892, pedido do usuário "zipados, mas com segurança pra não corromper"):
+ *   - cada arquivo compactado é gravado primeiro com o nome .part e só recebe o nome final depois de conferido; se a conferência
+ *     falhar, o .part é apagado e o backup fica com erro (nunca fica um arquivo pela metade com cara de bom);
+ *   - banco (.sql.gz, gzip nível BACKUP_GZIP_NIVEL do .env, padrão 9): o arquivo inteiro é descompactado de novo e precisa terminar
+ *     com "Dump completed" (confere o CRC do gzip e que o dump está completo);
+ *   - aplicação (.zip): o zip é reaberto com checagem de consistência e cada arquivo dentro dele é lido de novo e comparado pelo CRC32
+ *     e pelo tamanho; a quantidade de arquivos tem de bater;
+ *   - no fim, o MANIFEST.txt (SHA-256 de cada arquivo) é conferido lendo os arquivos de novo.
  * Destino: BACKUP_DIR no .env (outro disco ou compartilhamento de rede); sem ele, backups\automatico na aplicação.
  * mysqldump: MYSQLDUMP_PATH no .env (padrão E:\wamp\bin\mysql\mysql8.4.7\bin\mysqldump.exe). Credenciais: GPT_DB_* do .env, passadas
  * num arquivo temporário (nunca na linha de comando). O sistema anterior (legado) só é lido: nada é gravado nele.
@@ -97,7 +105,8 @@ function backupDumpBanco(array $env, string $exe, string $banco, string $arquivo
             '--default-character-set=utf8mb4', '--init-command=' . backupInitCommand($env), '--no-tablespaces', '--set-gtid-purged=OFF', $banco];
         $proc = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['file', $erroArq, 'w']], $pipes);
         if (!is_resource($proc)) return [0, 'não foi possível iniciar o mysqldump'];
-        $gz = gzopen($arquivo, 'wb6');
+        $final = $arquivo; $arquivo = $final . '.part'; @unlink($arquivo);
+        $gz = gzopen($arquivo, 'wb' . backupGzipNivel($env));
         if (!$gz) { fclose($pipes[1]); proc_close($proc); return [0, 'não foi possível criar ' . $arquivo]; }
         $fim = '';
         try {
@@ -117,42 +126,138 @@ function backupDumpBanco(array $env, string $exe, string $banco, string $arquivo
         $stderr = trim((string)@file_get_contents($erroArq));
         // Aviso conhecido do mysqldump quando o GTID está desligado não é erro
         $stderr = trim((string)preg_replace('/^.*(Warning: A partial dump|GTID).*$/mi', '', $stderr));
-        if ($codigo !== 0) return [(int)@filesize($arquivo), 'mysqldump terminou com código ' . $codigo . ($stderr !== '' ? ': ' . mb_substr($stderr, 0, 500) : '')];
-        if (!str_contains($fim, 'Dump completed')) return [(int)@filesize($arquivo), 'o dump não terminou (sem "Dump completed" no fim)' . ($stderr !== '' ? ': ' . mb_substr($stderr, 0, 500) : '')];
-        return [(int)filesize($arquivo), ''];
+        if ($codigo !== 0) { $t = (int)@filesize($arquivo); @unlink($arquivo); return [$t, 'mysqldump terminou com código ' . $codigo . ($stderr !== '' ? ': ' . mb_substr($stderr, 0, 500) : '')]; }
+        if (!str_contains($fim, 'Dump completed')) { $t = (int)@filesize($arquivo); @unlink($arquivo); return [$t, 'o dump não terminou (sem "Dump completed" no fim)' . ($stderr !== '' ? ': ' . mb_substr($stderr, 0, 500) : '')]; }
+        // Conferência: descompacta tudo de novo (CRC do gzip) e o fim tem de ser o "Dump completed"
+        $conf = backupVerificarGz($arquivo, $tique);
+        if ($conf !== '') { $t = (int)@filesize($arquivo); @unlink($arquivo); return [$t, 'o arquivo compactado não passou na conferência: ' . $conf]; }
+        @unlink($final);
+        if (!@rename($arquivo, $final)) { @unlink($arquivo); return [0, 'não foi possível dar o nome final a ' . basename($final)]; }
+        return [(int)filesize($final), ''];
     } finally {
         @unlink($cnf);
         if (is_file($erroArq) && (int)@filesize($erroArq) === 0) @unlink($erroArq);
     }
 }
 
-/** Pasta da aplicação → zip, sem as pastas de dados e de trabalho. Retorna [bytes, arquivos, erro]. */
-function backupZipAplicacao(string $raiz, string $arquivo, array $fora): array
+/** Nível do gzip dos bancos (BACKUP_GZIP_NIVEL no .env, 1 a 9; padrão 9 = menor arquivo). */
+function backupGzipNivel(array $env): int
 {
-    if (!class_exists('ZipArchive')) return [0, 0, 'extensão zip do PHP desligada'];
+    $n = (int)($env['BACKUP_GZIP_NIVEL'] ?? 9);
+    return $n >= 1 && $n <= 9 ? $n : 9;
+}
+
+/** Confere um .gz: descompacta o arquivo inteiro (o zlib confere o CRC e o tamanho no fim) e exige "Dump completed" no final. '' = ok. */
+function backupVerificarGz(string $arquivo, ?callable $tique = null): string
+{
+    $h = @fopen($arquivo, 'rb');
+    if (!$h) return 'não foi possível abrir';
+    $ctx = inflate_init(ZLIB_ENCODING_GZIP);
+    $fim = ''; $total = 0; $terminou = false;
+    try {
+        while (!feof($h)) {
+            $bloco = fread($h, 1048576);
+            if ($bloco === false) return 'falha de leitura';
+            if ($bloco === '') continue;
+            $saida = @inflate_add($ctx, $bloco, ZLIB_SYNC_FLUSH);
+            if ($saida === false) return 'dados compactados corrompidos';
+            if (inflate_get_status($ctx) === ZLIB_STREAM_END) $terminou = true;
+            $total += strlen($saida);
+            $fim = substr($fim . $saida, -400);
+            if ($tique) $tique();
+        }
+        if (!$terminou) {
+            $saida = @inflate_add($ctx, '', ZLIB_FINISH);
+            if ($saida === false || inflate_get_status($ctx) !== ZLIB_STREAM_END) return 'o arquivo compactado está incompleto (sem o fim do gzip)';
+            $fim = substr($fim . $saida, -400);
+        }
+    } finally { fclose($h); }
+    if ($total === 0) return 'arquivo vazio';
+    if (!str_contains($fim, 'Dump completed')) return 'o conteúdo descompactado não termina com "Dump completed"';
+    return '';
+}
+
+/** Confere um .zip: consistência, quantidade de arquivos e, para cada um, CRC32 e tamanho lendo o conteúdo de novo. '' = ok. */
+function backupVerificarZip(string $arquivo, int $esperados, ?callable $tique = null): string
+{
     $zip = new ZipArchive();
-    if ($zip->open($arquivo, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) return [0, 0, 'não foi possível criar ' . $arquivo];
+    $r = $zip->open($arquivo, ZipArchive::CHECKCONS | ZipArchive::RDONLY);
+    if ($r !== true) return 'o zip não abre (código ' . $r . ')';
+    try {
+        if ($zip->numFiles !== $esperados) return 'o zip tem ' . $zip->numFiles . ' arquivo(s), esperados ' . $esperados;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $st = $zip->statIndex($i);
+            if ($st === false) return 'não foi possível ler a entrada ' . $i;
+            if (str_ends_with((string)$st['name'], '/')) continue;
+            $in = $zip->getStream((string)$st['name']);
+            if (!$in) return 'não foi possível ler ' . $st['name'];
+            $hc = hash_init('crc32b'); $tam = 0;
+            while (!feof($in)) { $b = fread($in, 1048576); if ($b === false) break; $tam += strlen($b); hash_update($hc, $b); }
+            fclose($in);
+            if ($tam !== (int)$st['size']) return 'tamanho diferente em ' . $st['name'];
+            if (hash_final($hc) !== sprintf('%08x', ((int)$st['crc']) & 0xFFFFFFFF)) return 'CRC diferente em ' . $st['name'];
+            if ($tique && $i % 200 === 0) $tique();
+        }
+    } finally { $zip->close(); }
+    return '';
+}
+
+/**
+ * Pasta da aplicação → zip, sem as pastas de dados e de trabalho. Retorna [bytes, arquivos, erro, avisos].
+ * 18/12/2026 (lg899): o backup #3 falhou em "falha ao fechar o zip: Unexpected length of data" — um arquivo mudou de tamanho entre
+ * entrar na lista e ser gravado no zip (log sendo escrito). Agora: ficam de fora backup_dbp (cópias diárias dos bancos, 2 GB em .zip,
+ * que já são backup), "Claude outputs" e as pastas logs/tmp/temp/cache em qualquer nível; e, se o zip não fechar, ele é refeito
+ * uma vez sem os arquivos que mudaram durante a cópia (listados no aviso).
+ */
+function backupZipAplicacao(string $raiz, string $arquivo, array $fora, ?callable $tique = null): array
+{
+    if (!class_exists('ZipArchive')) return [0, 0, 'extensão zip do PHP desligada', []];
+    $final = $arquivo; $arquivo = $final . '.part';
     $base = rtrim($raiz, '\\/') . DIRECTORY_SEPARATOR;
-    $foraTopo = array_map('strtolower', ['backups', 'exports', 'runtime', 'storage', '.git', 'node_modules']);
+    $foraTopo = array_map('strtolower', ['backups', 'backup_dbp', 'claude outputs', 'exports', 'runtime', 'storage', '.git', 'node_modules']);
+    $foraQualquer = ['logs', 'log', 'tmp', 'temp', 'cache'];
     $foraAbs = array_values(array_filter(array_map(static fn($p) => strtolower(rtrim((string)$p, '\\/')) . DIRECTORY_SEPARATOR, $fora)));
     $it = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
         new RecursiveDirectoryIterator($raiz, FilesystemIterator::SKIP_DOTS),
-        static function (SplFileInfo $f) use ($base, $foraTopo, $foraAbs): bool {
+        static function (SplFileInfo $f) use ($base, $foraTopo, $foraQualquer, $foraAbs): bool {
             if ($f->isLink()) return false;
             $abs = strtolower($f->getPathname()) . ($f->isDir() ? DIRECTORY_SEPARATOR : '');
             foreach ($foraAbs as $x) if (str_starts_with($abs, $x)) return false;
             $rel = substr($f->getPathname(), strlen($base));
+            if ($f->isDir() && in_array(strtolower($f->getFilename()), $foraQualquer, true)) return false;
             if (!str_contains($rel, DIRECTORY_SEPARATOR) && $f->isDir() && in_array(strtolower($rel), $foraTopo, true)) return false;
+            if ($f->isFile() && preg_match('/\.(part|lock|tmp)$/i', $f->getFilename())) return false;
             return true;
-        }), RecursiveIteratorIterator::LEAVES_ONLY);
-    $n = 0;
-    foreach ($it as $f) {
-        if (!$f->isFile()) continue;
-        $zip->addFile($f->getPathname(), str_replace('\\', '/', substr($f->getPathname(), strlen($base))));
-        $n++;
+        }), RecursiveIteratorIterator::LEAVES_ONLY, RecursiveIteratorIterator::CATCH_GET_CHILD);
+    $lista = [];
+    foreach ($it as $f) { if ($f->isFile()) $lista[$f->getPathname()] = [$f->getSize(), $f->getMTime()]; }
+    $avisos = []; $pular = [];
+    for ($tentativa = 1; $tentativa <= 2; $tentativa++) {
+        @unlink($arquivo);
+        $zip = new ZipArchive();
+        if ($zip->open($arquivo, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) return [0, 0, 'não foi possível criar ' . $arquivo, $avisos];
+        $n = 0;
+        foreach ($lista as $caminho => $_) {
+            if (isset($pular[$caminho]) || !is_file($caminho)) continue;
+            $zip->addFile($caminho, str_replace('\\', '/', substr($caminho, strlen($base))));
+            $n++;
+        }
+        if ($zip->close()) break;
+        $msg = $zip->getStatusString();
+        @unlink($arquivo);
+        if ($tentativa === 2) return [0, $n, 'falha ao fechar o zip: ' . $msg, $avisos];
+        // Arquivos que mudaram (ou sumiram) desde a lista ficam de fora na segunda tentativa
+        clearstatcache();
+        foreach ($lista as $caminho => [$t, $m]) if (!is_file($caminho) || filesize($caminho) !== $t || filemtime($caminho) !== $m) $pular[$caminho] = true;
+        $avisos[] = 'aplicação: o zip foi refeito sem ' . count($pular) . ' arquivo(s) que mudaram durante a cópia' . ($pular ? ' (ex.: ' . implode(', ', array_map(static fn($c) => substr($c, strlen($base)), array_slice(array_keys($pular), 0, 5))) . ')' : '') . ' — primeira tentativa: ' . $msg;
+        if ($tique) $tique();
     }
-    if (!$zip->close()) return [(int)@filesize($arquivo), $n, 'falha ao fechar o zip: ' . $zip->getStatusString()];
-    return [(int)filesize($arquivo), $n, ''];
+    // Conferência: reabre e relê cada arquivo (CRC32 e tamanho)
+    $conf = backupVerificarZip($arquivo, $n, $tique);
+    if ($conf !== '') { $t = (int)@filesize($arquivo); @unlink($arquivo); return [$t, $n, 'o zip não passou na conferência: ' . $conf, $avisos]; }
+    @unlink($final);
+    if (!@rename($arquivo, $final)) { @unlink($arquivo); return [0, $n, 'não foi possível dar o nome final a ' . basename($final), $avisos]; }
+    return [(int)filesize($final), $n, '', $avisos];
 }
 
 /** Espelho incremental: copia o que é novo ou mudou; não apaga nada. Retorna estatísticas. */
@@ -305,9 +410,10 @@ while (true) {
 
         // 2. aplicação
         if ((int)$ex['incluir_aplicacao'] === 1) {
-            [$bytes, $n, $erro] = backupZipAplicacao($raiz, $pasta . DIRECTORY_SEPARATOR . 'aplicacao.zip', [$destino]);
-            $resumo['aplicacao'] = ['bytes' => $bytes, 'arquivos' => $n] + ($erro !== '' ? ['erro' => $erro] : []);
+            [$bytes, $n, $erro, $avZip] = backupZipAplicacao($raiz, $pasta . DIRECTORY_SEPARATOR . 'aplicacao.zip', [$destino], $vigiar);
+            $resumo['aplicacao'] = ['bytes' => $bytes, 'arquivos' => $n] + ($erro !== '' ? ['erro' => $erro] : []) + ($avZip ? ['avisos' => $avZip] : []);
             if ($erro !== '') $avisos[] = 'aplicação: ' . $erro;
+            foreach ($avZip as $av) $avisos[] = $av;
             $progresso();
             $vigiar(true);
         }
@@ -333,6 +439,11 @@ while (true) {
             $linhas[] = hash_file('sha256', $f) . '  ' . str_pad((string)$tam, 14, ' ', STR_PAD_LEFT) . '  ' . basename($f);
         }
         file_put_contents($pasta . DIRECTORY_SEPARATOR . 'MANIFEST.txt', "GreenPortal — backup #$id de " . date('d/m/Y H:i') . "\nSHA-256  tamanho  arquivo\n" . implode("\n", $linhas) . "\n");
+        // Conferência final do manifesto: relê cada arquivo e compara o SHA-256 (pega falha de gravação no disco de destino)
+        $difs = [];
+        foreach ($linhas as $l) { [$h, $resto] = explode('  ', $l, 2); $nome = trim(substr($resto, 16)); $f = $pasta . DIRECTORY_SEPARATOR . $nome; if (!is_file($f) || hash_file('sha256', $f) !== $h) $difs[] = $nome; $vigiar(); }
+        if ($difs) throw new RuntimeException('a conferência do MANIFEST falhou (arquivo diferente ao reler): ' . implode(', ', array_slice($difs, 0, 5)));
+        $resumo['conferencia'] = ['arquivos' => count($linhas), 'resultado' => 'ok: gzip, zip e SHA-256 conferidos'];
 
         // 5. rotação (só depois de um backup sem erro nos bancos)
         if (!$erros) {

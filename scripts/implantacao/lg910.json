@@ -1,0 +1,14 @@
+{
+ "lote": "lg910",
+ "descricao": "Teste de usabilidade da Crown (acabamento): o rodapé deixa de mostrar \"Alterações não salvas\" depois de uma gravação feita pela própria tela sem formulário (ex.: aceitar um achado do Agente ISO); antes só as gravações por formulário ou jQuery tiravam o aviso.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\main.php"
+   ]
+  }
+ ]
+}

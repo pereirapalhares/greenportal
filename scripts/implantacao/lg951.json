@@ -1,0 +1,32 @@
+{
+ "lote": "lg951",
+ "descricao": "Dashboard da empresa: aba Indicadores (primeira) — Evolução mês a mês, Quem está atrasado e Placar por unidade; série mensal (migração 544); ajuda e catálogo do assistente.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\DashboardIndicadores.php",
+    "principal\\dashboard_admin.php",
+    "database\\511_assistente_funcionalidades.php",
+    "scripts\\aplicar-migracao-544-dashboard-indicadores.php"
+   ]
+  },
+  {
+   "id": "m544",
+   "titulo": "Migração 544 — indicadores por mês",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-544-dashboard-indicadores.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

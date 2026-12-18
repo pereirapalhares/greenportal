@@ -1,0 +1,24 @@
+{
+ "lote": "lg925",
+ "descricao": "Assistente \"Como posso ajudar?\" (pedido do usuário): passa a receber, em toda pergunta, o mapa do portal (cabeçalho, menu lateral, abas, Home e suas abas, barra da direita, rodapé, grids e popups) e a regra de como indicar o caminho (menu pelo catálogo; Home/barra/sino pelo mapa; nunca inventar). Catálogo de funcionalidades: Minhas pendências, sino, plano da semana revistos; novos itens Barra da direita, Aprovações, Home e abas, Gestão de pendências.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\AssistenteAplicacaoService.php",
+    "database\\511_assistente_funcionalidades.php"
+   ]
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

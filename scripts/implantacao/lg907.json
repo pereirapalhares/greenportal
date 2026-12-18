@@ -1,0 +1,14 @@
+{
+ "lote": "lg907",
+ "descricao": "NC (decisão do usuário): a lista de Gestor também deixa de fora os contatos de RNC de fornecedor (\"RNCF\" no nome, ex.: GREEN.RNCF, SODEXO.RNCF).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\naoconformidades_ocorrencia.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+{"descricao": "Contexto do requisito legal: o assunto mostra a norma (tipo, número/ano, código e assunto) em vez do padrão de desempenho", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["components/pagina_padrao.php"]}
+]}

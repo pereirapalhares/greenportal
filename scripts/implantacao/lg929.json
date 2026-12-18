@@ -1,0 +1,15 @@
+{
+ "lote": "lg929",
+ "descricao": "Barras de ícones (pedido do usuário: os botões com nome ficaram desproporcionais): voltam a ser só o ícone, todos do mesmo tamanho; o nome aparece numa etiqueta escura logo abaixo do botão assim que o mouse passa (sem esperar a dica do navegador), também pelo teclado.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "components\\toolbar_grupos.php",
+    "classes\\ModuloLegalRequisitosGrid.php"
+   ]
+  }
+ ]
+}

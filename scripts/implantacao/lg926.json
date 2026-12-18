@@ -1,0 +1,14 @@
+{
+ "lote": "lg926",
+ "descricao": "Abas nos popups: na janela Situação do requisito o painel fica em abas (Resumo | Como a situação foi definida | Itens de gestão considerados), sem rolar a janela; o grid das situações continua embaixo. Ficha do registro: tira a setinha de rolagem vertical da barra de abas.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ModuloLegalSituacaoGrid.php"
+   ]
+  }
+ ]
+}

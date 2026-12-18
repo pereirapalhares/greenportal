@@ -1,0 +1,29 @@
+{
+ "lote": "lg891",
+ "descricao": "Complemento do lg890: a migração 536 tinha sido aplicada (backup nº 1 encerrado, ajuda incluída, Guia versão 31), mas o relatório trazia a coluna \"erro\" do backup e o implantar.php marcou falha, sem rodar o catálogo do assistente. Agora o relatório usa \"mensagem\"; roda de novo a 536 (nada a fazer) e o catálogo 511.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\aplicar-migracao-536-backup-interrompido-ajuda-grids.php"
+   ]
+  },
+  {
+   "id": "m536",
+   "titulo": "Migração 536 (de novo, sem mudanças)",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-536-backup-interrompido-ajuda-grids.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

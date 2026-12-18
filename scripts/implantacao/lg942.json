@@ -1,0 +1,30 @@
+{
+ "lote": "lg942",
+ "descricao": "Ajuda (PT/EN/ES), Guia e catálogo do assistente para os botões novos Registrar protocolo (Licenças) e Renovar documento (Documentos do fornecedor) — migração 541 e 511 --atualizar.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "database\\511_assistente_funcionalidades.php",
+    "scripts\\aplicar-migracao-541-ajuda-renovar-protocolo.php"
+   ]
+  },
+  {
+   "id": "m541",
+   "titulo": "Migração 541 — Ajuda e Guia",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-541-ajuda-renovar-protocolo.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

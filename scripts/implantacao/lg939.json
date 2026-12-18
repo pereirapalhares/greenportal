@@ -1,0 +1,14 @@
+{
+ "lote": "lg939",
+ "descricao": "Teste de usabilidade da Crown (item 2 da sequência): em Licenças, botão Registrar protocolo na barra (grupo Avaliação, nome escolhido pelo usuário). Com a linha selecionada, abre uma janela com Protocolado em (hoje), Número do protocolo e Protocolado no prazo? (calculado pela Data do protocolo); ao salvar, marca Em protocolo? = Sim, preenche esses campos na linha e grava; em seguida abre Arquivos para o comprovante (opcional).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\manutencaolegal_licencas.php"
+   ]
+  }
+ ]
+}

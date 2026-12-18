@@ -1,0 +1,23 @@
+{
+ "lote": "lg932",
+ "descricao": "Assistente — correções da 1ª rodada da bateria (65 certas, 11 incompletas, 5 erradas de 81): catálogo revisto em Licenças (condicionantes/taxas/arquivos são botões, protocolo), Treinamentos (Participantes), Infraestrutura (Manutenções), Fornecedores (aprovar documento, documento vencido, acesso do fornecedor, duplo clique), Não conformidades (IA, lista geral, devolver), Assinatura (como assinar), Requisitos (texto da lei, divergência) e Meu plano (Ocultar na barra).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "database\\511_assistente_funcionalidades.php"
+   ]
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

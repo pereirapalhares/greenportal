@@ -1,0 +1,15 @@
+{
+ "lote": "lg950",
+ "descricao": "NC › Sugerir com IA e Avaliar eficácia com IA: ao clicar, popup dentro da janela da NC (pedido registrado e em processamento); botão fica em espera até a resposta.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\naoconformidades_ocorrencia.php",
+    "classes\\NaoConformidadeTextos.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "lote": "lg900",
+ "descricao": "Teste de usabilidade da Crown, item 6: \"Sugerir a situação com IA\" sem evidência vinculada não sugere mais \"Não atendido\". A janela avisa \"Sem evidência vinculada\" e a IA diz só se a lei parece se aplicar à unidade (sim / provavelmente não — avalie inativar / não dá para saber), com o motivo; o atendimento fica em branco para o responsável decidir.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ModuloLegalSituacaoGrid.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "lote": "lg902",
+ "descricao": "NC: a lista de Gestor também tira quem tem perfil de fornecedor (FORNECEDOR*), além dos usuários ligados a fornecedor.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\naoconformidades_ocorrencia.php"
+   ]
+  }
+ ]
+}

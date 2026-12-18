@@ -1,0 +1,14 @@
+{
+ "lote": "lg906",
+ "descricao": "Ficha da licença: seção Situação no topo (situação e motivo), Arquivar em Dados, Número do protocolo em Renovação e seção Risco (severidade, probabilidade, risco).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\manutencaolegal_licencas.php"
+   ]
+  }
+ ]
+}

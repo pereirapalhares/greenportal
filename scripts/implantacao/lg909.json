@@ -1,0 +1,15 @@
+{
+ "lote": "lg909",
+ "descricao": "Teste de usabilidade da Crown (acabamento): Aprovações — a coluna Desde da não conformidade \"Com o Gestor\" passa a mostrar a data do envio ao gestor (ou da ocorrência), e a lista mostra mais linhas antes de rolar.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\PainelLateralService.php",
+    "principal\\painel_aprovacoes.php"
+   ]
+  }
+ ]
+}

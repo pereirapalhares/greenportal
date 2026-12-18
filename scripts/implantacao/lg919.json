@@ -1,0 +1,15 @@
+{
+ "lote": "lg919",
+ "descricao": "Teste de usabilidade da Crown (barras de ícones, decisão do usuário): nas barras em grupos dos grids (Operações, Associações, Avaliação, Outros) o nome do botão aparece pequeno embaixo do ícone, com o mesmo nome da dica.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "components\\toolbar_grupos.php",
+    "classes\\ModuloLegalRequisitosGrid.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+{"descricao": "Correção: homologacao-chat.js dava \"jQuery is not defined\" na tela Documentos do fornecedor (tela sem jQuery); agora sai sem erro nessas telas", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal/homologacaofornecedor_fornecedorxcriterios.php"]}
+]}

@@ -1,0 +1,15 @@
+{
+ "lote": "lg947",
+ "descricao": "NC › Análise da causa: sem a sub-aba Plano de ação; janela Ações da causa somente leitura com formulário (duplo clique, Editar, Novo); cabeçalho das janelas com a NC e a causa.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\naoconformidades_ocorrencia.php",
+    "classes\\NaoConformidadeTextos.php"
+   ]
+  }
+ ]
+}

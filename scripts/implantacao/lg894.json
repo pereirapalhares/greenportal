@@ -1,0 +1,14 @@
+{
+ "lote": "lg894",
+ "descricao": "Teste de usabilidade da Crown, item 10: Minhas não conformidades abre só com as não finalizadas (antes abria pelas finalizadas de 2016/2017; para ver as finalizadas, filtre Etapa = Finalizado); botão Nova ocorrência na barra de Minhas não conformidades e da Lista geral, com os tipos que o usuário pode incluir, abrindo a ocorrência nova em popup.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\naoconformidades_listageralocorrencias.php"
+   ]
+  }
+ ]
+}

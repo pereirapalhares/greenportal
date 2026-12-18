@@ -1,0 +1,16 @@
+{
+ "lote": "lg931",
+ "descricao": "Assistente — bateria de perguntas (pedido do usuário): 81 perguntas reais por perfil e módulo (database/assistente_bateria.php) e a ação bateria na API do assistente, só para o ADMINISTRADOR: responde sem gravar conversa e sem contar no limite diário; o custo vai para o taxímetro (origem BATERIA).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\AssistenteAplicacaoService.php",
+    "principal\\api\\assistente_ia.php",
+    "database\\assistente_bateria.php"
+   ]
+  }
+ ]
+}

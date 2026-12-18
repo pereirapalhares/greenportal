@@ -1,0 +1,14 @@
+{
+ "lote": "lg946",
+ "descricao": "NC › Plano de ação e Ações da causa: larguras das colunas (Responsável mais largo, Arquivos sem quebrar).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\naoconformidades_ocorrencia.php"
+   ]
+  }
+ ]
+}

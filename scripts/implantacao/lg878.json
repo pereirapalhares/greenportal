@@ -1,0 +1,3 @@
+{"descricao": "Contexto no cabeçalho dos popups: a mesma pessoa com vários papéis (ex.: gestor e emitente da NC) aparece uma vez só, com os papéis juntos na lista", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["components/pagina_padrao.php"]}
+]}

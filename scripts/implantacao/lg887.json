@@ -1,0 +1,25 @@
+{
+  "lote": "lg887",
+  "descricao": "Ficha do registro: Prompts de IA fica só com o editor da própria tela (sem a ficha por cima); título ignora números soltos e considera Assunto.",
+  "passos": [
+    {
+      "id": "lint",
+      "titulo": "Sintaxe",
+      "tipo": "lint",
+      "arquivos": [
+        "classes\\ManutencaoLegalCadastroGrid.php",
+        "principal\\manutencaolegal_legislacao.php",
+        "principal\\manutencaolegal_legislacaoxempresa.php",
+        "principal\\manutencaolegal_legislacaoxpoder.php",
+        "principal\\seguranca_formulario.php",
+        "principal\\seguranca_grupos.php",
+        "principal\\seguranca_lista.php",
+        "principal\\seguranca_perfil.php",
+        "principal\\seguranca_permissoes.php",
+        "principal\\seguranca_usuarios.php",
+        "principal\\setup_iaprompt.php",
+        "principal\\setup_menu.php"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+ "lote": "lg904",
+ "descricao": "Requisitos legais: título curto da janela aberta pelo botão Avaliar (\"Avaliar o requisito — <lei> · <unidade>\").",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ModuloLegalRequisitosGrid.php"
+   ]
+  }
+ ]
+}

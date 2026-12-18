@@ -1,0 +1,14 @@
+{
+ "lote": "lg941",
+ "descricao": "Licenças › Registrar protocolo: campos da janela na altura normal.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\manutencaolegal_licencas.php"
+   ]
+  }
+ ]
+}

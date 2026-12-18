@@ -1,0 +1,30 @@
+{
+ "lote": "lg948",
+ "descricao": "Ajuda (PT/EN/ES), Guia e catálogo do assistente da NC: Causas editadas no grid, ações em Ver ações (janela Ações da causa) — migração 542 e 511 --atualizar.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "database\\511_assistente_funcionalidades.php",
+    "scripts\\aplicar-migracao-542-ajuda-nc-causas-acoes.php"
+   ]
+  },
+  {
+   "id": "m542",
+   "titulo": "Migração 542 — Ajuda e Guia da NC",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-542-ajuda-nc-causas-acoes.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+  "lote": "lg886",
+  "descricao": "Ficha do registro: caixa de marcar (ex.: Ativo) aparece como caixa de marcar; nos grids de barra própria o título mostra o código e o nome (ex.: 12780 — Luiza ...).",
+  "passos": [
+    {
+      "id": "lint",
+      "titulo": "Sintaxe",
+      "tipo": "lint",
+      "arquivos": [
+        "classes\\ManutencaoLegalCadastroGrid.php",
+        "principal\\manutencaolegal_legislacao.php",
+        "principal\\manutencaolegal_legislacaoxempresa.php",
+        "principal\\manutencaolegal_legislacaoxpoder.php",
+        "principal\\seguranca_formulario.php",
+        "principal\\seguranca_grupos.php",
+        "principal\\seguranca_lista.php",
+        "principal\\seguranca_perfil.php",
+        "principal\\seguranca_permissoes.php",
+        "principal\\seguranca_usuarios.php",
+        "principal\\setup_iaprompt.php",
+        "principal\\setup_menu.php"
+      ]
+    }
+  ]
+}

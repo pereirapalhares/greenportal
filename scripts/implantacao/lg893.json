@@ -1,0 +1,14 @@
+{
+ "lote": "lg893",
+ "descricao": "Complemento do lg890/lg891: o relatório da migração 536 mostrava a situação \"ERRO\" do backup nº 1 e o implantar.php tratava isso como falha da migração (por isso o lg890 falhava sempre e os lotes seguintes não rodavam). A situação agora sai em minúsculas. Nada muda no banco.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\aplicar-migracao-536-backup-interrompido-ajuda-grids.php"
+   ]
+  }
+ ]
+}

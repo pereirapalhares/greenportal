@@ -1,0 +1,15 @@
+{
+ "lote": "lg908",
+ "descricao": "Requisitos legais (decisão do usuário: nomes do legado): o botão volta a se chamar \"Situação\" (com o texto visível); na janela, o formulário rápido usa os nomes do legado — \"Nova situação\", Atendido? (Sim / Parcialmente / Não), Descrição da situação, Data de Vencimento, Observação e Salvar.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ModuloLegalRequisitosGrid.php",
+    "classes\\ModuloLegalSituacaoGrid.php"
+   ]
+  }
+ ]
+}

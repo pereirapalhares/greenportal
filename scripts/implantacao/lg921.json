@@ -1,0 +1,14 @@
+{
+ "lote": "lg921",
+ "descricao": "Barras de ícones com nome: também na barra de Requisitos legais (Operações, Associações, Avaliação), o nome pequeno embaixo do ícone.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ModuloLegalRequisitosGrid.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+  "lote": "lg885",
+  "descricao": "Duplo clique abre a Ficha do registro também nos grids de barra própria (Segurança, Setup › Menu e Prompts de IA, Legislação e matrizes).",
+  "passos": [
+    {
+      "tipo": "lint",
+      "arquivos": [
+        "classes\\ManutencaoLegalCadastroGrid.php",
+        "principal\\manutencaolegal_legislacao.php",
+        "principal\\manutencaolegal_legislacaoxempresa.php",
+        "principal\\manutencaolegal_legislacaoxpoder.php",
+        "principal\\seguranca_formulario.php",
+        "principal\\seguranca_grupos.php",
+        "principal\\seguranca_lista.php",
+        "principal\\seguranca_perfil.php",
+        "principal\\seguranca_permissoes.php",
+        "principal\\seguranca_usuarios.php",
+        "principal\\setup_iaprompt.php",
+        "principal\\setup_menu.php"
+      ]
+    }
+  ]
+}

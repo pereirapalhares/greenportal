@@ -1,0 +1,3 @@
+{"descricao": "Ficha do registro: datas no campo de data (formato do idioma) e sem campos repetidos com a mesma etiqueta", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes/ManutencaoLegalCadastroGrid.php"]}
+]}

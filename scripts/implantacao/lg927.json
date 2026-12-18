@@ -1,0 +1,16 @@
+{
+ "lote": "lg927",
+ "descricao": "Teste de usabilidade da Crown (acabamento): nos grids, a célula só leitura não parece mais campo para digitar — fundo cinza claro e sem borda; os campos editáveis continuam brancos com borda. Vale para os cadastros, Requisitos legais e os grids de consulta (plano, agente, relacionamentos).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ManutencaoLegalCadastroGrid.php",
+    "classes\\ModuloLegalRequisitosGrid.php",
+    "components\\grid_local.php"
+   ]
+  }
+ ]
+}

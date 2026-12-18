@@ -1,0 +1,15 @@
+{
+ "lote": "lg944",
+ "descricao": "NC › Análise da causa › Causas: \"Ver ações\" na coluna Ações abre a janela com as ações da causa (cada uma abre a janela da ação e os Arquivos); o número fica ao lado.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\naoconformidades_ocorrencia.php",
+    "classes\\NaoConformidadeTextos.php"
+   ]
+  }
+ ]
+}

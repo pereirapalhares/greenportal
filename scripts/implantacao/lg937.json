@@ -1,0 +1,20 @@
+{
+ "lote": "lg937",
+ "descricao": "Assistente — rodada 3: o \"Como fazer\" do Guia \"Avaliar se um requisito legal está sendo atendido\" (o trecho que o assistente usa primeiro) passa a ensinar a Nova situação (migração 540, nova versão do Guia).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\aplicar-migracao-540-guia-como-fazer-avaliar.php"
+   ]
+  },
+  {
+   "id": "m540",
+   "titulo": "Migração 540 — Como fazer Avaliar requisito",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-540-guia-como-fazer-avaliar.php"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "lote": "lg903",
+ "descricao": "Teste de usabilidade da Crown, item 7 (avaliar um requisito): o botão do grid de Requisitos legais passa a se chamar \"Avaliar\" (com texto; duplo clique na linha também abre); na janela da situação, botão Avaliar com formulário de um passo — Atendido / Parcialmente / Não atendido, o que foi verificado, próxima avaliação já em +12 meses e observação — que grava a avaliação do responsável.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ModuloLegalSituacaoGrid.php",
+    "classes\\ModuloLegalRequisitosGrid.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+{"descricao": "Contexto no cabeçalho dos popups (etapa 4, Não conformidades): NC nº/ano (tipo) — sumário · unidade · etapa e o gestor, com a lista (gestor, responsável e emitente) ao passar o mouse; vale para a ocorrência aberta pelas pendências, aprovações, alertas, Minhas ocorrências e listas", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal/naoconformidades_ocorrencia.php"]}
+]}

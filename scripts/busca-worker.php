@@ -56,7 +56,8 @@ foreach ($bancos as $db) {
                 $r['tempos_seg']['semantica'] = round(microtime(true) - $tx, 2);
             }
             if (LeiReavaliacao::disponivel($p)) {
-                $tx = microtime(true); try { $r['reavaliacao_leis'] = (new LeiReavaliacao($p, $env))->processar(); }
+                // 18/12/2026 (migração 543): depois de processar, o resumo diário dos alertas de lei (uma vez por dia, a partir das 7h)
+                $tx = microtime(true); try { $lr = new LeiReavaliacao($p, $env); $r['reavaliacao_leis'] = $lr->processar(); $r['reavaliacao_leis']['resumo_diario'] = $lr->resumoDiario(); }
                 catch (Throwable $e) { $r['reavaliacao_leis'] = ['erro' => $e->getMessage()]; error_log('[reavaliação de leis] ' . $db . ': ' . $e->getMessage()); }
                 $r['tempos_seg']['reavaliacao_leis'] = round(microtime(true) - $tx, 2);
             }

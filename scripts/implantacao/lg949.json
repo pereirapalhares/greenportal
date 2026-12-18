@@ -1,0 +1,33 @@
+{
+ "lote": "lg949",
+ "descricao": "Resumo diário dos alertas de lei: um alerta por dia e por pessoa (Leis alteradas: N para revisar) em vez de um por lei; tarefas Revisar continuam; alertas de lei não lidos entram no primeiro resumo — migração 543 e 511 --atualizar.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\LeiReavaliacao.php",
+    "classes\\AlertaTextos.php",
+    "scripts\\busca-worker.php",
+    "database\\511_assistente_funcionalidades.php",
+    "scripts\\aplicar-migracao-543-resumo-diario-leis.php"
+   ]
+  },
+  {
+   "id": "m543",
+   "titulo": "Migração 543 — resumo diário das leis",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-543-resumo-diario-leis.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

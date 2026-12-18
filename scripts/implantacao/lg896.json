@@ -1,0 +1,14 @@
+{
+ "lote": "lg896",
+ "descricao": "Teste de usabilidade da Crown, item 1 (resto): o sino separa os alertas em Importantes (prazo, vencimento, erro, risco, adulteração, recusa, aprovação, revisão de lei...) e Informativos (exportação, análise solicitada/concluída, importação, backup), com o filtro Importantes / Informativos / Todos; o número vermelho do sino conta só os Importantes não lidos.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\main.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "lote": "lg911",
+ "descricao": "Teste de usabilidade da Crown (acabamento): Questionário de aplicabilidade — o resumo separa as contagens (\"Perguntas-chave: … | Palavras-chave: …\"); para quem não é ADMINISTRADOR a mensagem depois de salvar não cita mais o \"Levantamento nº\" (tela que ele não vê).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\modulolegal_questionario_aplicabilidade.php"
+   ]
+  }
+ ]
+}

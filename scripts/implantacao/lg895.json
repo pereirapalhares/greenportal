@@ -1,0 +1,20 @@
+{
+ "lote": "lg895",
+ "descricao": "Teste de usabilidade da Crown, item 11 (decisão do usuário): o perfil ADM DA EMPRESA deixa de ver Logs do sistema, Tokens da API e Caixa de e-mails, em todas as empresas (o ADMINISTRADOR continua vendo). As permissões retiradas ficam guardadas em storage/backups para voltar, se preciso.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\aplicar-migracao-537-menu-tecnico-adm-empresa.php"
+   ]
+  },
+  {
+   "id": "m537",
+   "titulo": "Migração 537 — telas técnicas fora do ADM DA EMPRESA",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-537-menu-tecnico-adm-empresa.php"
+  }
+ ]
+}

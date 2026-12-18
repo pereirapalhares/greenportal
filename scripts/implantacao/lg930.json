@@ -1,0 +1,30 @@
+{
+ "lote": "lg930",
+ "descricao": "Ajuda, Guia e assistente com as mudanças do teste de usabilidade da Crown (pedido do usuário, item 1): trechos PT/EN/ES na Ajuda de Como usar as listas, Meu plano da semana, Agente ISO 14001 e de Homologação, Requisitos legais, Situação do requisito, Licenças e Gestão de Fornecedores; Ajuda nova da Ficha do fornecedor; 5 termos no Guia (nova versão publicada); catálogo do assistente revisto (Agente ISO 14001 novo).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\aplicar-migracao-538-ajuda-usabilidade-crown.php",
+    "database\\511_assistente_funcionalidades.php"
+   ]
+  },
+  {
+   "id": "m538",
+   "titulo": "Migração 538 — Ajuda e Guia",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-538-ajuda-usabilidade-crown.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

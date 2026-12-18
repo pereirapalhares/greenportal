@@ -1,0 +1,14 @@
+{
+ "lote": "lg918",
+ "descricao": "Teste de usabilidade da Crown (Agente ISO / Homologação): visão \"Por tipo de achado\" com a quantidade de cada verificação (o clique filtra o grid); coluna Verificação mais larga; a janela Aceitar com justificativa fica centralizada e mostra a verificação, o achado, a unidade e a evidência.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\agente_iso14001.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "lote": "lg938",
+ "descricao": "Teste de usabilidade da Crown (item 1 da sequência): na janela do documento do fornecedor, documento vencido mostra o aviso \"Documento vencido em …\" e o botão Renovar documento (nome escolhido pelo usuário): abre as Evidências para anexar o arquivo novo, destaca a Data de validade e a Situação e só grava com a nova validade depois de hoje.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\homologacaofornecedor_fornecedorxcriterios.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "lote": "lg945",
+ "descricao": "NC › Análise da causa: Causas, Plano de ação e a janela Ações da causa editados no próprio grid (sem janela de formulário); Novo abre uma linha; ✓ Salvar grava as linhas alteradas.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\naoconformidades_ocorrencia.php",
+    "classes\\NaoConformidadeTextos.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "lote": "lg936",
+ "descricao": "Homes dos módulos: o nome do cartão pode ocupar até 2 linhas (não fica cortado) e os cartões ficam um pouco mais largos.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\HomeModulo.php"
+   ]
+  }
+ ]
+}

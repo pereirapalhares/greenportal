@@ -1,0 +1,15 @@
+{
+ "lote": "lg915",
+ "descricao": "Teste de usabilidade da Crown (item 6): Meu plano da semana ganha o ícone Ocultar na barra do grid. Com a linha selecionada e um motivo, a pendência some do plano, de Minhas pendências, do sino e da Agenda (mesma regra de Gestão de pendências; volta se o prazo mudar).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\home_plano.php",
+    "principal\\api\\plano_semana.php"
+   ]
+  }
+ ]
+}

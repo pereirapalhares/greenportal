@@ -1,0 +1,30 @@
+{
+ "lote": "lg933",
+ "descricao": "Assistente — rodada 2 da bateria (78 certas, 3 incompletas de 81): o guia passo a passo \"Avaliar se um requisito legal está sendo atendido\" passa a ensinar a Nova situação (migração 539, nova versão do Guia); catálogo com o botão real da NC (Recusar e devolver ao emitente) e licenças que vencem em 30 dias.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\aplicar-migracao-539-guia-avaliar-requisito.php",
+    "database\\511_assistente_funcionalidades.php"
+   ]
+  },
+  {
+   "id": "m539",
+   "titulo": "Migração 539 — guia Avaliar requisito",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-539-guia-avaliar-requisito.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

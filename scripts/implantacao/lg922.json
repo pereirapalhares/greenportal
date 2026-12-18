@@ -1,0 +1,15 @@
+{
+ "lote": "lg922",
+ "descricao": "Barras de ícones com nome: o botão cujo texto estava escondido (ex.: Situação em Requisitos legais) também ganha o nome embaixo do ícone.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ModuloLegalRequisitosGrid.php",
+    "components\\toolbar_grupos.php"
+   ]
+  }
+ ]
+}

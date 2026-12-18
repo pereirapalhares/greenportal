@@ -1,0 +1,15 @@
+{
+ "lote": "lg905",
+ "descricao": "Teste de usabilidade da Crown, item 8: a Ficha do registro da licença (duplo clique na linha) passa a ter seções — Dados da licença, Validade, Renovação (protocolo no órgão), Responsáveis, Arquivos e observação e Outros dados; os campos do protocolo (Protocolado em, no prazo, dias, status) só aparecem com \"Em protocolo?\" = Sim.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\manutencaolegal_licencas.php",
+    "classes\\ManutencaoLegalCadastroGrid.php"
+   ]
+  }
+ ]
+}

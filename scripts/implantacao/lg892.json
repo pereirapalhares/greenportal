@@ -1,0 +1,21 @@
+{
+ "lote": "lg892",
+ "descricao": "Backup compactado com segurança: cada arquivo compactado é gravado como .part e só ganha o nome final depois de conferido (banco .sql.gz em gzip 9, descompactado de novo e conferido pelo CRC e pelo \"Dump completed\"; aplicacao.zip reaberto e cada arquivo conferido pelo CRC32 e tamanho); no fim o MANIFEST (SHA-256) é conferido relendo os arquivos. Medição (só leitura) do espaço de bancos, aplicação e GED, com a redução real da compactação por tipo de arquivo.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\backup-worker.php",
+    "scripts\\backup-medir-espaco.php"
+   ]
+  },
+  {
+   "id": "medir",
+   "titulo": "Medição do espaço do backup (só leitura)",
+   "grava": false,
+   "script": "scripts/backup-medir-espaco.php"
+  }
+ ]
+}

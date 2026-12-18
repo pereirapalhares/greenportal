@@ -1,0 +1,14 @@
+{
+ "lote": "lg928",
+ "descricao": "Meu plano da semana (pedido do usuário, aproveitar a área de trabalho): sai o \"Olá, nome\"; o resumo da IA sai da caixa azul e aparece ao passar o mouse no ícone ao lado de \"Meu plano da semana\" (o clique mostra/esconde o texto); números da semana mais compactos.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\home_plano.php"
+   ]
+  }
+ ]
+}

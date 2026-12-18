@@ -1,0 +1,14 @@
+{
+ "lote": "lg916",
+ "descricao": "Teste de usabilidade da Crown (item 7): em Requisitos legais os atalhos \"Mostrar:\" se combinam — cada um liga ou desliga só o seu filtro (ex.: Meus requisitos + Não avaliados); \"Todos\" tira todos.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ModuloLegalRequisitosGrid.php"
+   ]
+  }
+ ]
+}

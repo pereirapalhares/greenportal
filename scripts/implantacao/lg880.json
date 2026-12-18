@@ -1,0 +1,3 @@
+{"descricao": "Correção: Gestão de arquivos dava \"extracaoGedFila is not defined\" na análise de IA de documentos do fornecedor, do funcionário e de funcionário (a função só existia para licença, controle, infraestrutura, treinamento, medição e NC)", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal/gestao_arquivos.php"]}
+]}

@@ -1,0 +1,14 @@
+{
+ "lote": "lg923",
+ "descricao": "Abas nos popups (diretriz do usuário): a ficha do registro dos cadastros, quando tem 2 ou mais grupos e não cabe na janela, mostra os grupos em abas (um por vez, sem rolar a janela inteira); a aba escolhida é lembrada ao trocar de linha.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ManutencaoLegalCadastroGrid.php"
+   ]
+  }
+ ]
+}

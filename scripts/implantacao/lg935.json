@@ -1,0 +1,14 @@
+{
+ "lote": "lg935",
+ "descricao": "Homes dos módulos (pedido do usuário: cartões menores para ver melhor a tela): os cartões de indicadores ficam numa linha só (ícone, número e nome), sem altura mínima; o texto extra (ex.: \"70 aberta(s) nos últimos 30 dias\") vai para a dica do mouse. Vale para Home de Licenças, Requisitos, NC, Medição, Auditoria e demais que usam HomeModulo.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\HomeModulo.php"
+   ]
+  }
+ ]
+}

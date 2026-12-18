@@ -1,0 +1,32 @@
+{
+ "lote": "lg890",
+ "descricao": "Backup interrompido e ajuda das listas. (1) O backup nº 1 (26/10/2026) estava \"Em execução\" para sempre e bloqueava backups novos: backup em execução com o serviço parado passa a ser encerrado como interrompido (ao abrir a tela, ao pedir backup e ao cancelar; nada é apagado). (2) Ajuda: texto comum \"Como usar as listas\" (duplo clique, Ficha do registro, Detalhes da linha) em PT/EN/ES no fim da Ajuda de cada tela; Guia do usuário e assistente atualizados.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\administracao_backup.php",
+    "principal\\setup_ajuda.php",
+    "database\\511_assistente_funcionalidades.php",
+    "scripts\\aplicar-migracao-536-backup-interrompido-ajuda-grids.php"
+   ]
+  },
+  {
+   "id": "m536",
+   "titulo": "Migração 536 — backup interrompido, ajuda e Guia das listas",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-536-backup-interrompido-ajuda-grids.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

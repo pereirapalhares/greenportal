@@ -1,0 +1,14 @@
+{
+ "lote": "lg901",
+ "descricao": "Teste de usabilidade da Crown, item 9 (decidir uma NC como gestora): Gestor só com usuários internos ativos (sem os de fornecedor, menos na Assistência Técnica); listas longas (Gestor, Responsável) com busca; \"#0\" não aparece mais; campos obrigatórios com asterisco vermelho e conferidos antes de enviar (destaca os que faltam); botões do fluxo com texto (Enviar ao responsável, Recusar e devolver ao emitente, Improcedente); resumo da ocorrência no topo da aba do gestor.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\naoconformidades_ocorrencia.php"
+   ]
+  }
+ ]
+}

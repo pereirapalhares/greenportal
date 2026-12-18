@@ -1,0 +1,16 @@
+{
+ "lote": "lg898",
+ "descricao": "Teste de usabilidade da Crown, item 2: um número só de pendências. A barra direita › Pendências passa a mostrar as pendências de Home › Minhas pendências agrupadas por pilar (vencidas · em 30 dias · total), a mesma lista do Meu plano da semana e do sino; o número do ícone é o total dessa lista. Cada card abre Minhas pendências filtrada pelo pilar.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\PendenciasPainel.php",
+    "principal\\home_pendencias.php",
+    "principal\\painel_pendencias.php"
+   ]
+  }
+ ]
+}

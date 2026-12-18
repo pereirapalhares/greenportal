@@ -1,0 +1,17 @@
+{
+ "lote": "lg912",
+ "descricao": "Teste de usabilidade da Crown (acabamento): as abas da Home e dos Dashboards mostram o nome pequeno embaixo do ícone (antes só o ícone, com o nome na dica do mouse); os nomes são os mesmos de antes.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\home.php",
+    "principal\\dashboard.php",
+    "principal\\dashboard_admin.php",
+    "principal\\dashboard_gestor.php"
+   ]
+  }
+ ]
+}

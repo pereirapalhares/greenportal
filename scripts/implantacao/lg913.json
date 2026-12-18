@@ -1,0 +1,17 @@
+{
+ "lote": "lg913",
+ "descricao": "Abas da Home e dos Dashboards: o nome embaixo do ícone pode ocupar até 2 linhas (nomes longos não ficam cortados).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\home.php",
+    "principal\\dashboard.php",
+    "principal\\dashboard_admin.php",
+    "principal\\dashboard_gestor.php"
+   ]
+  }
+ ]
+}

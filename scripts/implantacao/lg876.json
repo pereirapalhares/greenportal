@@ -1,0 +1,3 @@
+{"descricao": "Contexto no cabeçalho dos popups: quando o registro não tem nenhum responsável, o cabeçalho mostra \"Responsável: não definido\"", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["components/pagina_padrao.php"]}
+]}

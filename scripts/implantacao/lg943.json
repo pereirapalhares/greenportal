@@ -1,0 +1,14 @@
+{
+ "lote": "lg943",
+ "descricao": "Sino: \"N novos\" segue o filtro (Importantes / Informativos / Todos) e a aba Pendências mostra as vencidas que entram no número do sino.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\main.php"
+   ]
+  }
+ ]
+}

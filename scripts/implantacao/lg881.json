@@ -1,0 +1,3 @@
+{"descricao": "Revisão dos grids, lote 1: duplo clique na linha abre o popup correspondente — em todos os cadastros do ManutencaoLegalCadastroGrid (60 telas: Licenças, Fornecedores, Funcionários, Treinamentos, Controles, LAIA/LPRO/LAIS, Medição...) abre a Ficha do registro em popup centralizado (campos do grid, com Salvar; sem configuração própria monta \"Dados do registro\" com as colunas); Lista geral de NC e Minhas ocorrências abrem a própria NC; Requisitos legais abre a avaliação (Situação)", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes/ManutencaoLegalCadastroGrid.php", "classes/ModuloLegalRequisitosGrid.php", "principal/naoconformidades_listageralocorrencias.php"]}
+]}

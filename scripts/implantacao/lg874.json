@@ -1,0 +1,3 @@
+{"descricao": "Contexto no cabeçalho dos popups (etapa 3, Requisitos legais): Requisito legal: norma (código) · Unidade e o responsável, com a lista (responsabilidades ativas do requisito, com a finalidade; senão os responsáveis do grid) ao passar o mouse. Aplicado no requisito aberto pelas pendências / plano / alertas (Requisitos legais com filtro de lei e unidade), Relacionamentos do requisito e Responsabilidades do requisito", "passos": [
+ {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["components/pagina_padrao.php", "principal/modulolegal_requisitoslegais.php", "principal/modulolegal_requisito_relacionamentos.php", "principal/requisito_responsabilidades_edicao.php"]}
+]}

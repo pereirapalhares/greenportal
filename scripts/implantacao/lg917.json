@@ -1,0 +1,14 @@
+{
+ "lote": "lg917",
+ "descricao": "Teste de usabilidade da Crown (item 5): na seta dos grids (ex.: Fornecedores › documentos) a Situação com cor e a Validade vêm logo depois do Nome; o arquivo debaixo do documento não repete a situação; a caixa fica do tamanho da parte visível do grid.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\GridAssociacoes.php"
+   ]
+  }
+ ]
+}

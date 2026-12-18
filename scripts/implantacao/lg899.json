@@ -1,0 +1,14 @@
+{
+ "lote": "lg899",
+ "descricao": "Backup: o #3 terminou com aviso (bancos ok, 267,5 MB; o zip da aplicação falhou com \"Unexpected length of data\", um arquivo mudou durante a cópia). O zip da aplicação deixa de fora backup_dbp (cópias diárias dos bancos, 2 GB), \"Claude outputs\" e pastas logs/tmp/temp/cache, e se não fechar é refeito uma vez sem os arquivos que mudaram (listados no aviso).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\backup-worker.php"
+   ]
+  }
+ ]
+}

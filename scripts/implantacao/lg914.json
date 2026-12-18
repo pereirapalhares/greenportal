@@ -1,0 +1,14 @@
+{
+ "lote": "lg914",
+ "descricao": "Teste de usabilidade da Crown (item 7): a janela Situação do requisito mostra uma situação só em destaque (a que vale) e de onde ela vem; a situação calculada e a avaliação do responsável ficam em \"Como a situação foi definida\" (aberto quando há divergência).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ModuloLegalSituacaoGrid.php"
+   ]
+  }
+ ]
+}

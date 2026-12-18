@@ -1,0 +1,14 @@
+{
+ "lote": "lg920",
+ "descricao": "Barras de ícones com nome: botões e nomes mais compactos, para a barra ocupar menos linhas.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "components\\toolbar_grupos.php"
+   ]
+  }
+ ]
+}

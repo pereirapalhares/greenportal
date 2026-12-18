@@ -1,0 +1,14 @@
+{
+ "lote": "lg924",
+ "descricao": "Abas nos popups: na Ficha do fornecedor a coluna da direita (O que falta, Responsáveis, Últimas alterações) fica em abas, sem precisar rolar a janela.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\homologacaofornecedores_ficha.php"
+   ]
+  }
+ ]
+}

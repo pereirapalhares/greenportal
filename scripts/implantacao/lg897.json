@@ -1,0 +1,14 @@
+{
+ "lote": "lg897",
+ "descricao": "Sino: aviso de problema já resolvido (ex.: \"Serviços — Resolvido: Serviço suspenso\") vai para Informativos.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\main.php"
+   ]
+  }
+ ]
+}

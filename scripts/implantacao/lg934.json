@@ -1,0 +1,23 @@
+{
+ "lote": "lg934",
+ "descricao": "Assistente (passo 4): relatório só de leitura das avaliações do assistente em cada empresa — perguntas, respostas útil / não útil, funcionalidades inexistentes e a lista das respostas marcadas não útil (últimos 90 dias).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\assistente-avaliacoes.php"
+   ]
+  },
+  {
+   "id": "aval",
+   "titulo": "Relatório das avaliações do assistente (só leitura)",
+   "grava": true,
+   "script": "scripts/assistente-avaliacoes.php",
+   "args": [
+    "--dias=90"
+   ]
+  }
+ ]
+}

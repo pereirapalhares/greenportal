@@ -1,0 +1,17 @@
+{
+  "lote": "lg888",
+  "descricao": "Revisão dos grids, lote 4: duplo clique na linha faz a ação da própria linha — Painel e Relatórios da homologação abrem a ficha do fornecedor, Serviços abre Alterar cadastro, Gestão de arquivos abre o arquivo (assets/js/grid-duplo-acao.js, tabelas com data-duplo-acao).",
+  "passos": [
+    {
+      "id": "lint",
+      "titulo": "Sintaxe",
+      "tipo": "lint",
+      "arquivos": [
+        "principal\\homologacaofornecedores_painel.php",
+        "principal\\homologacaofornecedores_relatorios.php",
+        "principal\\servicos.php",
+        "principal\\gestao_arquivos.php"
+      ]
+    }
+  ]
+}

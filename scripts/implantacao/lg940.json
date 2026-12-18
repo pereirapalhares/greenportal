@@ -1,0 +1,14 @@
+{
+ "lote": "lg940",
+ "descricao": "Licenças: o botão Registrar protocolo passa a ligar logo depois de clicar na linha (antes ficava desligado).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\manutencaolegal_licencas.php"
+   ]
+  }
+ ]
+}
