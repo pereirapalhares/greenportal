@@ -1,0 +1,8 @@
+{
+ "lote": "lg990",
+ "descricao": "Diagnóstico (só leitura): coluna Usuário superior no legado x greenportal (Crown).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-usuario-superior.php"]},
+  {"id": "d1", "titulo": "Diagnóstico usuário superior", "grava": true, "script": "scripts/diagnostico-usuario-superior.php"}
+ ]
+}

@@ -207,6 +207,20 @@ try {
         }
         $userInsert->execute($values); $userCount++;
     }
+    // 23/12/2026: usuário superior (USUARIO_SUPERIOR do legado → codusuario_superior), depois de todos os usuários gravados
+    $userSuperior = pick($userColumns, ['usuario_superior', 'USUARIO_SUPERIOR', 'codusuario_superior']);
+    $superiorCount = 0;
+    if ($userSuperior && in_array('codusuario_superior', $targetUserColumns, true)) {
+        $existentes = array_flip(array_map('intval', $target->query('SELECT ' . qi($targetUserId) . ' FROM ' . qi('usuarios'))->fetchAll(PDO::FETCH_COLUMN)));
+        $temTexto = in_array('usuario_superior', $targetUserColumns, true);
+        $supUpdate = $target->prepare('UPDATE ' . qi('usuarios') . ' SET codusuario_superior=?' . ($temTexto ? ', usuario_superior=?' : '') . ' WHERE ' . qi($targetUserId) . '=?');
+        foreach ($userRows as $sourceUser) {
+            $sourceUser = array_change_key_case($sourceUser, CASE_LOWER);
+            $uid = (int)value($sourceUser, $userId, 0); $sup = (int)value($sourceUser, $userSuperior, 0);
+            if ($uid < 1 || $sup < 1 || $sup === $uid || !isset($existentes[$uid], $existentes[$sup])) continue;
+            $supUpdate->execute($temTexto ? [$sup, $sup, $uid] : [$sup, $uid]); $superiorCount++;
+        }
+    }
 
     if ($userCount === 0 && $profiles) {
         $technicalProfile = (int)reset($profiles);
@@ -242,7 +256,7 @@ try {
         if($relGroup&&$relMenu&&$targetMenuId)foreach($security->query('SELECT * FROM gruposxmenus') as $rel){$rel=array_change_key_case($rel,CASE_LOWER);$gid=(int)$rel[$relGroup];$legacyId=(int)$rel[$relMenu];if(!isset($profiles[$gid]))continue;$legacy=$menuCatalog[$legacyId]??['codigo'=>'','label'=>''];$mid=0;if($legacy['codigo']!==''&&isset($targetByCode[strtolower($legacy['codigo'])]))$mid=$targetByCode[strtolower($legacy['codigo'])];if(!$mid&&$legacy['label']!=='')$mid=$targetByLabel[normalizarMenu($legacy['label'])]??0;if(!$mid){$mid=$legacyId;}$check=$target->prepare('SELECT 1 FROM menus WHERE '.$targetMenuId.'=? LIMIT 1');$check->execute([$mid]);if(!$check->fetchColumn()){$unmappedMenus++;if(count($unmappedMenuDetails)<5000)$unmappedMenuDetails[]=['grupo_legado'=>$gid,'codmenu_legado'=>$legacyId,'codigo'=>$legacy['codigo'],'label'=>$legacy['label']];continue;}foreach($targetPermTables as $permTable){$pc=columns($target,$permTable);$profileColumn=pick($pc,['codperfil']);$menuColumn=pick($pc,['codmenu']);if(!$profileColumn||!$menuColumn)continue;$fields=[$profileColumn,$menuColumn];$vals=[$profiles[$gid],$mid];foreach(['pode_incluir','pode_visualizar','pode_editar','pode_excluir','pode_exportar_excel','pode_gerar_pdf'] as $permission)if(in_array($permission,$pc,true)){$fields[]=$permission;$vals[]=1;}$updates=array_slice($fields,2)?:[$profileColumn];$sql='INSERT INTO '.qi($permTable).' ('.implode(',',array_map('qi',$fields)).') VALUES ('.implode(',',array_fill(0,count($fields),'?')).') ON DUPLICATE KEY UPDATE '.implode(',',array_map(static fn(string $f):string=>qi($f).'=VALUES('.qi($f).')',$updates));$target->prepare($sql)->execute($vals);}$permissions++;}
     }
     foreach ($unmappedMenuDetails as $unmapped) try { $legacyId=(int)($unmapped['codmenu_legado']??0); $legacyCode=trim((string)($unmapped['codigo']??''))?:($legacyId?'LEGADO_MENU_'.$legacyId:''); $legacyLabel=trim((string)($unmapped['label']??''))?:($legacyId?'Menu legado #'.$legacyId:'Menu legado não identificado'); AssistenteAplicacaoService::chamarProcedure($universal, 'sp_migracao_menu_nao_mapeado_registrar', [$targetName, (int)($unmapped['grupo_legado'] ?? 0), $legacyId, $legacyCode, $legacyLabel]); } catch (Throwable) {}
-    echo json_encode(['ok' => true, 'origem_seguranca' => $securityName, 'origem_funcional' => $functionalName, 'destino' => $targetName, 'menus_universais' => count($menuRowsUniversal), 'grupos' => count($groups), 'usuarios' => $userCount, 'permissoes' => $permissions, 'menus_nao_mapeados' => $unmappedMenus, 'menus_nao_mapeados_detalhes' => $unmappedMenuDetails], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    echo json_encode(['ok' => true, 'origem_seguranca' => $securityName, 'origem_funcional' => $functionalName, 'destino' => $targetName, 'menus_universais' => count($menuRowsUniversal), 'grupos' => count($groups), 'usuarios' => $userCount, 'superiores' => $superiorCount, 'permissoes' => $permissions, 'menus_nao_mapeados' => $unmappedMenus, 'menus_nao_mapeados_detalhes' => $unmappedMenuDetails], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL;
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . PHP_EOL);
     echo json_encode(['ok' => false, 'erro' => $e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL;

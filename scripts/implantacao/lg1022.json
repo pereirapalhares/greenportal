@@ -1,0 +1,8 @@
+{
+ "lote": "lg1022",
+ "descricao": "Licenças igual ao legado: por padrão só as 18 colunas do legado (as novas ficam em Colunas) e rótulos Unidade / Protocolado em? / Frequencia (migração 561, com a ajuda).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes\\ManutencaoLegalCadastroGrid.php", "principal\\manutencaolegal_licencas.php", "scripts\\aplicar-migracao-561-licencas-rotulos-legado.php"]},
+  {"id": "m561", "titulo": "Migração 561 — rótulos das licenças e ajuda", "grava": true, "script": "scripts/aplicar-migracao-561-licencas-rotulos-legado.php"}
+ ]
+}

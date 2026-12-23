@@ -1,0 +1,9 @@
+{
+ "lote": "lg993",
+ "descricao": "Usuários: vínculos com unidades e fornecedores como no legado (migração 557: tabelas, views e linha de base do sincronismo por par), botões Unidades/Fornecedores do usuário, sem a coluna Grupos; ajuda (migração 558).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\seguranca_usuarios.php", "principal\\seguranca_usuario_vinculos.php", "components\\toolbar_grupos.php", "scripts\\sincronizar-fo-legado.php", "scripts\\aplicar-migracao-557-usuario-vinculos.php", "scripts\\aplicar-migracao-558-ajuda-usuarios-vinculos.php"]},
+  {"id": "m557", "titulo": "Migração 557 — vínculos do usuário (tabelas, views, base do sincronismo)", "grava": true, "script": "scripts/aplicar-migracao-557-usuario-vinculos.php"},
+  {"id": "m558", "titulo": "Migração 558 — ajuda da tela de usuários", "grava": true, "script": "scripts/aplicar-migracao-558-ajuda-usuarios-vinculos.php"}
+ ]
+}

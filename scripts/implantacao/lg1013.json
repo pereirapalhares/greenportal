@@ -1,0 +1,8 @@
+{
+ "lote": "lg1013",
+ "descricao": "Velocidade: Home sem espera da sessão e sem leituras repetidas (cache curto), Requisitos sem as duas leituras de teste da view, listas dos filtros da Lista geral/Minhas ocorrências guardadas; ordenação dos grids pelo servidor (migração 559).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes\\CacheCurto.php", "classes\\MinhasPendencias.php", "classes\\PainelLateralService.php", "classes\\ModuloLegalRequisitosGrid.php", "classes\\ManutencaoLegalCadastroGrid.php", "principal\\main_pendencias.php", "principal\\home.php", "principal\\home_plano.php", "principal\\api\\pendencias_resumo.php", "scripts\\aplicar-migracao-559-grid-ordem-servidor.php"]},
+  {"id": "m559", "titulo": "Migração 559 — ordenação dos grids pelo servidor", "grava": true, "script": "scripts/aplicar-migracao-559-grid-ordem-servidor.php"}
+ ]
+}

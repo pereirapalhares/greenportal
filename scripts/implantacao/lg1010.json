@@ -1,0 +1,8 @@
+{
+ "lote": "lg1010",
+ "descricao": "Diagnóstico (só leitura): onde o servidor gasta tempo na Home, NC, Licenças e Requisitos (Crown, Nathalia).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-tempos-telas.php"]},
+  {"id": "d1", "titulo": "Tempos das telas (Nathalia)", "grava": true, "script": "scripts/diagnostico-tempos-telas.php"}
+ ]
+}

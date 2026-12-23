@@ -1,0 +1,8 @@
+{
+ "lote": "lg1011",
+ "descricao": "Diagnóstico (só leitura): texto das procedures de leitura dos grids e das views de ocorrências (ordenação pelo servidor).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-procedures-crud.php"]},
+  {"id": "d1", "titulo": "Procedures e views de ocorrências", "grava": true, "script": "scripts/diagnostico-procedures-crud.php"}
+ ]
+}

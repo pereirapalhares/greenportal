@@ -82,6 +82,10 @@ const SINC_MESTRE_NOVO = ['fo_criteriofuncionarios', 'fo_tipotreinamentos', 'fo_
     'fo_fornecedorxusuario'];
 // Bancos em que as tabelas acima são mantidas no greenportal. Nos outros, o sincronismo traz também essas tabelas do legado.
 const SINC_MESTRE_NOVO_BANCOS = ['gmodelo_dbp', 'gatlas_dbp', 'gmodelo2_dbp'];
+// Migração 557 (23/12/2026, decisão do usuário): vínculos que passam a ser sincronizados POR PAR, com linha de base
+// (vinculos_sinc_base): vêm só os vínculos incluídos/retirados no legado desde a última execução; o que foi feito no
+// greenportal (tela de usuários › Unidades / Fornecedores) fica. Saem do sincronismo genérico por chave primária.
+const SINC_PARES = ['fo_fornecedorxusuario' => ['CODUSUARIO', 'CODFORNECEDOR']];
 
 $aplicar = in_array('--aplicar', $argv, true);
 
@@ -339,28 +343,52 @@ function sincronizarLegalTenant(PDO $pdo, string $origem, string $destino, bool 
 }
 
 /**
- * Migração 316: usuariosxunidades do legado (<legado>_seguranca) -> greenportal, por par usuário × unidade (o legado prevalece).
- * Exclusões guardadas em fo_sinc_exclusoes. Sem a tabela num dos lados, não faz nada.
+ * Migração 316: usuariosxunidades do legado (<legado>_seguranca) -> greenportal.
+ * Migração 557 (23/12/2026): por par com linha de base — o greenportal mantém o que foi feito aqui (sincronizarPares).
  */
 function sincronizarUsuariosUnidades(PDO $pdo, string $origem, string $destino, bool $aplicar): array
 {
-    $seg = $origem . '_seguranca';
-    $r = ['origem' => $seg . '.usuariosxunidades', 'destino' => $destino . '.usuariosxunidades', 'incluidos' => 0, 'excluidos' => 0];
-    $existe = static fn(string $db): bool => (int)valor($pdo, "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'usuariosxunidades' AND TABLE_TYPE = 'BASE TABLE'", [$db]) > 0;
-    if (!$existe($seg) || !$existe($destino)) return $r + ['status' => 'IGNORADA (tabela não existe num dos lados; aplicar a migração 316)'];
-    $col = static function (string $db, string $c) use ($pdo): string { $n = valor($pdo, "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'usuariosxunidades' AND LOWER(COLUMN_NAME) = ?", [$db, $c]); if (!$n) throw new RuntimeException("$db.usuariosxunidades sem $c"); return (string)$n; };
+    return sincronizarPares($pdo, $origem . '_seguranca', $destino, 'usuariosxunidades', 'codusuario', 'codunidade', $aplicar);
+}
+
+/**
+ * Migração 557: vínculo (a, b) do legado -> greenportal por par, com linha de base em <destino>.vinculos_sinc_base.
+ *  - 1ª execução (sem base para a tabela): inclui o que falta no greenportal (como o espelho fazia), não exclui nada e grava a base;
+ *  - depois: inclui só os pares que ENTRARAM no legado desde a base (e não existem aqui) e exclui só os que SAÍRAM do legado
+ *    (e ainda existem aqui). Inclusão ou retirada feita no greenportal fica. Exclusões guardadas em fo_sinc_exclusoes.
+ * Sem a tabela num dos lados, ou sem vinculos_sinc_base (migração 557), não faz nada.
+ */
+function sincronizarPares(PDO $pdo, string $origemDb, string $destino, string $tabela, string $a, string $b, bool $aplicar): array
+{
+    $r = ['origem' => $origemDb . '.' . $tabela, 'destino' => $destino . '.' . $tabela, 'modo' => 'por par (o greenportal mantém o que foi feito aqui)', 'incluidos' => 0, 'excluidos' => 0];
+    $existe = static fn(string $db, string $t): bool => (int)valor($pdo, "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND TABLE_TYPE = 'BASE TABLE'", [$db, $t]) > 0;
+    if (!$existe($origemDb, $tabela) || !$existe($destino, $tabela)) return $r + ['status' => 'IGNORADA (tabela não existe num dos lados)'];
+    if (!$existe($destino, 'vinculos_sinc_base')) return $r + ['status' => 'IGNORADA (aplicar a migração 557)'];
+    $col = static function (string $db, string $c) use ($pdo, $tabela): string { $n = valor($pdo, 'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND LOWER(COLUMN_NAME) = ?', [$db, $tabela, strtolower($c)]); if (!$n) throw new RuntimeException("$db.$tabela sem $c"); return (string)$n; };
     try {
-        [$su, $sun, $du, $dun] = [$col($seg, 'codusuario'), $col($seg, 'codunidade'), $col($destino, 'codusuario'), $col($destino, 'codunidade')];
-        $S = q($seg) . '.usuariosxunidades'; $D = q($destino) . '.usuariosxunidades';
-        $faltam = "FROM (SELECT DISTINCT s." . q($su) . " AS cu, s." . q($sun) . " AS cun FROM $S s WHERE s." . q($su) . " > 0 AND s." . q($sun) . " > 0) o
-            WHERE NOT EXISTS (SELECT 1 FROM $D d WHERE d." . q($du) . " = o.cu AND d." . q($dun) . " = o.cun)";
-        $sobram = "FROM $D d WHERE NOT EXISTS (SELECT 1 FROM $S s WHERE s." . q($su) . " = d." . q($du) . " AND s." . q($sun) . " = d." . q($dun) . ")";
-        if (!$aplicar) return ['incluidos' => (int)valor($pdo, "SELECT COUNT(*) $faltam"), 'excluidos' => (int)valor($pdo, "SELECT COUNT(*) $sobram")] + $r;
+        [$sa, $sb, $da, $db] = [$col($origemDb, $a), $col($origemDb, $b), $col($destino, $a), $col($destino, $b)];
+        $S = q($origemDb) . '.' . q($tabela); $D = q($destino) . '.' . q($tabela); $B = q($destino) . '.vinculos_sinc_base';
+        $par = static fn($x, $y): string => (int)$x . ':' . (int)$y;
+        $L = []; foreach (linhas($pdo, 'SELECT DISTINCT ' . q($sa) . ' x, ' . q($sb) . " y FROM $S WHERE " . q($sa) . ' > 0 AND ' . q($sb) . ' > 0') as $x) $L[$par($x['x'], $x['y'])] = [(int)$x['x'], (int)$x['y']];
+        $Dp = []; foreach (linhas($pdo, 'SELECT ' . q($da) . ' x, ' . q($db) . " y FROM $D WHERE " . q($da) . ' IS NOT NULL AND ' . q($db) . ' IS NOT NULL') as $x) $Dp[$par($x['x'], $x['y'])] = true;
+        $Bp = []; foreach (linhas($pdo, "SELECT cod_a x, cod_b y FROM $B WHERE tabela = ?", [$tabela]) as $x) $Bp[$par($x['x'], $x['y'])] = true;
+        $primeira = !$Bp;
+        $incluir = []; $excluir = [];
+        foreach ($L as $k => $v) if (!isset($Dp[$k]) && ($primeira || !isset($Bp[$k]))) $incluir[$k] = $v;
+        if (!$primeira) foreach ($Bp as $k => $_) if (!isset($L[$k]) && isset($Dp[$k])) $excluir[$k] = array_map('intval', explode(':', $k));
+        $r['linha_de_base'] = $primeira ? ($aplicar ? 'criada nesta execução' : 'será criada na 1ª execução aplicada') : 'existe';
+        $r['incluidos'] = count($incluir); $r['excluidos'] = count($excluir);
+        $r['exemplos'] = ['incluidos' => array_slice(array_keys($incluir), 0, 8), 'excluidos' => array_slice(array_keys($excluir), 0, 8)];
+        if (!$aplicar) return $r;
         $pdo->beginTransaction();
-        $r['incluidos'] = (int)$pdo->exec("INSERT INTO $D (" . q($du) . ', ' . q($dun) . ") SELECT o.cu, o.cun $faltam");
-        $pdo->exec("INSERT INTO " . q($destino) . ".fo_sinc_exclusoes (tabela, chave, dados) SELECT 'usuariosxunidades', JSON_OBJECT('codusuario', d." . q($du) . ", 'codunidade', d." . q($dun) . "), JSON_OBJECT('codusuario', d." . q($du) . ", 'codunidade', d." . q($dun) . ") $sobram");
-        // DELETE de uma tabela só (a conexão do sincronismo não tem banco padrão; DELETE com apelido falharia).
-        $r['excluidos'] = (int)$pdo->exec("DELETE FROM $D WHERE NOT EXISTS (SELECT 1 FROM $S s WHERE s." . q($su) . " = $D." . q($du) . " AND s." . q($sun) . " = $D." . q($dun) . ")");
+        $ins = $pdo->prepare("INSERT IGNORE INTO $D (" . q($da) . ', ' . q($db) . ') VALUES (?, ?)');
+        foreach ($incluir as $v) $ins->execute($v);
+        $log = $pdo->prepare('INSERT INTO ' . q($destino) . '.fo_sinc_exclusoes (tabela, chave, dados) VALUES (?, ?, ?)');
+        $del = $pdo->prepare("DELETE FROM $D WHERE " . q($da) . ' = ? AND ' . q($db) . ' = ?');
+        foreach ($excluir as $v) { $j = json_encode([strtolower($a) => $v[0], strtolower($b) => $v[1]]); try { $log->execute([$tabela, $j, $j]); } catch (Throwable $e) { } $del->execute($v); }
+        $pdo->prepare("DELETE FROM $B WHERE tabela = ?")->execute([$tabela]);
+        $ib = $pdo->prepare("INSERT INTO $B (tabela, cod_a, cod_b) VALUES (?, ?, ?)");
+        foreach ($L as $v) $ib->execute([$tabela, $v[0], $v[1]]);
         $pdo->commit();
         return $r;
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); return $r + ['erro' => $e->getMessage()]; }
@@ -387,6 +415,7 @@ function sincronizar(PDO $pdo, string $origem, string $destino, bool $aplicar): 
             WHERE d.TABLE_SCHEMA = ? AND d.TABLE_TYPE = 'BASE TABLE' AND " . SincronismoLegado::condicaoPrefixos('d.TABLE_NAME') . " AND d.TABLE_NAME NOT LIKE '%\\_bkp%' ORDER BY d.TABLE_NAME", [$origem, $destino]), 'TABLE_NAME');
         $tabelas = array_values(array_filter($tabelas, static fn($t) => SincronismoLegado::sincronizada((string)$t, $destino)));
         if (in_array($destino, SINC_MESTRE_NOVO_BANCOS, true)) $tabelas = array_values(array_diff($tabelas, SINC_MESTRE_NOVO));
+        $tabelas = array_values(array_diff($tabelas, array_keys(SINC_PARES))); // migração 557: sincronizadas por par
 
         // Chaves estrangeiras do destino entre tabelas fo_* (para ordem e proteções).
         $fks = [];
@@ -653,7 +682,7 @@ function validarReplica(PDO $pdo, string $origem, string $destino): array
 {
     $sinc = array_values(array_filter(array_column(linhas($pdo, "SELECT d.TABLE_NAME FROM information_schema.TABLES d JOIN information_schema.TABLES s ON s.TABLE_SCHEMA = ? AND s.TABLE_NAME = d.TABLE_NAME AND s.TABLE_TYPE = 'BASE TABLE'
         WHERE d.TABLE_SCHEMA = ? AND d.TABLE_TYPE = 'BASE TABLE' AND " . SincronismoLegado::condicaoPrefixos('d.TABLE_NAME') . " AND d.TABLE_NAME NOT LIKE '%\\_bkp%'", [$origem, $destino]), 'TABLE_NAME'),
-        static fn($t) => SincronismoLegado::sincronizada((string)$t, $destino) && !(in_array($destino, SINC_MESTRE_NOVO_BANCOS, true) && in_array($t, SINC_MESTRE_NOVO, true))));
+        static fn($t) => SincronismoLegado::sincronizada((string)$t, $destino) && !isset(SINC_PARES[(string)$t]) && !(in_array($destino, SINC_MESTRE_NOVO_BANCOS, true) && in_array($t, SINC_MESTRE_NOVO, true))));
     // Tabelas do legado com o prefixo sincronizado que não existem no greenportal (não são replicadas: decidir ou desconsiderar)
     $soLegado = array_values(array_filter(array_column(linhas($pdo, "SELECT s.TABLE_NAME FROM information_schema.TABLES s WHERE s.TABLE_SCHEMA = ? AND s.TABLE_TYPE = 'BASE TABLE' AND " . SincronismoLegado::condicaoPrefixos('s.TABLE_NAME') . "
         AND NOT EXISTS (SELECT 1 FROM information_schema.TABLES d WHERE d.TABLE_SCHEMA = ? AND d.TABLE_NAME = s.TABLE_NAME)", [$origem, $destino]), 'TABLE_NAME'),
@@ -665,6 +694,11 @@ function validarReplica(PDO $pdo, string $origem, string $destino): array
     // Migração 316: unidades de cada usuário (o que ainda falta/sobra em relação ao legado)
     $uu = sincronizarUsuariosUnidades($pdo, $origem, $destino, false);
     if (isset($uu['erro']) || $uu['incluidos'] || $uu['excluidos']) $r['legal']['divergentes']['usuariosxunidades'] = isset($uu['erro']) ? ['erro' => $uu['erro']] : ['faltam' => $uu['incluidos'], 'sobram' => $uu['excluidos']];
+    foreach (SINC_PARES as $tp => [$pa, $pb]) {
+        if (in_array($destino, SINC_MESTRE_NOVO_BANCOS, true) && in_array($tp, SINC_MESTRE_NOVO, true)) continue;
+        $vp = sincronizarPares($pdo, $origem, $destino, $tp, $pa, $pb, false);
+        if (isset($vp['erro']) || $vp['incluidos'] || $vp['excluidos']) $r['fo_nc']['divergentes'][$tp] = isset($vp['erro']) ? ['erro' => $vp['erro']] : ['a_incluir' => $vp['incluidos'], 'a_retirar' => $vp['excluidos'], 'modo' => $vp['modo']];
+    }
     $residuo = sincronizar($pdo, $origem, $destino, false);
     $r['diferencas_restantes'] = isset($residuo['erro']) ? ['erro' => $residuo['erro']] : array_filter($residuo['totais']);
     // Motivo conhecido das linhas que faltam (o sincronismo não grava: dependência inexistente ou repetida no legado)
@@ -749,6 +783,12 @@ foreach ($empresas as $empresa) {
         if (isset($saida['usuarios'][$destino]['erro'])) $ok = false;
         $saida['usuarios_unidades'][$destino] = sincronizarUsuariosUnidades($pdo, $origem, $destino, $aplicar);
         if (isset($saida['usuarios_unidades'][$destino]['erro'])) $ok = false;
+        // Migração 557: fornecedor × usuário por par (nos bancos em que a tabela é mantida no greenportal, não vem do legado)
+        foreach (SINC_PARES as $tp => [$pa, $pb]) {
+            if (in_array($destino, SINC_MESTRE_NOVO_BANCOS, true) && in_array($tp, SINC_MESTRE_NOVO, true)) continue;
+            $saida['vinculos'][$destino][$tp] = sincronizarPares($pdo, $origem, $destino, $tp, $pa, $pb, $aplicar);
+            if (isset($saida['vinculos'][$destino][$tp]['erro'])) $ok = false;
+        }
         // Migração 333: participantes externos das listas de distribuição de NC (<legado>_seguranca.usuarios ativado = 'X' ->
         // nc_participantes; nome e e-mail do legado, Ativo do greenportal). Banco sem a migração 333: ignorado.
         $saida['participantes_nc'][$destino] = NaoConformidadeParticipantes::sincronizar($pdo, $origem, $destino, $aplicar);

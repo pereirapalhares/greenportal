@@ -1,0 +1,8 @@
+{
+ "lote": "lg1021",
+ "descricao": "Licenças (Crown): copia do legado as tabelas de apoio vazias no greenportal (Classificação, Frequência, Status do protocolo, Tipos documentais) e mostra o nome da Lista de distribuição, como no legado.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\manutencaolegal_licencas.php", "scripts\\corrigir-licencas-cadastros-legado.php"]},
+  {"id": "c1", "titulo": "Tabelas de apoio das licenças (Crown)", "grava": true, "script": "scripts/corrigir-licencas-cadastros-legado.php"}
+ ]
+}

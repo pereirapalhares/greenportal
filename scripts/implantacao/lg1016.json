@@ -1,0 +1,8 @@
+{
+ "lote": "lg1016",
+ "descricao": "Minhas ocorrências: escolha \"Ações pendentes / Ações finalizadas\" no topo, como no legado; ajuda (migração 560).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\naoconformidades_listageralocorrencias.php", "scripts\\aplicar-migracao-560-ajuda-minhas-ocorrencias-acoes.php"]},
+  {"id": "m560", "titulo": "Migração 560 — ajuda de Minhas ocorrências", "grava": true, "script": "scripts/aplicar-migracao-560-ajuda-minhas-ocorrencias-acoes.php"}
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "lote": "lg1020",
+ "descricao": "Diagnóstico (só leitura): campos das licenças da Crown que aparecem como código ou 'não cadastrado' (Classificação, Frequência, Status do protocolo, Lista de distribuição).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-licencas-campos.php"]},
+  {"id": "d1", "titulo": "Campos das licenças (Crown)", "grava": true, "script": "scripts/diagnostico-licencas-campos.php"}
+ ]
+}
