@@ -1,0 +1,8 @@
+{
+ "lote": "lg977",
+ "descricao": "Diagnóstico (só leitura): por que o plano da semana da Luisa não tem Homologação de Fornecedores.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-homologacao-luisa.php"]},
+  {"id": "d1", "titulo": "Diagnóstico homologação (Luisa)", "grava": true, "script": "scripts/diagnostico-homologacao-luisa.php"}
+ ]
+}

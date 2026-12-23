@@ -1,0 +1,20 @@
+{
+ "lote": "lg970",
+ "descricao": "Diagnóstico (só leitura), 2ª versão: Minhas ocorrências da luisa.alencar (acha a usuária sem depender do nome da coluna de login).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\diagnostico-minhas-ocorrencias-luisa-2.php"
+   ]
+  },
+  {
+   "id": "d2",
+   "titulo": "Diagnóstico Minhas ocorrências (luisa.alencar)",
+   "grava": true,
+   "script": "scripts/diagnostico-minhas-ocorrencias-luisa-2.php"
+  }
+ ]
+}

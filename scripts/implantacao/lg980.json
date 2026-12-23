@@ -1,0 +1,8 @@
+{
+ "lote": "lg980",
+ "descricao": "Ajuda do Meu plano da semana: tira os trechos que ainda falam da faixa do topo (migração 556).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-556-ajuda-plano-sem-topo.php"]},
+  {"id": "m556", "titulo": "Migração 556 — ajuda do plano sem a faixa do topo", "grava": true, "script": "scripts/aplicar-migracao-556-ajuda-plano-sem-topo.php"}
+ ]
+}

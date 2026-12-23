@@ -1,0 +1,15 @@
+{
+ "lote": "lg972",
+ "descricao": "Minhas ocorrências mais rápida: listas de Etapa e Lista de distribuição só das NCs da pessoa (antes liam a view inteira); o filtro Meu papel não esvazia as listas de nomes.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ManutencaoLegalCadastroGrid.php",
+    "principal\\naoconformidades_listageralocorrencias.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "lote": "lg957",
+ "descricao": "Assistente: correções da bateria ADM DA EMPRESA — idioma da pergunta, número do sino, NC (legado, Minhas ocorrências, status da ação, Sugerir com IA) e caminho da aba Indicadores.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\AssistenteAplicacaoService.php",
+    "database\\511_assistente_funcionalidades.php"
+   ]
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

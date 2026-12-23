@@ -1,0 +1,15 @@
+{
+ "lote": "lg973",
+ "descricao": "Grid de cadastro (Minhas ocorrências e Lista geral): troca de filtro/página mais rápida — sem remontar listas de opções no AJAX e contagem na mesma resposta.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\ManutencaoLegalCadastroGrid.php",
+    "principal\\naoconformidades_listageralocorrencias.php"
+   ]
+  }
+ ]
+}

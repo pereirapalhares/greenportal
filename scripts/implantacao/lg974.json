@@ -1,0 +1,15 @@
+{
+ "lote": "lg974",
+ "descricao": "Pendências: pilar Não conformidades (NCs que esperam a ação da pessoa e ações de NC vencidas) em Minhas pendências, plano da semana, sino e agenda; Meu plano da semana com abas por módulo.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\MinhasPendencias.php",
+    "principal\\home_plano.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "lote": "lg962",
+ "descricao": "Telas do dia a dia: título \"Mais usadas\" e engrenagem visíveis no menu lateral (estavam na cor do fundo).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\main.php"
+   ]
+  }
+ ]
+}

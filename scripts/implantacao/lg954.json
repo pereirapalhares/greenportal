@@ -1,0 +1,14 @@
+{
+ "lote": "lg954",
+ "descricao": "Dashboard › Indicadores: Quem está atrasado só com pessoas da empresa (sem usuários de fornecedor); Placar por unidade com o mesmo % da aba Atendimento legal e ordenado das piores para as melhores.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\DashboardIndicadores.php"
+   ]
+  }
+ ]
+}

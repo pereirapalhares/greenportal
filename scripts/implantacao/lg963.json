@@ -1,0 +1,29 @@
+{
+ "lote": "lg963",
+ "descricao": "Meu plano da semana: mini cards \"Esta semana por módulo\" à direita do grid (vencidas + vencem em 7 dias por módulo; clique filtra o grid) — ajuda (migração 551) e catálogo do assistente.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\home_plano.php",
+    "database\\511_assistente_funcionalidades.php",
+    "scripts\\aplicar-migracao-551-ajuda-plano-cards.php"
+   ]
+  },
+  {
+   "id": "m551",
+   "titulo": "Migração 551 — ajuda do plano da semana",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-551-ajuda-plano-cards.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": ["--atualizar"]
+  }
+ ]
+}

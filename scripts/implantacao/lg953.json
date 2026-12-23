@@ -1,0 +1,20 @@
+{
+ "lote": "lg953",
+ "descricao": "Crown: inativa os fornecedores de teste teste.nathalia Cab (#65) e teste.nathalia Corp (#66) — migração 546.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\aplicar-migracao-546-fornecedores-teste-nathalia.php"
+   ]
+  },
+  {
+   "id": "m546",
+   "titulo": "Migração 546 — fornecedores de teste",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-546-fornecedores-teste-nathalia.php"
+  }
+ ]
+}

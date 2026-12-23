@@ -1,0 +1,29 @@
+{
+ "lote": "lg971",
+ "descricao": "Minhas ocorrências (NC): medição e índices para a consulta ficar mais rápida; coluna Meu papel e filtro da barra (abre em Meus: gestor, responsável ou ação) — migração 552, ajuda e catálogo do assistente.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\naoconformidades_listageralocorrencias.php",
+    "database\\511_assistente_funcionalidades.php",
+    "scripts\\aplicar-migracao-552-nc-minhas-papel.php"
+   ]
+  },
+  {
+   "id": "m552",
+   "titulo": "Migração 552 — desempenho e Meu papel em Minhas ocorrências",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-552-nc-minhas-papel.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": ["--atualizar"]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "lote": "lg964",
+ "descricao": "Meu plano da semana: nome do módulo nos mini cards em até 2 linhas (não corta \"Homologação de Fornecedores\").",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\home_plano.php"
+   ]
+  }
+ ]
+}

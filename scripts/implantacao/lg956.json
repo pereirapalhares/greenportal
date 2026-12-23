@@ -1,0 +1,14 @@
+{
+ "lote": "lg956",
+ "descricao": "Bateria do assistente: reconhece o código ADM_DA_EMPRESA (com sublinhado) como ADM DA EMPRESA.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\api\\assistente_ia.php"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "lote": "lg976",
+ "descricao": "Pendências de NC iguais às do legado (aba Não Conformidade/Plano de Ação): migração 553 (vw_nc_pendencias_usuario) e Minhas pendências / plano da semana lendo essa regra; comparação da Luisa no relatório.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\MinhasPendencias.php",
+    "scripts\\aplicar-migracao-553-nc-pendencias-legado.php"
+   ]
+  },
+  {
+   "id": "m553",
+   "titulo": "Migração 553 — pendências de NC como no legado",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-553-nc-pendencias-legado.php"
+  }
+ ]
+}

@@ -127,8 +127,8 @@ foreach ($empresas as $banco => $emp) {
                 // aviso no portal quando o plano da semana fica pronto (02/12: só alertas; este alerta nunca vira e-mail — 343/435)
                 if ($tipo === 'SEMANAL' && $plano && (int)$plano['QTD'] > 0) {
                     $g = array_count_values(array_column((array)json_decode((string)$plano['ITENS'], true), 'grupo'));
-                    $msg = (int)$plano['QTD'] . ' pendência(s): ' . ($g['primeiro'] ?? 0) . ' para fazer primeiro, ' . ($g['semana'] ?? 0) . ' ao longo da semana, '
-                        . ($g['aguardando'] ?? 0) . ' esperando outra pessoa. Veja em Home › Meu plano da semana.';
+                    // 21/12/2026: sem as quantidades (ficavam diferentes da tela assim que as pendências mudavam)
+                    $msg = 'Suas pendências desta semana estão organizadas pelo prazo. Veja em Home › Meu plano da semana.';
                     $s = $pdo->prepare("CALL sp_alerta_criar(?, ?, ?, ?, 'USUARIO_LINK')");
                     $s->execute([$uid, 'Seu plano da semana está pronto', $msg, '/principal/home_plano.php?semana=' . (string)$plano['SEMANA']]);
                     $novo = (int)(($s->fetch(PDO::FETCH_ASSOC) ?: [])['codalerta'] ?? 0); while ($s->nextRowset()) {} $s->closeCursor();

@@ -1,0 +1,15 @@
+{
+ "lote": "lg955",
+ "descricao": "Bateria do assistente: gabaritos atualizados (sino, protocolo, renovar documento, NC) e 10 perguntas novas das mudanças de 18–20/12; ADM DA EMPRESA também pode rodar a bateria.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "database\\assistente_bateria.php",
+    "principal\\api\\assistente_ia.php"
+   ]
+  }
+ ]
+}

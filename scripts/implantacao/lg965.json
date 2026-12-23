@@ -1,0 +1,14 @@
+{
+ "lote": "lg965",
+ "descricao": "Meu plano da semana: mini cards por módulo em lista (ícone, nome inteiro, vencidas e a quantidade à direita).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\home_plano.php"
+   ]
+  }
+ ]
+}

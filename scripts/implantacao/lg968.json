@@ -1,0 +1,16 @@
+{
+ "lote": "lg968",
+ "descricao": "Minhas pendências, Alertas e Minhas ações: duplo clique (e o ícone Abrir) abre em popup, como o plano da semana e a Agenda.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\home_pendencias.php",
+    "principal\\home_alertas.php",
+    "principal\\minhas_acoes.php"
+   ]
+  }
+ ]
+}

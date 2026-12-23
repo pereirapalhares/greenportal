@@ -1,0 +1,33 @@
+{
+ "lote": "lg960",
+ "descricao": "Telas do dia a dia: Mais usadas no alto do menu, telas que abrem ao entrar (com o Sim da pessoa), sugestão quando há hábito; janela no menu do usuário — migração 549 e catálogo do assistente.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\TelasUsoService.php",
+    "principal\\api\\telas_uso.php",
+    "principal\\main.php",
+    "database\\511_assistente_funcionalidades.php",
+    "scripts\\aplicar-migracao-549-telas-dia-a-dia.php"
+   ]
+  },
+  {
+   "id": "m549",
+   "titulo": "Migração 549 — telas do dia a dia",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-549-telas-dia-a-dia.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "lote": "lg958",
+ "descricao": "Ajuda de Minhas ocorrências: abre só com as NCs não finalizadas (frase antiga \"inclusive as finalizadas\") — migração 547.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\aplicar-migracao-547-ajuda-minhas-ocorrencias.php"
+   ]
+  },
+  {
+   "id": "m547",
+   "titulo": "Migração 547 — ajuda de Minhas ocorrências",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-547-ajuda-minhas-ocorrencias.php"
+  }
+ ]
+}

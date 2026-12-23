@@ -1,0 +1,33 @@
+{
+ "lote": "lg952",
+ "descricao": "Decisões do reteste: NCs paradas há mais de 1 ano (legado) fora das telas de urgência, sem mexer nelas; fornecedores de teste da Crown inativados — migração 545.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\home_nao_conformidades.php",
+    "classes\\AuditorIso14001.php",
+    "classes\\DashboardIndicadores.php",
+    "database\\511_assistente_funcionalidades.php",
+    "scripts\\aplicar-migracao-545-nc-legado-e-testes.php"
+   ]
+  },
+  {
+   "id": "m545",
+   "titulo": "Migração 545 — legado de NC e testes",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-545-nc-legado-e-testes.php"
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": [
+    "--atualizar"
+   ]
+  }
+ ]
+}

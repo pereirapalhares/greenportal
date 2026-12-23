@@ -1,0 +1,16 @@
+{
+ "lote": "lg966",
+ "descricao": "Cards gerais dos dashboards (pessoal, gestor, empresa, Indicadores) menores: ícone à esquerda, número e texto em linha, linha de cards ajustada à largura.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\dashboard.php",
+    "principal\\dashboard_admin.php",
+    "principal\\dashboard_gestor.php"
+   ]
+  }
+ ]
+}

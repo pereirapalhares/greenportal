@@ -1,0 +1,39 @@
+{
+ "lote": "lg961",
+ "descricao": "Aviso de ASO ao fornecedor: resumo diário por fornecedor (alerta + e-mail pela regra dos alertas) para os usuários ligados ao fornecedor quando o ASO de um funcionário vence ou está a vencer — migração 550 (ligado na Atlas), serviço dos documentos da Homologação, textos PT/EN/ES e catálogo do assistente.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\AsoAviso.php",
+    "classes\\AlertaTextos.php",
+    "scripts\\homologacao-documentos-worker.php",
+    "database\\511_assistente_funcionalidades.php",
+    "scripts\\aplicar-migracao-550-aviso-aso-fornecedor.php"
+   ]
+  },
+  {
+   "id": "s550",
+   "titulo": "Migração 550 — simulação (contagens por empresa)",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-550-aviso-aso-fornecedor.php",
+   "args": ["--simular", "--ativar=gatlas_dbp"]
+  },
+  {
+   "id": "m550",
+   "titulo": "Migração 550 — aviso de ASO ao fornecedor (liga na Atlas)",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-550-aviso-aso-fornecedor.php",
+   "args": ["--ativar=gatlas_dbp"]
+  },
+  {
+   "id": "m511",
+   "titulo": "Catálogo do assistente",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-511-assistente-funcionalidades.php",
+   "args": ["--atualizar"]
+  }
+ ]
+}

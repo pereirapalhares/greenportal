@@ -15,7 +15,9 @@ declare(strict_types=1);
  *  3. CALL sp_fo_regras_documentos_aplicar(escopo, contagens, 1, 0) → aplica, grava histórico e log;
  *  (migração 348) reaplica a validade das integrações aprovadas pelo portal (sp_fo_integracao_reaplicar), caso o sincronismo traga uma data mais antiga;
  *  4. avisa em Home › Alertas o responsável de cada documento que mudou (empresa: foi para "Pendente com a empresa";
- *     fornecedor: foi para "Pendente com o fornecedor"), um alerta por responsável e escopo, só de fornecedores ativos.
+ *     fornecedor: foi para "Pendente com o fornecedor"), um alerta por responsável e escopo, só de fornecedores ativos;
+ *  5. (migração 550, 21/12/2026) resumo diário do ASO a vencer / vencido para os usuários do fornecedor (classes/AsoAviso.php),
+ *     uma vez por dia a partir das 7h, só nas empresas em que foi ligado.
  *
  * Uso: php scripts\homologacao-documentos-worker.php [--banco=gmodelo_dbp] [--ged=green_modelo] [--simular] [--sem-alertas]
  *   --simular     calcula e mostra o que mudaria, sem gravar (use antes da primeira execução);
@@ -26,6 +28,7 @@ require_once dirname(__DIR__) . '/classes/GreenPortalDatabase.php';
 require_once dirname(__DIR__) . '/classes/HomologacaoBancos.php';
 require_once dirname(__DIR__) . '/classes/GedStorageService.php';
 require_once dirname(__DIR__) . '/classes/IntegracaoFuncionario.php';
+require_once dirname(__DIR__) . '/classes/AsoAviso.php';
 
 $args = $argv ?? [];
 $simular = in_array('--simular', $args, true);
@@ -121,6 +124,8 @@ foreach ($bancos as $banco) {
         }
         // Migração 348: a integração aprovada pelo portal prevalece sobre a data mais antiga que o sincronismo trouxer do legado
         if (!$simular) { try { $info['integracoes_reaplicadas'] = IntegracaoFuncionario::reaplicar($pdo); } catch (Throwable $x) { $info['integracoes_reaplicadas'] = 'erro: ' . $x->getMessage(); } }
+        // Migração 550: aviso de ASO ao fornecedor (resumo do dia); erro aqui não interrompe o serviço
+        if (AsoAviso::disponivel($pdo)) { try { $info['aviso_aso'] = (new AsoAviso($pdo))->resumoDiario(false, $simular || $semAlertas); } catch (Throwable $x) { $info['aviso_aso'] = ['falha' => $x->getMessage()]; } }
         $info['status'] = $simular ? 'SIMULADO' : 'CONCLUIDA';
     } catch (Throwable $e) { $info['status'] = 'ERRO'; $info['erro'] = $e->getMessage(); }
     $saida['bancos'][$banco] = $info;

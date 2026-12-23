@@ -1,0 +1,8 @@
+{
+ "lote": "lg978",
+ "descricao": "Meu plano da semana: sai a faixa do topo (semana e números) e as abas de módulo aparecem sempre, com 0 e Nenhuma pendência; ajuda (migração 554).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes\\MinhasPendencias.php", "principal\\home_plano.php", "scripts\\aplicar-migracao-554-ajuda-plano-abas.php"]},
+  {"id": "m554", "titulo": "Migração 554 — ajuda das abas do plano", "grava": true, "script": "scripts/aplicar-migracao-554-ajuda-plano-abas.php"}
+ ]
+}

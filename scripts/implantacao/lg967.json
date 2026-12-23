@@ -1,0 +1,14 @@
+{
+ "lote": "lg967",
+ "descricao": "Home › Agenda: duplo clique (e o ícone Abrir) abre a tela da pendência em popup, como no plano da semana.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\eventos_agenda_universal.php"
+   ]
+  }
+ ]
+}

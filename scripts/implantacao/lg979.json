@@ -1,0 +1,8 @@
+{
+ "lote": "lg979",
+ "descricao": "Abas da Home: Gestão em menu, Minhas pendências pelo botão do plano, Minha equipe só com equipe, Agenda sem pendências, títulos iguais às abas, coluna Módulo, alerta do plano sem quantidades; ajuda (migração 555).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\home.php", "principal\\eventos.php", "principal\\home_pendencias.php", "principal\\dashboard.php", "principal\\dashboard_gestor.php", "principal\\dashboard_admin.php", "scripts\\plano-semana-worker.php", "scripts\\aplicar-migracao-555-ajuda-home-abas.php"]},
+  {"id": "m555", "titulo": "Migração 555 — ajuda das abas da Home", "grava": true, "script": "scripts/aplicar-migracao-555-ajuda-home-abas.php"}
+ ]
+}

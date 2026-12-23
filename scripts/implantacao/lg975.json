@@ -1,0 +1,14 @@
+{
+ "lote": "lg975",
+ "descricao": "Pendências de NC: motivo \"Sua vez: ...\" (com \"Esperando você\" o plano da semana as punha em Esperando outra pessoa).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "classes\\MinhasPendencias.php"
+   ]
+  }
+ ]
+}

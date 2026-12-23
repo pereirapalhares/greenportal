@@ -1,0 +1,20 @@
+{
+ "lote": "lg959",
+ "descricao": "Ajuda de Minhas ocorrências em inglês: troca a frase das NCs encerradas pela regra atual — migração 548.",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "scripts\\aplicar-migracao-548-ajuda-minhas-ocorrencias-en.php"
+   ]
+  },
+  {
+   "id": "m548",
+   "titulo": "Migração 548 — ajuda em inglês",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-548-ajuda-minhas-ocorrencias-en.php"
+  }
+ ]
+}
