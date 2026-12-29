@@ -1,0 +1,8 @@
+{
+ "lote": "lg1073",
+ "descricao": "Barra de etapas do Requisito legal revisada: 'Lei recebida e validada' numa etapa só; 'Padrão analisado' no popup do Padrão (tabela requisito_padrao_analisado); motivos nas etapas (falta evidência, sem licença vinculada, sem plano); Situação aberta com o campo da etapa destacado; 'Data de Vencimento' vira 'Próxima avaliação'; ajuda (migração 577).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\main.php", "principal\\api\\fluxo_etapas.php", "principal\\api\\requisito_padrao.php", "classes\\ModuloLegalSituacaoGrid.php", "classes\\ModuloLegalRequisitosGrid.php", "scripts\\aplicar-migracao-577-requisito-etapas.php"]},
+  {"id": "m577", "titulo": "Migração 577 — etapas do Requisito legal", "grava": true, "script": "scripts/aplicar-migracao-577-requisito-etapas.php"}
+ ]
+}

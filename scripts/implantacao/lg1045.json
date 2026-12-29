@@ -1,0 +1,8 @@
+{
+ "lote": "lg1045",
+ "descricao": "Diagnóstico (só leitura): data de criação das ações do plano de NC diferente entre o greenportal e o legado (usada na Data de resposta e no Prazo do fornecedor).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-nc-data-criacao-plano.php"]},
+  {"id": "diag", "titulo": "Data de criação das ações do plano", "grava": true, "script": "scripts/diagnostico-nc-data-criacao-plano.php"}
+ ]
+}

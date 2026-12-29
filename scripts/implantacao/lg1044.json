@@ -1,0 +1,8 @@
+{
+ "lote": "lg1044",
+ "descricao": "Não Conformidades › Ocorrencias por fornecedor: Prazo(Em dias) e Data de resposta do fornecedor calculados como no legado (primeira ação do plano de ação) e ajuda atualizada; conferência com o legado e dos vínculos lista × categoria (migração 568, de novo).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-568-nc-telas-legado-etapa1.php"]},
+  {"id": "m568", "titulo": "Migração 568 — prazo e resposta do fornecedor como no legado", "grava": true, "script": "scripts/aplicar-migracao-568-nc-telas-legado-etapa1.php"}
+ ]
+}

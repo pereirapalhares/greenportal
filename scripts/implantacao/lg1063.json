@@ -1,0 +1,8 @@
+{
+ "lote": "lg1063",
+ "descricao": "Meu plano da semana: totais em cards (Todas e um por módulo, com as vencidas); dois cliques num card abrem o grid em popup filtrado pelo módulo; ajuda atualizada (migração 576).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\home_plano.php", "scripts\\aplicar-migracao-576-ajuda-plano-cards.php"]},
+  {"id": "m576", "titulo": "Migração 576 — ajuda do Meu plano da semana", "grava": true, "script": "scripts/aplicar-migracao-576-ajuda-plano-cards.php"}
+ ]
+}

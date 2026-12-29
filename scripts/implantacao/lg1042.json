@@ -1,0 +1,8 @@
+{
+ "lote": "lg1042",
+ "descricao": "Diagnóstico (só leitura): definição no legado do Relatório de NC Clientes e do Relatório AT, menu de NC do greenportal, views e tabelas de cliente/fornecedor e categorias da Crown — para a etapa 1 da adaptação ao legado.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-nc-etapa1-legado.php"]},
+  {"id": "diag", "titulo": "Etapa 1 — legado e greenportal", "grava": true, "script": "scripts/diagnostico-nc-etapa1-legado.php"}
+ ]
+}

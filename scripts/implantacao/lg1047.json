@@ -1,0 +1,8 @@
+{
+ "lote": "lg1047",
+ "descricao": "Sincronismo legado → greenportal: as colunas com padrão CURRENT_TIMESTAMP passam a vir do legado (só as calculadas ficam de fora); sincronismo da Crown para trazer a data de criação das ações do plano de NC e a data de alteração das licenças (migração 569).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\sincronizar-fo-legado.php", "scripts\\aplicar-migracao-569-sinc-datas-padrao.php"]},
+  {"id": "m569", "titulo": "Migração 569 — datas do legado no sincronismo (Crown)", "grava": true, "script": "scripts/aplicar-migracao-569-sinc-datas-padrao.php", "tempo_max": 3000}
+ ]
+}

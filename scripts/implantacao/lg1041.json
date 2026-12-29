@@ -1,0 +1,8 @@
+{
+ "lote": "lg1041",
+ "descricao": "Diagnóstico (só leitura): menu de Não Conformidades do legado (estrutura, nomes e endereços) e colunas de fornecedor/cliente das ocorrências, para recriar as transações do legado no greenportal.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-nc-menu-legado.php"]},
+  {"id": "diag", "titulo": "Menu de NC do legado", "grava": true, "script": "scripts/diagnostico-nc-menu-legado.php"}
+ ]
+}

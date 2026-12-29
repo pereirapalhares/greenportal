@@ -1,0 +1,8 @@
+{
+ "lote": "lg1052",
+ "descricao": "Menu de Não Conformidades organizado como no legado: pasta Nova Ocorrência (da Empresa, do Fornecedor, do Cliente, Planejamento, Acidente/Incidente), Minhas Ocorrências NC e Lista Geral de Ocorrências com o nome do legado, a Nova ocorrência de assistência técnica fora do menu (é a Nova ocorrência AT) e os Alterar … na pasta Alterações do sistema anterior (migração 572).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes\\MenuService.php", "scripts\\aplicar-migracao-572-nc-menu-legado.php"]},
+  {"id": "m572", "titulo": "Migração 572 — menu de Não Conformidades como no legado", "grava": true, "script": "scripts/aplicar-migracao-572-nc-menu-legado.php"}
+ ]
+}

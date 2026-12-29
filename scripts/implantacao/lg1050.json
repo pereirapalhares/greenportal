@@ -1,0 +1,8 @@
+{
+ "lote": "lg1050",
+ "descricao": "Não Conformidades › Estatísticas mais rápida: as situações comparam a etapa gravada (sem chamar fn_nc_etapa nove vezes por linha) e as listas de filtro deixam de recalcular a view (migração 570, de novo).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\naoconformidades_estatisticas.php", "scripts\\aplicar-migracao-570-nc-estatisticas-legado.php"]},
+  {"id": "m570", "titulo": "Migração 570 — Estatísticas mais rápida", "grava": true, "script": "scripts/aplicar-migracao-570-nc-estatisticas-legado.php"}
+ ]
+}

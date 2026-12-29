@@ -1,0 +1,8 @@
+{
+ "lote": "lg1040",
+ "descricao": "Ajuda do Dashboard pessoal em cartões (migração 567).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-567-dashboard-cartoes-ajuda.php"]},
+  {"id": "m567", "titulo": "Migração 567 — ajuda do Dashboard pessoal em cartões", "grava": true, "script": "scripts/aplicar-migracao-567-dashboard-cartoes-ajuda.php"}
+ ]
+}

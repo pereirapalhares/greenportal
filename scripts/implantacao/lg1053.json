@@ -1,0 +1,8 @@
+{
+ "lote": "lg1053",
+ "descricao": "Não Conformidades: Administração como no legado (pastas Administração NC, Administração NC Clientes e Administração NC Fornecedores na raiz, itens com o nome do legado), Lista de Ocorrências e Ocorrencias por etapa fora do menu, e Transferência de responsabilidades refeita no padrão do grid (De nos filtros, Transferir com popup, Transferência geral para os itens do sistema anterior) (migração 573).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes\\NaoConformidadeTextos.php", "classes\\NaoConformidadeMenus.php", "classes\\NaoConformidadeAdministracao.php", "classes\\NaoConformidadeCadastros.php", "principal\\naoconformidades_transferencia.php", "scripts\\aplicar-migracao-573-nc-administracao-legado.php"]},
+  {"id": "m573", "titulo": "Migração 573 — Administração de NC como no legado", "grava": true, "script": "scripts/aplicar-migracao-573-nc-administracao-legado.php"}
+ ]
+}

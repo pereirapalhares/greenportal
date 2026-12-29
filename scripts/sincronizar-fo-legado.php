@@ -399,7 +399,10 @@ function colunas(PDO $pdo, string $db, string $t): array
 {
     $out = [];
     foreach (linhas($pdo, "SELECT COLUMN_NAME, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION", [$db, $t]) as $c) {
-        if (stripos((string)$c['EXTRA'], 'GENERATED') === false) $out[strtolower($c['COLUMN_NAME'])] = $c['COLUMN_NAME'];
+        // 29/12/2026 (migração 569): só as colunas CALCULADAS ficam de fora (VIRTUAL/STORED GENERATED). O MySQL 8 também marca
+        // DEFAULT_GENERATED a coluna comum com padrão CURRENT_TIMESTAMP, e ela ficava de fora: o greenportal guardava a hora da
+        // inclusão pelo sincronismo, não a do legado (ex.: nc_planodeacao.data_de_criacao da Crown).
+        if (!preg_match('/\b(VIRTUAL|STORED) GENERATED\b/i', (string)$c['EXTRA'])) $out[strtolower($c['COLUMN_NAME'])] = $c['COLUMN_NAME'];
     }
     return $out;
 }

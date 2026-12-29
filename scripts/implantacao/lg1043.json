@@ -1,0 +1,8 @@
+{
+ "lote": "lg1043",
+ "descricao": "Não Conformidades — etapa 1 da adaptação ao legado: Ocorrencias por fornecedor, Ocorrencias por cliente, pasta Clientes não conformidades com o Relatorio de Não conformidades Clientes e o cadastro Categorias (views, menus, permissões, proteção da categoria Fornecedores e ajuda PT/EN/ES — migração 568).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes\\NaoConformidadeListasLegado.php", "classes\\NaoConformidadeCadastros.php", "classes\\SincronismoLegado.php", "principal\\naoconformidades_ocorrenciasporfornecedor.php", "principal\\naoconformidades_ocorrenciasporcliente.php", "principal\\naoconformidades_relatorioclientes.php", "principal\\naoconformidades_cadcategorias.php", "scripts\\aplicar-migracao-568-nc-telas-legado-etapa1.php"]},
+  {"id": "m568", "titulo": "Migração 568 — telas do legado de NC (etapa 1)", "grava": true, "script": "scripts/aplicar-migracao-568-nc-telas-legado-etapa1.php"}
+ ]
+}

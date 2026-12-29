@@ -1,0 +1,8 @@
+{
+ "lote": "lg1051",
+ "descricao": "Não Conformidades — etapas 3 e 4 da adaptação ao legado: Relatório AT e os atalhos com o nome do legado (pastas Planejamentos e Assistência Técnica, Nova/Minhas PL, AT e Cliente, Solicitações, Minha solicitações, Lista de Ocorrências, Ocorrencias por etapa e as telas Alterar …, que abrem a Correção com o campo destacado) — migração 571.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes\\NaoConformidadeListasLegado.php", "principal\\naoconformidades_relatorioat.php", "principal\\naoconformidades_correcao.php", "scripts\\aplicar-migracao-571-nc-atalhos-legado.php"]},
+  {"id": "m571", "titulo": "Migração 571 — Relatório AT e atalhos do legado", "grava": true, "script": "scripts/aplicar-migracao-571-nc-atalhos-legado.php"}
+ ]
+}

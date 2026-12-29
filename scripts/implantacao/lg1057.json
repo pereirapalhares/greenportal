@@ -1,0 +1,8 @@
+{
+ "lote": "lg1057",
+ "descricao": "Tema Clássico também para quem tinha escolhido Marinho ou Verde no Layout (menos ADMINISTRADOR) (migração 575).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-575-tema-classico-escolhas.php"]},
+  {"id": "m575", "titulo": "Migração 575 — escolhas pessoais para o tema Clássico", "grava": true, "script": "scripts/aplicar-migracao-575-tema-classico-escolhas.php"}
+ ]
+}

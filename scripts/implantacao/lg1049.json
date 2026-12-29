@@ -1,0 +1,8 @@
+{
+ "lote": "lg1049",
+ "descricao": "Não Conformidades — etapa 2 da adaptação ao legado: Estatísticas (as 10 situações da árvore do legado), Consolidação das Estatísticas (Fase de Solução do Problema, Área, Classificação, Tipo, Origem e Sistema de Gestão, com barras e pizza) e Indicadores de não conformidades (Ano × Origem × Etapa) — views, menus, permissões e ajuda (migração 570).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\naoconformidades_estatisticas.php", "principal\\naoconformidades_consolidacao.php", "principal\\naoconformidades_indicadores.php", "scripts\\aplicar-migracao-570-nc-estatisticas-legado.php"]},
+  {"id": "m570", "titulo": "Migração 570 — Estatísticas, Consolidação e Indicadores", "grava": true, "script": "scripts/aplicar-migracao-570-nc-estatisticas-legado.php"}
+ ]
+}

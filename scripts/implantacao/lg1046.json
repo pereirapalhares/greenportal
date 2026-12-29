@@ -1,0 +1,8 @@
+{
+ "lote": "lg1046",
+ "descricao": "Diagnóstico (só leitura): colunas com padrão CURRENT_TIMESTAMP que o sincronismo do legado está deixando de fora (marcadas DEFAULT_GENERATED pelo MySQL), por empresa e na legislação central.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-sinc-colunas-default.php"]},
+  {"id": "diag", "titulo": "Colunas que o sincronismo deixa de fora", "grava": true, "script": "scripts/diagnostico-sinc-colunas-default.php", "tempo_max": 900}
+ ]
+}

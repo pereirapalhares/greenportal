@@ -1,0 +1,8 @@
+{
+ "lote": "lg1056",
+ "descricao": "Tema Clássico (sistema anterior): cabeçalho azul-claro com os links Sair | Ajuda | Chat | Avisos | Pendências | Busca, menu em árvore com pastas, abas azul-claras, rodapé fino e telas em Verdana 11 azul e branco; opção no Layout e padrão das empresas e dos usuários migrados (migração 574).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\main.php", "principal\\setup_layout.php", "principal\\seguranca_usuario_preferencias.php", "classes\\PaginaSimples.php", "classes\\UsuarioContaService.php", "components\\pagina_padrao.php", "scripts\\aplicar-migracao-574-tema-classico.php"]},
+  {"id": "m574", "titulo": "Migração 574 — tema Clássico como padrão", "grava": true, "script": "scripts/aplicar-migracao-574-tema-classico.php"}
+ ]
+}
