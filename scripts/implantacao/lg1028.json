@@ -1,0 +1,8 @@
+{
+ "lote": "lg1028",
+ "descricao": "Relatório de pendencias mais rápido (migração 563): filtros pela etapa gravada, ações a partir das NCs abertas, índice em usuarios; só troca a consulta se der o mesmo total e for mais rápida. Na Crown, compara com a tabela do legado (só leitura).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-563-nc-relatorio-pendencias-rapido.php"]},
+  {"id": "m563", "titulo": "Migração 563 — Relatório de pendencias mais rápido e comparação com o legado", "grava": true, "script": "scripts/aplicar-migracao-563-nc-relatorio-pendencias-rapido.php"}
+ ]
+}

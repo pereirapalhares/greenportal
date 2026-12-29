@@ -1,0 +1,8 @@
+{
+ "lote": "lg1026",
+ "descricao": "Diagnóstico (só leitura) para o Relatório de pendencias: tabelas dos planos de ação, legislação, acesso por unidade, perfis, menus de NC e tempo da consulta ao vivo.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-relatorio-pendencias.php"]},
+  {"id": "d1", "titulo": "Estrutura para o Relatório de pendencias", "grava": true, "script": "scripts/diagnostico-relatorio-pendencias.php"}
+ ]
+}

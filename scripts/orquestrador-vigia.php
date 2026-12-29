@@ -17,6 +17,8 @@ declare(strict_types=1);
  * Os alertas viram e-mail pelo serviço de E-mail (trilha 2); se a trilha 2 estiver parada, ficam no sino do portal, e o
  * ADMINISTRADOR também vê o aviso em vermelho ao abrir o portal (components/aviso_servicos.php).
  *
+ *   1b. (28/12/2026) grava todas as tarefas das pastas raiz, GreenSolutions, GreenPortal e MySQL (sp_orq_tarefas_windows_gravar), mostradas na aba
+ *       Tarefas do Windows de Administração › Serviços.
  * Uso: php scripts\orquestrador-vigia.php [--detalhes]
  */
 
@@ -64,6 +66,18 @@ try {
         $resumo['tarefas'][$nome] = $estado;
     }
 } catch (Throwable $e) { $notas[] = 'Agendador: ' . $e->getMessage(); }
+
+// 1b. 28/12/2026 (Administração › Serviços › Tarefas do Windows): todas as tarefas das pastas do greenportal, do legado e do MySQL
+//     (só leitura). Sem a migração 565 (sp_orq_tarefas_windows_gravar) não faz nada.
+try {
+    $tem565 = (int)($u->query("SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME = 'sp_orq_tarefas_windows_gravar'")->fetchColumn()) > 0;
+    if ($tem565) {
+        $todas = AgendadorWindows::todas();
+        if ($todas['tarefas'] || !$todas['erros']) $call('CALL sp_orq_tarefas_windows_gravar(?, ?)', [json_encode($todas['tarefas'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), $todas['erros'] ? mb_substr(implode(' | ', $todas['erros']), 0, 900) : null]);
+        $resumo['tarefas_windows'] = count($todas['tarefas']);
+        foreach ($todas['erros'] as $x) $notas[] = 'Agendador (todas): ' . $x;
+    }
+} catch (Throwable $e) { $notas[] = 'Agendador (todas): ' . $e->getMessage(); }
 
 // 2. Empresas suspensas pelo disjuntor (WindowsServiceRuntime::disjuntor)
 $atuais = [];      // chave => true (o que está aberto agora)

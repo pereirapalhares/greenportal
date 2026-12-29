@@ -1,0 +1,8 @@
+{
+ "lote": "lg1027",
+ "descricao": "Não Conformidades › Relatório de pendencias (igual ao legado, ao vivo): views vw_nc_relatorio_pendencias e _acesso, menu depois da Lista geral, permissões dos perfis da Lista geral, ajuda PT/EN/ES (migração 562) e cores do legado nos ícones.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\naoconformidades_relatoriopendencias.php", "principal\\main.php", "scripts\\aplicar-migracao-562-nc-relatorio-pendencias.php"]},
+  {"id": "m562", "titulo": "Migração 562 — Relatório de pendencias (views, menu, permissões e ajuda)", "grava": true, "script": "scripts/aplicar-migracao-562-nc-relatorio-pendencias.php"}
+ ]
+}

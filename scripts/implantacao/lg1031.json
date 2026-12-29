@@ -1,0 +1,24 @@
+{
+ "lote": "lg1031",
+ "descricao": "Administração › Serviços em abas (Orquestrador, Tarefas do Windows, Histórico) com grids no padrão; vigia passa a ler todas as tarefas do Agendador (só leitura); 3 problemas novos no vigia e pendência dos ADMINISTRADORES (migração 565).",
+ "passos": [
+  {
+   "id": "lint",
+   "titulo": "Sintaxe",
+   "tipo": "lint",
+   "arquivos": [
+    "principal\\servicos.php",
+    "classes\\AgendadorWindows.php",
+    "classes\\MinhasPendencias.php",
+    "scripts\\orquestrador-vigia.php",
+    "scripts\\aplicar-migracao-565-servicos-abas.php"
+   ]
+  },
+  {
+   "id": "m565",
+   "titulo": "Migração 565 — tarefas do Windows, problemas novos do vigia e ajuda da tela Serviços",
+   "grava": true,
+   "script": "scripts/aplicar-migracao-565-servicos-abas.php"
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "lote": "lg1032",
+ "descricao": "Ajuda da tela Administração › Serviços (migração 566): a 565 não encontrou a ajuda da transação servicos; cria em PT/EN/ES. Mostra também a última coleta das tarefas do Windows.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-566-servicos-ajuda.php"]},
+  {"id": "m566", "titulo": "Migração 566 — ajuda da tela Serviços", "grava": true, "script": "scripts/aplicar-migracao-566-servicos-ajuda.php"}
+ ]
+}

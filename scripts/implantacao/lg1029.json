@@ -1,0 +1,8 @@
+{
+ "lote": "lg1029",
+ "descricao": "Relatório de pendencias gerado 1 vez por dia, como no legado (migração 564): tabela pronta, procedure de geração, serviço diário no orquestrador às 01:30, 'Data da ultima atualização' na tela e ajuda.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\naoconformidades_relatoriopendencias.php", "scripts\\aplicar-migracao-564-nc-relatorio-pendencias-diario.php", "scripts\\nc-relatorio-pendencias-worker.php"]},
+  {"id": "m564", "titulo": "Migração 564 — Relatório de pendencias diário (tabela, procedure, orquestrador e ajuda)", "grava": true, "script": "scripts/aplicar-migracao-564-nc-relatorio-pendencias-diario.php"}
+ ]
+}
