@@ -1,0 +1,8 @@
+{
+ "lote": "lg1101",
+ "descricao": "Correções P1–P9 do teste de CRUD da Homologação (código no ar desde o lg1100): ajuda PT/EN/ES de Responsáveis e avisos (Excluir confirma e grava na hora; Salvar confirma) e dos Documentos do fornecedor (Excluir na confirmação padrão) — migração 585. Junto: o aviso de uma tentativa anterior some ao salvar de novo.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-585-homologacao-ajuda-correcoes.php", "classes\\ManutencaoLegalCadastroGrid.php"]},
+  {"id": "m585", "titulo": "Migração 585 — ajudas", "grava": true, "script": "scripts/aplicar-migracao-585-homologacao-ajuda-correcoes.php"}
+ ]
+}

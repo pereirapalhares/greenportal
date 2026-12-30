@@ -1,0 +1,8 @@
+{
+ "lote": "lg1108",
+ "descricao": "Decisão do usuário (2º teste da Homologação): as procedures de leitura passam a devolver até 20000 linhas em vez de 1000 (Integração e listas de Responsável completas) — migração 587, em todas as empresas.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-587-limite-leitura-20000.php"]},
+  {"id": "m587", "titulo": "Migração 587 — teto de leitura 20000", "grava": true, "script": "scripts/aplicar-migracao-587-limite-leitura-20000.php"}
+ ]
+}

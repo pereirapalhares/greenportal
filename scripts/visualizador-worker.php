@@ -7,7 +7,9 @@ declare(strict_types=1);
  * A tela (visualizador_arquivo.php) e a API do GED apenas pedem a conversão na fila do banco universal
  * (visualizador_conversao, migração 287); este serviço pega os pedidos e grava o resultado em storage/runtime/visualizador:
  *   Word, PowerPoint, RTF, ODF, Visio, Publisher, TIFF...  -> PDF   (LibreOffice, perfil próprio)
- *   Excel / ODS / Numbers                                   -> HTML  (LibreOffice "HTML (StarCalc)", todas as abas)
+ *   Excel / ODS / Numbers                                   -> PDF   (LibreOffice via scripts/visualizador_planilha_pdf.py, com o
+ *                                                                     Python do LibreOffice; abas ocultas fora; aba sem escala = ajustar à
+ *                                                                     largura; se falhar, conversão simples do LibreOffice). Até 29/12: HTML.
  *   DWG                                                     -> DXF (ODA File Converter) -> PDF (Python + ezdxf, scripts/dxf_para_pdf.py)
  *   DXF                                                     -> PDF (Python + ezdxf)
  * Cada execução atende a fila por até ~50 segundos e termina; a próxima começa no minuto seguinte (uma por vez: trava em
@@ -164,6 +166,28 @@ function vw_libreoffice(string $entrada, string $alvo, string $pasta): string
     return $gerado;
 }
 
+/**
+ * Planilha -> PDF (30/12/2026): script UNO com o Python que vem no LibreOffice (program\python.exe), para tirar as abas
+ * ocultas e ajustar à largura as abas sem escala de impressão. Se o script falhar, usa a conversão simples do LibreOffice.
+ */
+function vw_planilha_pdf(string $entrada, string $pasta): string
+{
+    global $runtime, $raiz, $windows;
+    $soffice = vw_soffice();
+    if ($soffice === null) throw new RuntimeException('LibreOffice não encontrado (GREEN_LIBREOFFICE).');
+    $pyLo = dirname($soffice) . DIRECTORY_SEPARATOR . ($windows ? 'python.exe' : 'python');
+    if (!is_file($pyLo) && !$windows) $pyLo = '/usr/bin/python3';
+    if (is_file($pyLo)) {
+        $perfil = $runtime . DIRECTORY_SEPARATOR . 'lo-planilha';
+        if (!is_dir($perfil)) @mkdir($perfil, 0770, true);
+        $pdf = $pasta . DIRECTORY_SEPARATOR . 'planilha.pdf';
+        $r = vw_executar([$pyLo, $raiz . DIRECTORY_SEPARATOR . 'scripts' . DIRECTORY_SEPARATOR . 'visualizador_planilha_pdf.py', $soffice, $perfil, $entrada, $pdf], 240, $pasta, ['PYTHONIOENCODING' => 'utf-8']);
+        if ($r['codigo'] === 0 && is_file($pdf) && filesize($pdf) > 0) return $pdf;
+        vw_log('AVISO planilha: script falhou, usando a conversão simples | ' . vw_resumo_erro($r, 'visualizador_planilha_pdf.py'));
+    } else vw_log('AVISO planilha: Python do LibreOffice não encontrado (' . $pyLo . '), usando a conversão simples');
+    return vw_libreoffice($entrada, 'pdf', $pasta);
+}
+
 /** DWG -> DXF pelo ODA File Converter. */
 function vw_oda_dxf(string $entrada, string $pasta): string
 {
@@ -208,6 +232,7 @@ function vw_converter(string $origem, string $extensao, string $alvo, string $pa
     if (!@copy($origem, $entrada)) throw new RuntimeException('Não foi possível copiar o arquivo de origem.');
     if ($extensao === 'dwg') return vw_dxf_pdf(vw_oda_dxf($entrada, $pasta), $pasta);
     if ($extensao === 'dxf') return vw_dxf_pdf($entrada, $pasta);
+    if (in_array($extensao, VisualizadorPrevia::PLANILHA, true) && $alvo === 'pdf') return vw_planilha_pdf($entrada, $pasta);
     return vw_libreoffice($entrada, $alvo, $pasta);
 }
 

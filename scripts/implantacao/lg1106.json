@@ -1,0 +1,9 @@
+{
+ "lote": "lg1106",
+ "descricao": "Crown: diagnóstico (só leitura) do 2º teste visual da Homologação e limpeza dos registros TESTE GREENPORTAL desse teste (fornecedor 699 com funcionário, documentos e auditoria; backup em storage/backups). Diagnóstico: teto de 1.000 linhas do sp_crud_select (Integração de funcionários), código do plano de ação que caiu numa pasta antiga do GED legado, STATUS do plano e valores do nível de serviço.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-homologacao-teste-2.php", "scripts\\crown-apagar-teste-homologacao.php"]},
+  {"id": "diag", "titulo": "Diagnóstico do 2º teste", "grava": true, "script": "scripts/diagnostico-homologacao-teste-2.php"},
+  {"id": "apagar", "titulo": "Registros do 2º teste", "grava": true, "script": "scripts/crown-apagar-teste-homologacao.php"}
+ ]
+}

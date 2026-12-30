@@ -1,0 +1,9 @@
+{
+ "lote": "lg1109",
+ "descricao": "Ajuda PT/EN/ES da aba Auditoria de homologação (migração 588) e diagnóstico só de leitura do tempo da tela Integração de funcionários (~15 s na Crown), para decidir a leitura por página no servidor.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-588-ajuda-auditoria-homologacao.php", "scripts\\diagnostico-integracao-desempenho.php"]},
+  {"id": "m588", "titulo": "Migração 588 — ajuda da Auditoria", "grava": true, "script": "scripts/aplicar-migracao-588-ajuda-auditoria-homologacao.php"},
+  {"id": "diag", "titulo": "Diagnóstico — tempo da Integração", "script": "scripts/diagnostico-integracao-desempenho.php", "opcional": true}
+ ]
+}

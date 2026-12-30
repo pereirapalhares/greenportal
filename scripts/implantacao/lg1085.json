@@ -1,0 +1,8 @@
+{
+ "lote": "lg1085",
+ "descricao": "Homologação de Fornecedores igual ao legado (Nathalia): Fornecedores desativados, Histórico de alterações de documentos, Tipos e Critérios dos fornecedores liberados para os perfis que os têm no legado; menu com as pastas e nomes do legado (Cadastro de Critérios de Funcionários, Cadastro de Fornecedor com Dados Básicos, Relatórios Gerenciais Homologação com os 8 relatórios, Estatísticas); Gestão de Funcionários com as colunas do legado, Unidade e Razão Social só leitura e sem Novo/Duplicar/Excluir; Critérios e Treinamentos do funcionário com as colunas e nomes do legado, sem Novo (migração 580).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes\\HomologacaoFornecedorFuncionarioRelacionamentoGrid.php", "principal\\homologacaofornecedor_funcionario.php", "scripts\\aplicar-migracao-580-homologacao-legado.php"]},
+  {"id": "m580", "titulo": "Migração 580 — permissões, menu, views e nomes do legado", "grava": true, "script": "scripts/aplicar-migracao-580-homologacao-legado.php"}
+ ]
+}

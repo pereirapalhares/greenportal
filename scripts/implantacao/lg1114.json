@@ -1,0 +1,8 @@
+{
+ "lote": "lg1114",
+ "descricao": "Diagnóstico só de leitura da carga do servidor (CPU 84% e 962 MB livres às 18:55, sem LibreOffice travado): quais programas usam mais CPU e memória em 5 s, e consultas/transações longas no MySQL.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-servidor-carga.php"]},
+  {"id": "diag", "titulo": "Diagnóstico — carga do servidor", "script": "scripts/diagnostico-servidor-carga.php", "opcional": true}
+ ]
+}

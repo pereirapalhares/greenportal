@@ -1,0 +1,9 @@
+{
+ "lote": "lg1113",
+ "descricao": "Lentidão da conversão (visualizador) e do servidor desde ~17:55: (1) orquestrador não cai mais quando um serviço passa do tempo sem escrever no log (fread de 0 bytes); (2) migração 589 — sp_crud_select e cópias recriadas pela 587 voltam à collation de criação das outras procedures (erro 1267 em Requisitos legais às 18:32); (3) diagnóstico só de leitura dos processos do LibreOffice, Python e PHP, memória e CPU.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\orquestrador.php", "scripts\\aplicar-migracao-589-procedures-collation.php", "scripts\\diagnostico-libreoffice-processos.php"]},
+  {"id": "m589", "titulo": "Migração 589 — collation das procedures de leitura", "grava": true, "script": "scripts/aplicar-migracao-589-procedures-collation.php"},
+  {"id": "diag", "titulo": "Diagnóstico — processos do servidor", "script": "scripts/diagnostico-libreoffice-processos.php", "opcional": true}
+ ]
+}

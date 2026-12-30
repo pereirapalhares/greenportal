@@ -1,0 +1,8 @@
+{
+ "lote": "lg1076",
+ "descricao": "Não Conformidades › Relatórios com IA (fase 1): o usuário pede o relatório ou gráfico em palavras, a IA devolve só a receita e o sistema monta o resultado nas mesmas views e com o mesmo acesso das telas; Entendi + etiquetas de como foi lido; ajuste em conversa; Meus relatórios (salvar, compartilhar, Excel). Só ADM DA EMPRESA, GESTORES e ADMINISTRADOR (migração 578).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes\\RelatorioIA.php", "classes\\IaTaximetro.php", "principal\\api\\relatorio_ia.php", "principal\\naoconformidades_relatorios_ia.php", "scripts\\aplicar-migracao-578-relatorios-ia.php"]},
+  {"id": "m578", "titulo": "Migração 578 — Relatórios com IA (tabela, menu, permissões e ajuda)", "grava": true, "script": "scripts/aplicar-migracao-578-relatorios-ia.php"}
+ ]
+}

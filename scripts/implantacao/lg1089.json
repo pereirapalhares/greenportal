@@ -1,0 +1,8 @@
+{
+ "lote": "lg1089",
+ "descricao": "Responsáveis e avisos (todos os módulos, revisão da Homologação) no padrão do grid: duplo clique abre a ficha da regra em popup com a origem no cabeçalho, Buscar no grid e 'Salvo com sucesso'; ficha do registro mostra Usuário ou Grupo conforme o Destino e todas as caixas de Avisos (ficha-registro.js v17); ajuda atualizada (migração 582).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\responsaveis_regras.php", "classes\\ManutencaoLegalCadastroGrid.php", "scripts\\aplicar-migracao-582-responsaveis-ajuda-grid.php"]},
+  {"id": "m582", "titulo": "Migração 582 — ajuda de Responsáveis e avisos", "grava": true, "script": "scripts/aplicar-migracao-582-responsaveis-ajuda-grid.php"}
+ ]
+}

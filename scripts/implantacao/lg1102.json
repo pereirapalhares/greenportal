@@ -1,0 +1,8 @@
+{
+ "lote": "lg1102",
+ "descricao": "Diagnóstico (só leitura, Crown): critérios e treinamentos de funcionários que aparecem como 'Sim' (Atende o critério? / Treinamento realizado?) no greenportal sem 'Sim' no legado — efeito das listas Sim/Não sem opção vazia corrigidas no lg1099.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-atende-sim-legado.php"]},
+  {"id": "diag", "titulo": "Atende = Sim sem Sim no legado", "grava": true, "script": "scripts/diagnostico-atende-sim-legado.php"}
+ ]
+}

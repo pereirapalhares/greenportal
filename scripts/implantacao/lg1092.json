@@ -1,0 +1,8 @@
+{
+ "lote": "lg1092",
+ "descricao": "Gestão de Fornecedores: caixa 'Fornecedores desativados' ao lado da busca (marcada, lista os desativados, com a permissão da Gestão de Fornecedores); o menu Gestão de Fornecedores desativados sai do menu; ajuda atualizada (migração 583).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["principal\\homologacaofornecedor_fornecedor.php", "scripts\\aplicar-migracao-583-fornecedores-desativados-caixa.php"]},
+  {"id": "m583", "titulo": "Migração 583 — menu Fornecedores desativados e ajuda", "grava": true, "script": "scripts/aplicar-migracao-583-fornecedores-desativados-caixa.php"}
+ ]
+}

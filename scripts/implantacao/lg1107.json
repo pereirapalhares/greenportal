@@ -1,0 +1,8 @@
+{
+ "lote": "lg1107",
+ "descricao": "Correções do 2º teste visual da Homologação (código no ar com o commit): Auditoria com Tipos só leitura e nome do tipo; Plano de ação com Status numérico como no legado; ficha do funcionário sem o código do fornecedor e cabeçalho com o fornecedor; Responsabilidades e cronograma sem códigos internos no título; botões Salvar/Excluir do evento só com ícone; histórico aberto dos Relatórios diz de onde vem. Ajuda PT/EN/ES — migração 586.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-586-homologacao-ajuda-teste2.php", "classes\\HomologacaoFornecedorRelacionamentoGrid.php", "classes\\ManutencaoLegalCadastroGrid.php", "principal\\homologacaofornecedor_funcionario.php", "principal\\fornecedor_responsabilidades.php", "principal\\funcionario_responsabilidades.php", "principal\\eventos.php", "principal\\homologacaofornecedores_relatorios.php"]},
+  {"id": "m586", "titulo": "Migração 586 — ajudas", "grava": true, "script": "scripts/aplicar-migracao-586-homologacao-ajuda-teste2.php"}
+ ]
+}

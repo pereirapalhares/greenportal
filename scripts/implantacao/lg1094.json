@@ -1,0 +1,8 @@
+{
+ "lote": "lg1094",
+ "descricao": "Diagnóstico (só leitura): inclusão de fornecedor recusada por 'Responsável pela Integração não encontrado' na Gestão de Fornecedores.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-referencia-responsavel-fornecedor.php"]},
+  {"id": "diag", "titulo": "Referência do responsável", "grava": true, "script": "scripts/diagnostico-referencia-responsavel-fornecedor.php"}
+ ]
+}

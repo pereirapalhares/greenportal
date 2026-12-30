@@ -1,0 +1,8 @@
+{
+ "lote": "lg1093",
+ "descricao": "Homologação de Fornecedores: o item Dados Básicos (pasta Cadastro de Fornecedor), que abre a mesma tela da Gestão de Fornecedores, passa a se chamar Gestão de Fornecedores (migração 584).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-584-dados-basicos-titulo.php"]},
+  {"id": "m584", "titulo": "Migração 584 — Dados Básicos passa a Gestão de Fornecedores", "grava": true, "script": "scripts/aplicar-migracao-584-dados-basicos-titulo.php"}
+ ]
+}

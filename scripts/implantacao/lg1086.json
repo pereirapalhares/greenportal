@@ -1,0 +1,8 @@
+{
+ "lote": "lg1086",
+ "descricao": "Homologação de Fornecedores: Tipos de veículo e equipamento (só do greenportal) vai para o fim da pasta Cadastro de Fornecedor e a pasta Cadastros antiga, vazia, sai do menu (migração 581).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\aplicar-migracao-581-homologacao-pasta-cadastros.php"]},
+  {"id": "m581", "titulo": "Migração 581 — pasta Cadastros antiga", "grava": true, "script": "scripts/aplicar-migracao-581-homologacao-pasta-cadastros.php"}
+ ]
+}

@@ -199,7 +199,9 @@ function orqExecutar(array $s, int $id, int $trilha, string $raiz, string $dirLo
         $fim = '';
         clearstatcache();
         $h = @fopen($log, 'rb');
-        if ($h) { $tam = (int)filesize($log); $de = max($antes, $tam - 1500); fseek($h, $de); $fim = (string)fread($h, $tam - $de); fclose($h); }
+        // 30/12/2026 (lg1113): sem saída nova no log (tamanho igual) o fread(…, 0) derrubava o orquestrador (ValueError no PHP 8)
+        // e a trilha ficava parada até o Agendador iniciar de novo — foi o que travou a conversão do visualizador às 18:51.
+        if ($h) { $tam = (int)filesize($log); $de = max($antes, $tam - 1500); if ($tam > $de) { fseek($h, $de); $fim = (string)fread($h, $tam - $de); } fclose($h); }
         $fim = trim((string)preg_replace('/\s+/u', ' ', mb_convert_encoding($fim, 'UTF-8', 'UTF-8')));
         $msg = ($status === 'TEMPO_ESGOTADO' ? "Passou do tempo máximo ($limite s): o processo $pid foi encerrado" : "Terminou com o código $saida")
             . ($fim !== '' ? '. Fim da saída: ' . mb_substr($fim, -1200) : '');

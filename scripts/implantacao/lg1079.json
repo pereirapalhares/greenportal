@@ -1,0 +1,8 @@
+{
+ "lote": "lg1079",
+ "descricao": "Gestão de Fornecedores igual ao legado: nomes das colunas da tela e das abas (Certificados, Auditoria de Homologação, Documentos, Produtos Químicos, Equipamentos); ranking e risco escondidos por padrão (Colunas); botão Gera excel com Fornecedores + Critérios; Documentos com Unidade do responsável do fornecedor e Excluir; Funcionários com Unidade e Razão Social; Auditoria de Homologação só com Salvar (migração 579: rótulos em Textos e idiomas).",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["classes\\ManutencaoLegalCadastroGrid.php", "classes\\HomologacaoFornecedorRelacionamentoGrid.php", "classes\\HomologacaoDocumentosExportacao.php", "principal\\homologacaofornecedor_fornecedor.php", "principal\\homologacaofornecedor_funcionario.php", "principal\\homologacaofornecedor_fornecedorxcriterios.php", "principal\\api\\homologacao_fornecedores_criterios_excel.php", "scripts\\aplicar-migracao-579-fornecedores-rotulos-legado.php"]},
+  {"id": "m579", "titulo": "Migração 579 — nomes do legado em Textos e idiomas", "grava": true, "script": "scripts/aplicar-migracao-579-fornecedores-rotulos-legado.php"}
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "lote": "lg1099",
+ "descricao": "Crown: apaga os registros do teste de CRUD da Homologação (todos 'TESTE GREENPORTAL'; o lg1098 parou na simulação por uma tabela de backup bkp249_ antiga, agora ignorada). Junto, nas listas Sim/Não dos documentos, funcionários, produtos e equipamentos, a opção vazia: o vazio deixava de aparecer como 'Sim' e de ser gravado como 'Sim' ao salvar a linha.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\crown-apagar-teste-homologacao.php", "classes\\HomologacaoFornecedorRelacionamentoGrid.php", "classes\\HomologacaoFornecedorFuncionarioRelacionamentoGrid.php"]},
+  {"id": "apagar", "titulo": "Registros do teste de homologação", "grava": true, "script": "scripts/crown-apagar-teste-homologacao.php"}
+ ]
+}

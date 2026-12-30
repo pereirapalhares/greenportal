@@ -1,0 +1,8 @@
+{
+ "lote": "lg1103",
+ "descricao": "Diagnóstico (só leitura, Crown): valores gravados nas colunas Sim/Não da Homologação (Atende o critério?, Treinamento realizado?, Enviado o documento?, Produto controlado?, Aprovado?) aqui e no legado — confere se há texto diferente de Sim/Não (ex.: S/N) que a lista não mostraria.",
+ "passos": [
+  {"id": "lint", "titulo": "Sintaxe", "tipo": "lint", "arquivos": ["scripts\\diagnostico-valores-sim-nao-homologacao.php"]},
+  {"id": "diag", "titulo": "Valores Sim/Não", "grava": true, "script": "scripts/diagnostico-valores-sim-nao-homologacao.php"}
+ ]
+}
